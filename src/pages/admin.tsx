@@ -29,14 +29,13 @@ const AdminPanelPage: NextPage = () => {
 
   return (
     // Wrap with AuthenticatedLayout if desired
-    // <AuthenticatedLayout>\
+    // <AuthenticatedLayout>
     <AppLayout>
-
-    <div>
-      <h1>Admin Panel</h1>
-      <p>Admin-specific settings and management.</p>
-      {/* Add admin components and content */}
-    </div>
+      <div>
+        <h1>Admin Panel</h1>
+        <p>Admin-specific settings and management.</p>
+        {/* Add admin components and content */}
+      </div>
     </AppLayout>
     // </AuthenticatedLayout>
   );

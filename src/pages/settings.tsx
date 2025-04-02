@@ -6,7 +6,7 @@ import AppLayout from '@/components/layouts/AppLayout';
 // Import your Authenticated Layout if you have one
 // import AuthenticatedLayout from '@/components/layouts/AuthenticatedLayout';
 
-const PackagesPage: NextPage = () => {
+const SettingsPage: NextPage = () => {
   const { user, loading } = useAuth();
   const router = useRouter();
 
@@ -24,15 +24,14 @@ const PackagesPage: NextPage = () => {
     // Wrap with AuthenticatedLayout if desired
     // <AuthenticatedLayout>
     <AppLayout>
-      
-     <div>
-      <h1>Packages</h1>
-      <p>Manage your packages here.</p>
-      {/* Add package management components and content */}
-    </div>
+      <div>
+        <h1>Settings</h1>
+        <p>Manage your account settings here.</p>
+        {/* Add settings components and content */}
+      </div>
     </AppLayout>
     // </AuthenticatedLayout>
   );
 };
 
-export default PackagesPage; 
+export default SettingsPage; 
