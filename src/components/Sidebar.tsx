@@ -1,18 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth'; // Import the useAuth hook
+import { auth } from '@/lib/firebaseConfig'; // Import auth instance
+import { signOut } from 'firebase/auth'; // Import signOut function
+import { useRouter } from 'next/router'; // Import useRouter
 // Optional: Import an icon library if you have one, e.g., react-icons
 // import { FiMenu, FiX } from 'react-icons/fi';
 
 const Sidebar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false); // State to manage sidebar visibility
   const { user, role, loading } = useAuth(); // Get user and role from auth hook
+  const router = useRouter(); // Initialize router
 
   // --- Add this useEffect for logging ---
   useEffect(() => {
     console.log("Sidebar Auth State:", { loading, user: !!user, role });
   }, [loading, user, role]);
   // --- End of logging ---
+
+  // --- Add Logout Handler ---
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      console.log("User signed out successfully");
+      setIsOpen(false); // Close sidebar on logout
+      router.push('/'); // Redirect to index page
+    } catch (error) {
+      console.error("Error signing out: ", error);
+      // Handle logout errors, e.g., display a message to the user
+    }
+  };
+  // --- End of Logout Handler ---
 
   const toggleSidebar = () => {
     setIsOpen(!isOpen);
@@ -80,6 +98,23 @@ const Sidebar: React.FC = () => {
      fontWeight: 'bold',
    };
 
+  // --- Style for Logout Button ---
+  const logoutButtonStyle: React.CSSProperties = {
+      display: 'block',
+      width: '100%', // Make button fill width
+      padding: '0.75rem 1rem',
+      marginTop: 'auto', // Push to the bottom
+      marginBottom: '1rem', // Add some space at the very bottom
+      color: '#dc3545', // Example danger color
+      backgroundColor: 'transparent',
+      border: '1px solid #dc3545',
+      borderRadius: '4px',
+      textAlign: 'center',
+      textDecoration: 'none',
+      cursor: 'pointer',
+      fontWeight: 'bold',
+  };
+  // --- End of Style ---
 
   // Don't render the sidebar toggle or nav until auth state is loaded
   if (loading) {
@@ -124,6 +159,11 @@ const Sidebar: React.FC = () => {
             </ul>
              {/* Optional: Add Logout button or other elements at the bottom */}
              {/* <button style={{marginTop: 'auto'}}>Logout</button> */}
+             {/* --- Add Logout Button --- */}
+             <button onClick={handleLogout} style={logoutButtonStyle}>
+                Logout
+             </button>
+             {/* --- End of Logout Button --- */}
           </nav>
        )}
     </>
