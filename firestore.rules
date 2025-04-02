@@ -12,12 +12,22 @@ service cloud.firestore {
       allow read: if true; // Allow anyone to read event details
       allow create, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
       
-      // Public access to messages (allow reading and writing messages without auth)
+      // Legacy rule for messages subcollection - can be removed after migration complete
       match /messages/{messageId} {
         allow read: if true;
         allow create: if true;
         allow update, delete: if false; // No editing or deleting messages
       }
+    }
+    
+    // Public access to posts collection for the live feed
+    match /posts/{postId} {
+      allow read: if true; // Anyone can read posts
+      allow create: if true; // Anyone can create posts
+      // Only event owners can update or delete posts (for moderation)
+      allow update, delete: if request.auth != null && 
+                            exists(/databases/$(database)/documents/events/$(resource.data.eventId)) && 
+                            get(/databases/$(database)/documents/events/$(resource.data.eventId)).data.userId == request.auth.uid;
     }
   }
 } 
