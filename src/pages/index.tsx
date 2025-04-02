@@ -2,10 +2,11 @@
 import Link from "next/link";
 import type { NextPage } from "next";
 import Head from "next/head";
+import PublicLayout from '@/components/layouts/PublicLayout';
 
 const Home: NextPage = () => {
   return (
-    <>
+    <PublicLayout>
       <Head>
         <title>Event Live Feed App</title>
       </Head>
@@ -18,7 +19,7 @@ const Home: NextPage = () => {
           <Link href="/signup">Sign Up</Link>
         </div>
       </main>
-    </>
+    </PublicLayout>
   );
 };
 
