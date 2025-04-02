@@ -3,11 +3,13 @@ import { useState } from "react";
 import type { NextPage } from "next";
 import { useRouter } from "next/router";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../lib/firebaseConfig";
+import { getFirestore, doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { auth, db } from "../lib/firebaseConfig";
 import Link from "next/link";
 import PublicLayout from '@/components/layouts/PublicLayout';
 
 const Signup: NextPage = () => {
+  const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -15,9 +17,19 @@ const Signup: NextPage = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
-      router.push("/dashboard"); // Redirect after signup
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      await setDoc(doc(db, "users", user.uid), {
+        name: name,
+        email: email,
+        role: "eventManager",
+        createdAt: serverTimestamp(),
+      });
+
+      router.push("/dashboard");
     } catch (err: any) {
       setError(err.message);
     }
@@ -28,6 +40,14 @@ const Signup: NextPage = () => {
       <div style={{ padding: "2rem" }}>
         <h1>Sign Up</h1>
         <form onSubmit={handleSignup}>
+          <input
+            type="text"
+            placeholder="Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            style={{ display: "block", marginBottom: "1rem" }}
+          />
           <input
             type="email"
             placeholder="Email"
