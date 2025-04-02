@@ -5,6 +5,7 @@ import AppLayout from '@/components/layouts/AppLayout';
 import { db } from '@/lib/firebaseConfig';
 import { doc, getDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import Link from 'next/link';
+import { QRCodeSVG } from 'qrcode.react';
 
 interface EventData {
   id: string;
@@ -14,6 +15,7 @@ interface EventData {
   location: string;
   userId: string;
   createdAt: any;
+  liveFeedUrl?: string;
 }
 
 const EventPage = () => {
@@ -32,6 +34,7 @@ const EventPage = () => {
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showQRCode, setShowQRCode] = useState(false);
 
   // Event types for the dropdown
   const eventTypes = [
@@ -42,6 +45,14 @@ const EventPage = () => {
     'Party',
     'Other'
   ];
+
+  // Generate liveFeedUrl using a function to ensure it's available server-side
+  const getLiveFeedUrl = () => {
+    if (typeof window !== 'undefined' && id) {
+      return `${window.location.origin}/live/${id}`;
+    }
+    return '';
+  };
 
   // Fetch event data when component mounts or ID changes
   useEffect(() => {
@@ -82,7 +93,8 @@ const EventPage = () => {
         type: eventData.type,
         location: eventData.location,
         userId: eventData.userId,
-        createdAt: eventData.createdAt
+        createdAt: eventData.createdAt,
+        liveFeedUrl: eventData.liveFeedUrl || getLiveFeedUrl()
       };
       
       setEvent(fullEventData);
@@ -93,11 +105,31 @@ const EventPage = () => {
         location: fullEventData.location
       });
       
+      // If liveFeedUrl doesn't exist in the document, save it
+      if (!eventData.liveFeedUrl) {
+        updateQrUrl(fullEventData.liveFeedUrl as string);
+      }
+      
     } catch (err: any) {
       console.error('Error fetching event:', err);
       setError('Failed to load event details');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Function to update QR URL in the database
+  const updateQrUrl = async (url: string) => {
+    if (!id || !user) return;
+    
+    try {
+      const eventDocRef = doc(db, 'events', id as string);
+      await updateDoc(eventDocRef, {
+        liveFeedUrl: url
+      });
+    } catch (err: any) {
+      console.error('Error updating QR URL:', err);
+      // Non-critical error, don't show to user
     }
   };
 
@@ -130,6 +162,7 @@ const EventPage = () => {
         date: formData.date,
         type: formData.type,
         location: formData.location,
+        liveFeedUrl: event?.liveFeedUrl || getLiveFeedUrl(),
         // Don't update userId or createdAt
       });
       
@@ -237,6 +270,25 @@ const EventPage = () => {
     color: '#4CAF50', 
     textDecoration: 'none'
   };
+
+  const liveButtonStyle: React.CSSProperties = {
+    ...buttonStyle,
+    backgroundColor: '#2196F3', // Blue color for the live button
+  };
+
+  const qrCodeContainerStyle: React.CSSProperties = {
+    display: showQRCode ? 'flex' : 'none',
+    flexDirection: 'column',
+    alignItems: 'center',
+    marginTop: '20px',
+    padding: '20px',
+    border: '1px solid #e0e0e0',
+    borderRadius: '8px',
+    backgroundColor: '#f9f9f9',
+  };
+
+  // Update the liveFeedUrl reference in the JSX
+  const liveFeedUrl = event?.liveFeedUrl || getLiveFeedUrl();
 
   return (
     <AppLayout>
@@ -369,6 +421,47 @@ const EventPage = () => {
                   >
                     {isDeleting ? 'Deleting...' : 'Delete Event'}
                   </button>
+                  <Link href={`/live/${id}`} passHref>
+                    <button style={liveButtonStyle}>
+                      Go to Live Feed
+                    </button>
+                  </Link>
+                  <button 
+                    onClick={() => setShowQRCode(!showQRCode)} 
+                    style={{...buttonStyle, backgroundColor: '#9C27B0'}}
+                  >
+                    {showQRCode ? 'Hide QR Code' : 'Show QR Code'}
+                  </button>
+                </div>
+
+                <div style={qrCodeContainerStyle}>
+                  <h3>Event QR Code</h3>
+                  <p>Scan this code to access the live feed</p>
+                  <div style={{ margin: '20px 0' }}>
+                    <QRCodeSVG
+                      value={liveFeedUrl}
+                      size={200}
+                      bgColor={"#ffffff"}
+                      fgColor={"#000000"}
+                      level={"L"}
+                      includeMargin={false}
+                    />
+                  </div>
+                  <p style={{ fontSize: '14px', marginBottom: '10px' }}>Or share this link:</p>
+                  <input
+                    type="text"
+                    value={liveFeedUrl}
+                    readOnly
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      border: '1px solid #ddd',
+                      borderRadius: '4px',
+                      fontSize: '14px',
+                      backgroundColor: '#f5f5f5'
+                    }}
+                    onClick={(e) => e.currentTarget.select()}
+                  />
                 </div>
               </>
             )}
