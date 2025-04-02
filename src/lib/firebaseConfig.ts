@@ -5,15 +5,21 @@ import { getFirestore, Firestore } from "firebase/firestore";
 import { getStorage, FirebaseStorage } from "firebase/storage";
 import { getApps } from "firebase/app";
 
-// Replace these with your Firebase config values from the Firebase Console
+// Use environment variables for Firebase config
 const firebaseConfig = {
-    apiKey: "AIzaSyBRK2PJRDrU_RfIO1D5yX7ID5tJK3FOr94",
-    authDomain: "event-live-feed-dd16c.firebaseapp.com",
-    projectId: "event-live-feed-dd16c",
-    storageBucket: "event-live-feed-dd16c.firebasestorage.app",
-    messagingSenderId: "315399857701",
-    appId: "1:315399857701:web:6fa42527f570d31312c1cc"
+    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+    authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID
 };
+
+// Check if all required environment variables are set
+if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId || !firebaseConfig.storageBucket || !firebaseConfig.messagingSenderId || !firebaseConfig.appId) {
+  console.error("Firebase config environment variables are not fully set. Please check your .env file.");
+  // Optionally throw an error or handle this case as needed
+}
 
 let app: FirebaseApp;
 if (!getApps().length) {
