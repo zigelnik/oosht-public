@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth'; // Import the useAuth hook
 // Optional: Import an icon library if you have one, e.g., react-icons
@@ -7,6 +7,12 @@ import { useAuth } from '@/hooks/useAuth'; // Import the useAuth hook
 const Sidebar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false); // State to manage sidebar visibility
   const { user, role, loading } = useAuth(); // Get user and role from auth hook
+
+  // --- Add this useEffect for logging ---
+  useEffect(() => {
+    console.log("Sidebar Auth State:", { loading, user: !!user, role });
+  }, [loading, user, role]);
+  // --- End of logging ---
 
   const toggleSidebar = () => {
     setIsOpen(!isOpen);
@@ -23,6 +29,9 @@ const Sidebar: React.FC = () => {
 
   // Conditionally add admin panel item
   const navItems = [...baseNavItems];
+  // --- Add logging before the check ---
+  // console.log(`Sidebar Check: User exists? ${!!user}, Role === 'admin'? ${role === 'admin'}, Role value: ${role}`);
+  // ---
   if (user && role === 'admin') { // Check if user exists and role is admin
     navItems.push({ href: '/admin', label: 'Admin Panel' });
   }
@@ -82,6 +91,10 @@ const Sidebar: React.FC = () => {
   //    return null;
   // }
 
+  // Add logging inside the return statement before the navItems.map
+  if (user && !loading) { // Only log when relevant data might be present
+     console.log("Sidebar Rendering Nav Items:", navItems.map(item => item.label));
+  }
 
   return (
     <>
