@@ -51,6 +51,7 @@ const LiveFeedPage = () => {
   const [posts, setPosts] = useState<Post[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [guestName, setGuestName] = useState('');
+  const [tempName, setTempName] = useState('');
   const [guestId, setGuestId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
@@ -184,9 +185,6 @@ const LiveFeedPage = () => {
       return;
     }
     
-    // Save guest name for future use
-    localStorage.setItem('guestName', guestName.trim());
-    
     setIsSending(true);
     
     try {
@@ -203,13 +201,34 @@ const LiveFeedPage = () => {
       
       // Clear input field
       setNewMessage('');
-      // Keep the guest name for convenience
       
     } catch (err) {
       console.error('Error sending message:', err);
       setError('Failed to send message');
     } finally {
       setIsSending(false);
+    }
+  };
+
+  // Function to handle temporary name input without submitting
+  const handleTempNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setTempName(e.target.value);
+  };
+
+  // Function to handle name input key press to prevent Enter submission
+  const handleNameKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // Prevent form submission on Enter key
+    if (e.key === 'Enter') {
+      e.preventDefault();
+    }
+  };
+
+  // Function to set name button click - explicit commit of name
+  const commitName = () => {
+    const trimmedName = tempName.trim();
+    if (trimmedName) {
+      setGuestName(trimmedName);
+      localStorage.setItem('guestName', trimmedName);
     }
   };
 
@@ -532,54 +551,88 @@ const LiveFeedPage = () => {
               <div ref={messagesEndRef} />
             </div>
             
-            <form onSubmit={handleSendMessage} style={combinedStyles.formStyle}>
-              {!guestName && (
+            {!guestName ? (
+              <div style={{...combinedStyles.formStyle, marginBottom: '20px'}}>
                 <div style={{ marginBottom: '10px' }}>
                   <label htmlFor="guestName" style={{ display: 'block', marginBottom: '5px' }}>Your Name:</label>
                   <input
                     type="text"
                     id="guestName"
-                    value={guestName}
-                    onChange={(e) => setGuestName(e.target.value)}
+                    value={tempName}
+                    onChange={handleTempNameChange}
+                    onKeyPress={handleNameKeyPress}
                     style={combinedStyles.inputStyle}
                     placeholder="Enter your name"
-                    required
+                    autoComplete="off"
                   />
                 </div>
-              )}
-              
-              <div style={{ position: 'relative' }}>
-                <textarea
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  style={{ 
-                    ...combinedStyles.inputStyle,
-                    minHeight: '80px',
-                    resize: 'vertical'
-                  }}
-                  placeholder={guestName ? "Write a message..." : "Enter your name and write a message..."}
-                  required
-                />
-                
                 <button 
-                  type="submit" 
-                  disabled={isSending || !newMessage.trim() || !guestName.trim()}
+                  type="button" 
+                  onClick={commitName}
+                  disabled={!tempName.trim()}
                   style={{
                     ...combinedStyles.buttonStyle,
                     marginTop: '10px',
-                    opacity: isSending || !newMessage.trim() || !guestName.trim() ? 0.7 : 1
+                    opacity: !tempName.trim() ? 0.7 : 1
                   }}
                 >
-                  {isSending ? 'Sending...' : 'Send Message'}
+                  Set Name
                 </button>
               </div>
-              
-              {moderationError && (
-                <div style={{ color: 'red', marginTop: '10px' }}>
-                  {moderationError}
+            ) : (
+              <form onSubmit={handleSendMessage} style={combinedStyles.formStyle}>
+                <div style={{ position: 'relative' }}>
+                  <textarea
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    style={{ 
+                      ...combinedStyles.inputStyle,
+                      minHeight: '80px',
+                      resize: 'vertical'
+                    }}
+                    placeholder="Write a message..."
+                    required
+                  />
+                  
+                  <button 
+                    type="submit" 
+                    disabled={isSending || !newMessage.trim()}
+                    style={{
+                      ...combinedStyles.buttonStyle,
+                      marginTop: '10px',
+                      opacity: isSending || !newMessage.trim() ? 0.7 : 1
+                    }}
+                  >
+                    {isSending ? 'Sending...' : 'Send Message'}
+                  </button>
                 </div>
-              )}
-            </form>
+                
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
+                  <div>Posting as: <strong>{guestName}</strong></div>
+                  <button 
+                    type="button" 
+                    onClick={() => setGuestName('')}
+                    style={{ 
+                      padding: '5px 10px', 
+                      backgroundColor: '#f5f5f5', 
+                      color: '#666',
+                      border: '1px solid #ddd',
+                      borderRadius: '4px', 
+                      cursor: 'pointer',
+                      fontSize: '14px'
+                    }}
+                  >
+                    Change Name
+                  </button>
+                </div>
+                
+                {moderationError && (
+                  <div style={{ color: 'red', marginTop: '10px' }}>
+                    {moderationError}
+                  </div>
+                )}
+              </form>
+            )}
           </>
         ) : null}
       </div>
