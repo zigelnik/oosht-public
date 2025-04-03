@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import Link from 'next/link';
 import { v4 as uuidv4 } from 'uuid'; // We'll need to install this
+import { moderateContent } from '@/utils/profanityFilter';
 
 interface EventData {
   id: string;
@@ -46,6 +47,7 @@ const LiveFeedPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [moderationError, setModerationError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Generate or retrieve guest ID from localStorage
@@ -151,8 +153,19 @@ const LiveFeedPage = () => {
   // Handle sending a new post
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
+    setModerationError(null);
     
     if (!eventId || !newMessage.trim() || !guestName.trim() || !guestId) {
+      return;
+    }
+    
+    // Check for profanity in the message and guest name
+    const messageModeration = moderateContent(newMessage.trim());
+    const nameModeration = moderateContent(guestName.trim());
+    
+    // If profanity is detected, show an error and don't submit
+    if (!messageModeration.isClean || !nameModeration.isClean) {
+      setModerationError('Your message or name contains inappropriate content. Please revise and try again.');
       return;
     }
     
@@ -246,6 +259,12 @@ const LiveFeedPage = () => {
     borderRadius: '4px',
     cursor: 'pointer',
     fontSize: '16px'
+  };
+  
+  const errorStyle: React.CSSProperties = {
+    color: '#f44336',
+    fontSize: '14px',
+    marginTop: '5px'
   };
 
   if (isLoading) {
@@ -354,6 +373,13 @@ const LiveFeedPage = () => {
           style={{ ...inputStyle, minHeight: '80px', resize: 'vertical' }}
           required
         />
+        
+        {moderationError && (
+          <div style={errorStyle}>
+            {moderationError}
+          </div>
+        )}
+        
         <button 
           type="submit" 
           style={buttonStyle}
