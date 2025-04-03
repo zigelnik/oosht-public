@@ -1,44 +1,977 @@
+import { useState, useEffect } from 'react';
 import type { NextPage } from 'next';
-import { useAuth } from '@/hooks/useAuth'; // Adjust path if necessary
+import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/router';
-import { useEffect } from 'react';
 import AppLayout from '@/components/layouts/AppLayout';
-// Import your Authenticated Layout if you have one
-// import AuthenticatedLayout from '@/components/layouts/AuthenticatedLayout';
+import { db } from '@/lib/firebaseConfig';
+import { 
+  collection, 
+  getDocs, 
+  doc, 
+  getDoc, 
+  updateDoc, 
+  deleteDoc,
+  query,
+  where,
+  orderBy
+} from 'firebase/firestore';
+
+// Type definitions
+interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  createdAt: any;
+  events?: string[];
+}
+
+interface Event {
+  id: string;
+  name: string;
+  date: string;
+  type: string;
+  location: string;
+  userId: string;
+  createdAt: any;
+  liveFeedUrl?: string;
+}
+
+interface Post {
+  id: string;
+  content: string;
+  guestName: string;
+  guestId: string;
+  eventId: string;
+  createdAt: any;
+  type: string;
+  status: string;
+}
+
+type EntityType = 'users' | 'events' | 'posts';
 
 const AdminPanelPage: NextPage = () => {
-  const { user, loading } = useAuth();
+  const { user, role, loading } = useAuth();
   const router = useRouter();
+  
+  // State for managing data
+  const [users, setUsers] = useState<User[]>([]);
+  const [events, setEvents] = useState<Event[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  
+  // State for the tree view
+  const [expandedUsers, setExpandedUsers] = useState<Set<string>>(new Set());
+  const [expandedEvents, setExpandedEvents] = useState<Set<string>>(new Set());
+  
+  // State for editing
+  const [editingEntity, setEditingEntity] = useState<{ type: EntityType, id: string } | null>(null);
+  const [editFormData, setEditFormData] = useState<any>({});
+  const [isEditing, setIsEditing] = useState<boolean>(false);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
-  // Optional: Add role-based access control if needed
-  // const { userRole } = useUserRole(); // Example hook
-
+  // Auth check - redirect if not admin
   useEffect(() => {
     if (!loading && !user) {
       router.push('/login');
     }
-    // Optional: Redirect if user is not an admin
-    // if (!loading && user && userRole !== 'admin') {
-    //   router.push('/dashboard'); // Or show an unauthorized message
-    // }
-  }, [user, loading, router /*, userRole */]);
+    
+    // Redirect if user is not an admin
+    if (!loading && user && role !== 'admin') {
+      router.push('/dashboard');
+    }
+  }, [user, loading, role, router]);
 
-  if (loading || !user /* || userRole !== 'admin' */) {
-    return <div>Loading...</div>; // Or a spinner / unauthorized component
+  // Fetch all data
+  useEffect(() => {
+    if (loading || !user || role !== 'admin') return;
+    
+    const fetchAllData = async () => {
+      setIsLoading(true);
+      setError(null);
+      
+      try {
+        // Fetch users
+        const usersSnapshot = await getDocs(collection(db, 'users'));
+        const usersData: User[] = [];
+        usersSnapshot.forEach((doc) => {
+          const data = doc.data();
+          usersData.push({
+            id: doc.id,
+            email: data.email || '',
+            name: data.name || '',
+            role: data.role || '',
+            createdAt: data.createdAt,
+            events: data.events || []
+          });
+        });
+        setUsers(usersData);
+        
+        // Fetch events
+        const eventsSnapshot = await getDocs(collection(db, 'events'));
+        const eventsData: Event[] = [];
+        eventsSnapshot.forEach((doc) => {
+          const data = doc.data();
+          eventsData.push({
+            id: doc.id,
+            name: data.name,
+            date: data.date,
+            type: data.type,
+            location: data.location,
+            userId: data.userId,
+            createdAt: data.createdAt,
+            liveFeedUrl: data.liveFeedUrl
+          });
+        });
+        setEvents(eventsData);
+        
+        // Fetch posts
+        const postsSnapshot = await getDocs(collection(db, 'posts'));
+        const postsData: Post[] = [];
+        postsSnapshot.forEach((doc) => {
+          const data = doc.data();
+          postsData.push({
+            id: doc.id,
+            content: data.content,
+            guestName: data.guestName,
+            guestId: data.guestId,
+            eventId: data.eventId,
+            createdAt: data.createdAt,
+            type: data.type || 'text',
+            status: data.status || 'approved'
+          });
+        });
+        setPosts(postsData);
+        
+      } catch (err: any) {
+        console.error("Error fetching data:", err);
+        setError("Failed to load data: " + err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchAllData();
+  }, [user, loading, role]);
+
+  // Toggle expansion of a user node
+  const toggleUserExpand = (userId: string) => {
+    setExpandedUsers((prev) => {
+      const newExpanded = new Set(prev);
+      if (newExpanded.has(userId)) {
+        newExpanded.delete(userId);
+      } else {
+        newExpanded.add(userId);
+      }
+      return newExpanded;
+    });
+  };
+
+  // Toggle expansion of an event node
+  const toggleEventExpand = (eventId: string) => {
+    setExpandedEvents((prev) => {
+      const newExpanded = new Set(prev);
+      if (newExpanded.has(eventId)) {
+        newExpanded.delete(eventId);
+      } else {
+        newExpanded.add(eventId);
+      }
+      return newExpanded;
+    });
+  };
+
+  // Handle edit button click
+  const handleEdit = async (type: EntityType, id: string) => {
+    setIsEditing(true);
+    setEditingEntity({ type, id });
+    
+    try {
+      const docRef = doc(db, type, id);
+      const docSnap = await getDoc(docRef);
+      
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        setEditFormData({ id, ...data });
+      } else {
+        throw new Error("Document not found");
+      }
+    } catch (err: any) {
+      console.error("Error fetching document:", err);
+      setError("Failed to load document: " + err.message);
+    }
+  };
+
+  // Handle form input changes
+  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setEditFormData((prev: any) => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  // Handle form submission
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingEntity) return;
+    
+    setIsSaving(true);
+    
+    try {
+      const { type, id } = editingEntity;
+      const docRef = doc(db, type, id);
+      
+      // Remove id from the data to be saved
+      const { id: _, ...dataToSave } = editFormData;
+      
+      await updateDoc(docRef, dataToSave);
+      
+      // Update local state
+      if (type === 'users') {
+        setUsers(prev => prev.map(item => item.id === id ? { ...item, ...dataToSave } : item));
+      } else if (type === 'events') {
+        setEvents(prev => prev.map(item => item.id === id ? { ...item, ...dataToSave } : item));
+      } else if (type === 'posts') {
+        setPosts(prev => prev.map(item => item.id === id ? { ...item, ...dataToSave } : item));
+      }
+      
+      // Close the edit form
+      setIsEditing(false);
+      setEditingEntity(null);
+      setEditFormData({});
+      
+    } catch (err: any) {
+      console.error("Error updating document:", err);
+      setError("Failed to update document: " + err.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Handle delete button click
+  const handleDelete = async (type: EntityType, id: string) => {
+    if (!window.confirm(`Are you sure you want to delete this ${type.slice(0, -1)}?`)) {
+      return;
+    }
+    
+    setIsDeleting(true);
+    
+    try {
+      await deleteDoc(doc(db, type, id));
+      
+      // Update local state
+      if (type === 'users') {
+        setUsers(prev => prev.filter(item => item.id !== id));
+      } else if (type === 'events') {
+        setEvents(prev => prev.filter(item => item.id !== id));
+      } else if (type === 'posts') {
+        setPosts(prev => prev.filter(item => item.id !== id));
+      }
+      
+    } catch (err: any) {
+      console.error("Error deleting document:", err);
+      setError("Failed to delete document: " + err.message);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Cancel editing
+  const handleCancel = () => {
+    setIsEditing(false);
+    setEditingEntity(null);
+    setEditFormData({});
+  };
+
+  // Helper to format timestamp
+  const formatTimestamp = (timestamp: any) => {
+    if (!timestamp) return 'N/A';
+    try {
+      // For Firestore timestamps
+      if (timestamp.toDate) {
+        return new Date(timestamp.toDate()).toLocaleString();
+      }
+      
+      // For regular timestamps
+      return new Date(timestamp).toLocaleString();
+    } catch (e) {
+      return 'Invalid date';
+    }
+  };
+
+  // Get user by ID (for displaying user info in event nodes)
+  const getUserById = (userId: string) => {
+    return users.find(u => u.id === userId) || null;
+  };
+
+  // Get event by ID (for displaying event info in post nodes)
+  const getEventById = (eventId: string) => {
+    return events.find(e => e.id === eventId) || null;
+  };
+
+  // Filter posts by event ID
+  const getPostsByEventId = (eventId: string) => {
+    return posts.filter(post => post.eventId === eventId);
+  };
+
+  // Filter events by user ID
+  const getEventsByUserId = (userId: string) => {
+    return events.filter(event => event.userId === userId);
+  };
+
+  // Styles
+  const containerStyle: React.CSSProperties = {
+    padding: '20px',
+    maxWidth: '1200px',
+    margin: '0 auto'
+  };
+
+  const treeContainerStyle: React.CSSProperties = {
+    marginTop: '20px',
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    overflow: 'auto',
+    maxHeight: '800px'
+  };
+
+  const treeNodeStyle: React.CSSProperties = {
+    padding: '8px 12px',
+    borderBottom: '1px solid #eee',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between'
+  };
+
+  const levelStyle = (level: number): React.CSSProperties => ({
+    paddingLeft: `${level * 20}px`,
+    borderLeft: level > 0 ? '1px dashed #ccc' : 'none',
+    margin: '0',
+    padding: '8px 8px 8px 20px',
+  });
+
+  const expandIconStyle: React.CSSProperties = {
+    marginRight: '8px',
+    display: 'inline-block',
+    width: '20px',
+    height: '20px',
+    textAlign: 'center',
+    lineHeight: '20px',
+    fontSize: '16px'
+  };
+
+  const buttonStyle: React.CSSProperties = {
+    padding: '4px 8px',
+    margin: '0 4px',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    border: 'none',
+    fontSize: '12px'
+  };
+
+  const editButtonStyle: React.CSSProperties = {
+    ...buttonStyle,
+    backgroundColor: '#4CAF50',
+    color: 'white'
+  };
+
+  const deleteButtonStyle: React.CSSProperties = {
+    ...buttonStyle,
+    backgroundColor: '#f44336',
+    color: 'white'
+  };
+
+  const modalStyle: React.CSSProperties = {
+    display: isEditing ? 'block' : 'none',
+    position: 'fixed',
+    top: '0',
+    left: '0',
+    width: '100%',
+    height: '100%',
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    zIndex: 1000
+  };
+
+  const modalContentStyle: React.CSSProperties = {
+    backgroundColor: 'white',
+    margin: '10% auto',
+    padding: '20px',
+    border: '1px solid #ddd',
+    borderRadius: '8px',
+    width: '80%',
+    maxWidth: '600px'
+  };
+
+  const formGroupStyle: React.CSSProperties = {
+    marginBottom: '15px'
+  };
+
+  const inputStyle: React.CSSProperties = {
+    width: '100%',
+    padding: '8px',
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    boxSizing: 'border-box'
+  };
+
+  // Don't render if not authorized or still loading
+  if (loading || !user || role !== 'admin') {
+    return (
+      <AppLayout>
+        <div style={containerStyle}>
+          {loading ? (
+            <div>Loading...</div>
+          ) : (
+            <div>You do not have permission to access this page.</div>
+          )}
+        </div>
+      </AppLayout>
+    );
   }
 
+  // Render edit modal based on entity type
+  const renderEditForm = () => {
+    if (!editingEntity) return null;
+    
+    const { type, id } = editingEntity;
+    
+    if (type === 'users') {
+      return (
+        <form onSubmit={handleSubmit}>
+          <h2>Edit User</h2>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="name">Name</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={editFormData.name || ''}
+              onChange={handleFormChange}
+              style={inputStyle}
+            />
+          </div>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="email">Email</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              value={editFormData.email || ''}
+              onChange={handleFormChange}
+              style={inputStyle}
+              readOnly
+            />
+          </div>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="role">Role</label>
+            <select
+              id="role"
+              name="role"
+              value={editFormData.role || ''}
+              onChange={handleFormChange}
+              style={inputStyle}
+            >
+              <option value="eventManager">Event Manager</option>
+              <option value="admin">Admin</option>
+              <option value="user">User</option>
+            </select>
+          </div>
+          
+          <div style={{ marginTop: '20px' }}>
+            <button 
+              type="submit" 
+              disabled={isSaving}
+              style={editButtonStyle}
+            >
+              {isSaving ? 'Saving...' : 'Save Changes'}
+            </button>
+            <button 
+              type="button" 
+              onClick={handleCancel}
+              style={buttonStyle}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      );
+    }
+    
+    if (type === 'events') {
+      return (
+        <form onSubmit={handleSubmit}>
+          <h2>Edit Event</h2>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="name">Event Name</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={editFormData.name || ''}
+              onChange={handleFormChange}
+              style={inputStyle}
+            />
+          </div>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="date">Date</label>
+            <input
+              type="date"
+              id="date"
+              name="date"
+              value={editFormData.date || ''}
+              onChange={handleFormChange}
+              style={inputStyle}
+            />
+          </div>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="type">Type</label>
+            <select
+              id="type"
+              name="type"
+              value={editFormData.type || ''}
+              onChange={handleFormChange}
+              style={inputStyle}
+            >
+              <option value="Wedding">Wedding</option>
+              <option value="Birthday">Birthday</option>
+              <option value="Conference">Conference</option>
+              <option value="Corporate">Corporate</option>
+              <option value="Party">Party</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="location">Location</label>
+            <input
+              type="text"
+              id="location"
+              name="location"
+              value={editFormData.location || ''}
+              onChange={handleFormChange}
+              style={inputStyle}
+            />
+          </div>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="liveFeedUrl">Live Feed URL</label>
+            <input
+              type="text"
+              id="liveFeedUrl"
+              name="liveFeedUrl"
+              value={editFormData.liveFeedUrl || ''}
+              onChange={handleFormChange}
+              style={inputStyle}
+            />
+          </div>
+          
+          <div style={{ marginTop: '20px' }}>
+            <button 
+              type="submit" 
+              disabled={isSaving}
+              style={editButtonStyle}
+            >
+              {isSaving ? 'Saving...' : 'Save Changes'}
+            </button>
+            <button 
+              type="button" 
+              onClick={handleCancel}
+              style={buttonStyle}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      );
+    }
+    
+    if (type === 'posts') {
+      return (
+        <form onSubmit={handleSubmit}>
+          <h2>Edit Post</h2>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="content">Content</label>
+            <textarea
+              id="content"
+              name="content"
+              value={editFormData.content || ''}
+              onChange={handleFormChange}
+              style={{ ...inputStyle, minHeight: '100px' }}
+            />
+          </div>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="guestName">Guest Name</label>
+            <input
+              type="text"
+              id="guestName"
+              name="guestName"
+              value={editFormData.guestName || ''}
+              onChange={handleFormChange}
+              style={inputStyle}
+            />
+          </div>
+          
+          <div style={formGroupStyle}>
+            <label htmlFor="status">Status</label>
+            <select
+              id="status"
+              name="status"
+              value={editFormData.status || 'approved'}
+              onChange={handleFormChange}
+              style={inputStyle}
+            >
+              <option value="approved">Approved</option>
+              <option value="pending">Pending</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          
+          <div style={{ marginTop: '20px' }}>
+            <button 
+              type="submit" 
+              disabled={isSaving}
+              style={editButtonStyle}
+            >
+              {isSaving ? 'Saving...' : 'Save Changes'}
+            </button>
+            <button 
+              type="button" 
+              onClick={handleCancel}
+              style={buttonStyle}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      );
+    }
+    
+    return null;
+  };
+
   return (
-    // Wrap with AuthenticatedLayout if desired
-    // <AuthenticatedLayout>
     <AppLayout>
-      <div>
+      <div style={containerStyle}>
         <h1>Admin Panel</h1>
-        <p>Admin-specific settings and management.</p>
-        {/* Add admin components and content */}
+        
+        {error && (
+          <div style={{ color: 'red', marginBottom: '20px' }}>
+            {error}
+          </div>
+        )}
+        
+        {isLoading ? (
+          <div>Loading data...</div>
+        ) : (
+          <div style={treeContainerStyle}>
+            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', margin: 0 }}>Users</h2>
+            
+            {users.map(user => (
+              <div key={user.id}>
+                <div 
+                  style={treeNodeStyle}
+                  onClick={() => toggleUserExpand(user.id)}
+                >
+                  <div>
+                    <span style={expandIconStyle}>
+                      {expandedUsers.has(user.id) ? '▼' : '►'}
+                    </span>
+                    <strong>{user.name || 'No Name'}</strong> ({user.email}) - {user.role || 'No Role'}
+                  </div>
+                  <div>
+                    <button 
+                      style={editButtonStyle}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEdit('users', user.id);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button 
+                      style={deleteButtonStyle}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete('users', user.id);
+                      }}
+                      disabled={isDeleting}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+                
+                {expandedUsers.has(user.id) && (
+                  <div>
+                    <div style={levelStyle(1)}>
+                      <strong>ID:</strong> {user.id}
+                    </div>
+                    <div style={levelStyle(1)}>
+                      <strong>Role:</strong> {user.role || 'N/A'}
+                    </div>
+                    <div style={levelStyle(1)}>
+                      <strong>Created At:</strong> {formatTimestamp(user.createdAt)}
+                    </div>
+                    
+                    <div style={{ ...levelStyle(1), fontWeight: 'bold' }}>
+                      User's Events:
+                    </div>
+                    
+                    {getEventsByUserId(user.id).length === 0 ? (
+                      <div style={levelStyle(2)}>No events found</div>
+                    ) : (
+                      getEventsByUserId(user.id).map(event => (
+                        <div key={event.id}>
+                          <div 
+                            style={{ ...levelStyle(2), cursor: 'pointer' }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleEventExpand(event.id);
+                            }}
+                          >
+                            <span style={expandIconStyle}>
+                              {expandedEvents.has(event.id) ? '▼' : '►'}
+                            </span>
+                            <strong>{event.name}</strong> ({new Date(event.date).toLocaleDateString()})
+                            <div style={{ float: 'right' }}>
+                              <button 
+                                style={editButtonStyle}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEdit('events', event.id);
+                                }}
+                              >
+                                Edit
+                              </button>
+                              <button 
+                                style={deleteButtonStyle}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDelete('events', event.id);
+                                }}
+                                disabled={isDeleting}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                          
+                          {expandedEvents.has(event.id) && (
+                            <div>
+                              <div style={levelStyle(3)}>
+                                <strong>ID:</strong> {event.id}
+                              </div>
+                              <div style={levelStyle(3)}>
+                                <strong>Type:</strong> {event.type}
+                              </div>
+                              <div style={levelStyle(3)}>
+                                <strong>Location:</strong> {event.location}
+                              </div>
+                              <div style={levelStyle(3)}>
+                                <strong>Created At:</strong> {formatTimestamp(event.createdAt)}
+                              </div>
+                              <div style={levelStyle(3)}>
+                                <strong>Live Feed URL:</strong> {event.liveFeedUrl || 'N/A'}
+                              </div>
+                              
+                              <div style={{ ...levelStyle(3), fontWeight: 'bold' }}>
+                                Event Posts:
+                              </div>
+                              
+                              {getPostsByEventId(event.id).length === 0 ? (
+                                <div style={levelStyle(4)}>No posts found</div>
+                              ) : (
+                                getPostsByEventId(event.id).map(post => (
+                                  <div key={post.id} style={levelStyle(4)}>
+                                    <div>
+                                      <strong>{post.guestName}:</strong> {post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}
+                                      <div style={{ float: 'right' }}>
+                                        <button 
+                                          style={editButtonStyle}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleEdit('posts', post.id);
+                                          }}
+                                        >
+                                          Edit
+                                        </button>
+                                        <button 
+                                          style={deleteButtonStyle}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleDelete('posts', post.id);
+                                          }}
+                                          disabled={isDeleting}
+                                        >
+                                          Delete
+                                        </button>
+                                      </div>
+                                    </div>
+                                    <div><strong>Status:</strong> {post.status}</div>
+                                    <div><strong>Created:</strong> {formatTimestamp(post.createdAt)}</div>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+            
+            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', borderTop: '1px solid #ddd', margin: 0 }}>All Events</h2>
+            
+            {events.map(event => (
+              <div key={event.id}>
+                <div 
+                  style={treeNodeStyle}
+                  onClick={() => toggleEventExpand(event.id)}
+                >
+                  <div>
+                    <span style={expandIconStyle}>
+                      {expandedEvents.has(event.id) ? '▼' : '►'}
+                    </span>
+                    <strong>{event.name}</strong> ({new Date(event.date).toLocaleDateString()})
+                    {' - Owner: '}{getUserById(event.userId)?.name || 'Unknown'}
+                  </div>
+                  <div>
+                    <button 
+                      style={editButtonStyle}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEdit('events', event.id);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button 
+                      style={deleteButtonStyle}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete('events', event.id);
+                      }}
+                      disabled={isDeleting}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+                
+                {expandedEvents.has(event.id) && (
+                  <div>
+                    <div style={levelStyle(1)}>
+                      <strong>ID:</strong> {event.id}
+                    </div>
+                    <div style={levelStyle(1)}>
+                      <strong>Type:</strong> {event.type}
+                    </div>
+                    <div style={levelStyle(1)}>
+                      <strong>Location:</strong> {event.location}
+                    </div>
+                    <div style={levelStyle(1)}>
+                      <strong>User ID:</strong> {event.userId}
+                    </div>
+                    <div style={levelStyle(1)}>
+                      <strong>Created At:</strong> {formatTimestamp(event.createdAt)}
+                    </div>
+                    <div style={levelStyle(1)}>
+                      <strong>Live Feed URL:</strong> {event.liveFeedUrl || 'N/A'}
+                    </div>
+                    
+                    <div style={{ ...levelStyle(1), fontWeight: 'bold' }}>
+                      Event Posts:
+                    </div>
+                    
+                    {getPostsByEventId(event.id).length === 0 ? (
+                      <div style={levelStyle(2)}>No posts found</div>
+                    ) : (
+                      getPostsByEventId(event.id).map(post => (
+                        <div key={post.id} style={levelStyle(2)}>
+                          <div>
+                            <strong>{post.guestName}:</strong> {post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}
+                            <div style={{ float: 'right' }}>
+                              <button 
+                                style={editButtonStyle}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEdit('posts', post.id);
+                                }}
+                              >
+                                Edit
+                              </button>
+                              <button 
+                                style={deleteButtonStyle}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDelete('posts', post.id);
+                                }}
+                                disabled={isDeleting}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                          <div><strong>Status:</strong> {post.status}</div>
+                          <div><strong>Created:</strong> {formatTimestamp(post.createdAt)}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+            
+            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', borderTop: '1px solid #ddd', margin: 0 }}>All Posts</h2>
+            
+            {posts.map(post => (
+              <div key={post.id} style={treeNodeStyle}>
+                <div>
+                  <strong>{post.guestName}:</strong> {post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}
+                  <div><small>Event: {getEventById(post.eventId)?.name || 'Unknown'}</small></div>
+                  <div><small>Status: {post.status} | Created: {formatTimestamp(post.createdAt)}</small></div>
+                </div>
+                <div>
+                  <button 
+                    style={editButtonStyle}
+                    onClick={() => handleEdit('posts', post.id)}
+                  >
+                    Edit
+                  </button>
+                  <button 
+                    style={deleteButtonStyle}
+                    onClick={() => handleDelete('posts', post.id)}
+                    disabled={isDeleting}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        
+        {/* Edit Modal */}
+        <div style={modalStyle}>
+          <div style={modalContentStyle}>
+            {renderEditForm()}
+          </div>
+        </div>
       </div>
     </AppLayout>
-    // </AuthenticatedLayout>
   );
 };
 
-export default AdminPanelPage; 
+export default AdminPanelPage;
