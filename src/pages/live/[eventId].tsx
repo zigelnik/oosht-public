@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { db } from '@/lib/firebaseConfig';
+import Head from 'next/head';
 import { 
   doc, 
   getDoc, 
@@ -23,6 +24,13 @@ interface EventData {
   type: string;
   location: string;
   liveFeedUrl?: string;
+  designSettings?: {
+    theme: string;
+    primaryColor: string;
+    secondaryColor: string;
+    font: string;
+    logoUrl: string;
+  };
 }
 
 interface Post {
@@ -92,7 +100,14 @@ const LiveFeedPage = () => {
           date: eventData.date,
           type: eventData.type,
           location: eventData.location,
-          liveFeedUrl: eventData.liveFeedUrl
+          liveFeedUrl: eventData.liveFeedUrl,
+          designSettings: eventData.designSettings || {
+            theme: 'Default',
+            primaryColor: '#4CAF50',
+            secondaryColor: '#2196F3',
+            font: 'Arial, sans-serif',
+            logoUrl: '',
+          }
         });
         
         setIsLoading(false);
@@ -267,6 +282,138 @@ const LiveFeedPage = () => {
     marginTop: '5px'
   };
 
+  // Get dynamic styles based on event design settings
+  const getEventStyles = () => {
+    if (!event || !event.designSettings) return {};
+    
+    const { primaryColor, secondaryColor, font } = event.designSettings;
+    
+    return {
+      containerStyle: {
+        ...containerStyle,
+        fontFamily: font || 'Arial, sans-serif'
+      },
+      headerStyle: {
+        ...headerStyle,
+        backgroundColor: primaryColor || '#4CAF50',
+        color: '#fff'
+      },
+      eventInfoStyle: {
+        ...eventInfoStyle,
+        borderLeft: `4px solid ${secondaryColor || '#2196F3'}`
+      },
+      buttonStyle: {
+        ...buttonStyle,
+        backgroundColor: primaryColor || '#4CAF50'
+      },
+      secondaryButtonStyle: {
+        ...buttonStyle,
+        backgroundColor: secondaryColor || '#2196F3'
+      },
+      userMessageStyle: {
+        ...messageStyle,
+        backgroundColor: `${primaryColor}22`, // Add transparency
+        border: `1px solid ${primaryColor}44`,
+        alignSelf: 'flex-end'
+      },
+      otherMessageStyle: {
+        ...messageStyle,
+        backgroundColor: '#f5f5f5',
+        border: '1px solid #e0e0e0',
+        alignSelf: 'flex-start'
+      }
+    };
+  };
+
+  // Apply theme styles
+  const applyThemeStyles = () => {
+    if (!event || !event.designSettings) return {};
+    
+    const { theme } = event.designSettings;
+    
+    switch (theme) {
+      case 'Modern':
+        return {
+          containerStyle: {
+            borderRadius: '12px',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.1)'
+          },
+          headerStyle: {
+            borderRadius: '8px',
+            boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+          },
+          formStyle: {
+            borderRadius: '8px'
+          }
+        };
+      case 'Classic':
+        return {
+          containerStyle: {
+            border: '1px solid #d0d0d0',
+            borderRadius: '4px'
+          },
+          messagesContainerStyle: {
+            backgroundColor: '#fafafa'
+          }
+        };
+      case 'Elegant':
+        return {
+          containerStyle: {
+            padding: '30px'
+          },
+          headerStyle: {
+            fontFamily: 'Georgia, serif'
+          },
+          eventInfoStyle: {
+            fontStyle: 'italic'
+          }
+        };
+      case 'Playful':
+        return {
+          containerStyle: {
+            borderRadius: '20px'
+          },
+          headerStyle: {
+            borderRadius: '16px'
+          },
+          inputStyle: {
+            borderRadius: '20px',
+            border: '2px solid #ddd'
+          }
+        };
+      case 'Minimal':
+        return {
+          containerStyle: {
+            boxShadow: 'none',
+            border: '1px solid #eee'
+          },
+          headerStyle: {
+            boxShadow: 'none',
+            borderBottom: '1px solid #eee',
+            backgroundColor: 'transparent',
+            color: '#333'
+          }
+        };
+      default:
+        return {};
+    }
+  };
+
+  // Get combined styles
+  const eventStyles = getEventStyles();
+  const themeStyles = applyThemeStyles();
+
+  // Combined styles
+  const combinedStyles = {
+    containerStyle: { ...containerStyle, ...eventStyles.containerStyle, ...themeStyles.containerStyle },
+    headerStyle: { ...headerStyle, ...eventStyles.headerStyle, ...themeStyles.headerStyle },
+    eventInfoStyle: { ...eventInfoStyle, ...eventStyles.eventInfoStyle, ...themeStyles.eventInfoStyle },
+    messagesContainerStyle: { ...messagesContainerStyle, ...themeStyles.messagesContainerStyle },
+    formStyle: { ...formStyle, ...themeStyles.formStyle },
+    inputStyle: { ...inputStyle, ...themeStyles.inputStyle },
+    buttonStyle: { ...buttonStyle, ...eventStyles.buttonStyle }
+  };
+
   if (isLoading) {
     return (
       <div style={containerStyle}>
@@ -314,81 +461,129 @@ const LiveFeedPage = () => {
   };
 
   return (
-    <div style={containerStyle}>
-      <div style={headerStyle}>
-        <h1>Live Feed</h1>
-        <Link href="/" style={{ color: '#4CAF50', textDecoration: 'none' }}>
-          Home
-        </Link>
-      </div>
-      
-      <div style={eventInfoStyle}>
-        <h2 style={{ marginTop: 0 }}>{event.name}</h2>
-        <p><strong>Date:</strong> {new Date(event.date).toLocaleDateString()}</p>
-        <p><strong>Type:</strong> {event.type}</p>
-        <p><strong>Location:</strong> {event.location}</p>
-      </div>
-      
-      <div style={messagesContainerStyle}>
-        {posts.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
-            No messages yet. Be the first to post!
-          </div>
-        ) : (
-          posts.map((post) => (
-            <div 
-              key={post.id} 
-              style={{
-                ...messageStyle,
-                backgroundColor: '#e9f5ff',
-                alignSelf: 'flex-start'
-              }}
-            >
-              <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>
-                {post.guestName}
-                <span style={{ fontWeight: 'normal', fontSize: '12px', color: '#666', marginLeft: '10px' }}>
-                  {formatPostTime(post.createdAt)}
-                </span>
+    <>
+      <Head>
+        <title>{event?.name || 'Event Live Feed'}</title>
+        <meta name="description" content={`Live feed for ${event?.name || 'event'}`} />
+      </Head>
+
+      <div style={combinedStyles.containerStyle}>
+        <div style={combinedStyles.headerStyle}>
+          <h1 style={{ margin: 0, padding: '15px' }}>
+            {event?.designSettings?.logoUrl && (
+              <img 
+                src={event.designSettings.logoUrl} 
+                alt={`${event.name} logo`} 
+                style={{ 
+                  maxHeight: '60px', 
+                  maxWidth: '200px', 
+                  marginRight: '15px',
+                  verticalAlign: 'middle'
+                }} 
+              />
+            )}
+            {event?.name || 'Event Feed'}
+          </h1>
+        </div>
+        
+        {isLoading ? (
+          <div style={{ textAlign: 'center', padding: '50px' }}>Loading event details...</div>
+        ) : error ? (
+          <div style={{ textAlign: 'center', padding: '50px', color: 'red' }}>{error}</div>
+        ) : event ? (
+          <>
+            <div style={combinedStyles.eventInfoStyle}>
+              <div style={{ marginBottom: '5px' }}>
+                <strong>Date:</strong> {new Date(event.date).toLocaleDateString()}
               </div>
-              <div>{post.content}</div>
+              <div style={{ marginBottom: '5px' }}>
+                <strong>Location:</strong> {event.location}
+              </div>
+              <div>
+                <strong>Type:</strong> {event.type}
+              </div>
             </div>
-          ))
-        )}
-        <div ref={messagesEndRef} />
+            
+            <div style={combinedStyles.messagesContainerStyle}>
+              {posts.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '50px', color: '#666' }}>
+                  No messages yet. Be the first to post!
+                </div>
+              ) : (
+                posts.map(post => (
+                  <div 
+                    key={post.id}
+                    style={{
+                      ...(post.guestId === guestId ? eventStyles.userMessageStyle : eventStyles.otherMessageStyle),
+                      marginLeft: post.guestId === guestId ? 'auto' : '0',
+                      marginRight: post.guestId === guestId ? '0' : 'auto'
+                    }}
+                  >
+                    <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>
+                      {post.guestName} {post.guestId === guestId && '(You)'}
+                    </div>
+                    <div>{post.content}</div>
+                    <div style={{ fontSize: '12px', color: '#888', marginTop: '5px', textAlign: 'right' }}>
+                      {formatPostTime(post.createdAt)}
+                    </div>
+                  </div>
+                ))
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+            
+            <form onSubmit={handleSendMessage} style={combinedStyles.formStyle}>
+              {!guestName && (
+                <div style={{ marginBottom: '10px' }}>
+                  <label htmlFor="guestName" style={{ display: 'block', marginBottom: '5px' }}>Your Name:</label>
+                  <input
+                    type="text"
+                    id="guestName"
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    style={combinedStyles.inputStyle}
+                    placeholder="Enter your name"
+                    required
+                  />
+                </div>
+              )}
+              
+              <div style={{ position: 'relative' }}>
+                <textarea
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  style={{ 
+                    ...combinedStyles.inputStyle,
+                    minHeight: '80px',
+                    resize: 'vertical'
+                  }}
+                  placeholder={guestName ? "Write a message..." : "Enter your name and write a message..."}
+                  required
+                />
+                
+                <button 
+                  type="submit" 
+                  disabled={isSending || !newMessage.trim() || !guestName.trim()}
+                  style={{
+                    ...combinedStyles.buttonStyle,
+                    marginTop: '10px',
+                    opacity: isSending || !newMessage.trim() || !guestName.trim() ? 0.7 : 1
+                  }}
+                >
+                  {isSending ? 'Sending...' : 'Send Message'}
+                </button>
+              </div>
+              
+              {moderationError && (
+                <div style={{ color: 'red', marginTop: '10px' }}>
+                  {moderationError}
+                </div>
+              )}
+            </form>
+          </>
+        ) : null}
       </div>
-      
-      <form onSubmit={handleSendMessage} style={formStyle}>
-        <input
-          type="text"
-          placeholder="Your Name"
-          value={guestName}
-          onChange={(e) => setGuestName(e.target.value)}
-          style={inputStyle}
-          required
-        />
-        <textarea
-          placeholder="Type your message here..."
-          value={newMessage}
-          onChange={(e) => setNewMessage(e.target.value)}
-          style={{ ...inputStyle, minHeight: '80px', resize: 'vertical' }}
-          required
-        />
-        
-        {moderationError && (
-          <div style={errorStyle}>
-            {moderationError}
-          </div>
-        )}
-        
-        <button 
-          type="submit" 
-          style={buttonStyle}
-          disabled={isSending}
-        >
-          {isSending ? 'Sending...' : 'Send Message'}
-        </button>
-      </form>
-    </div>
+    </>
   );
 };
 

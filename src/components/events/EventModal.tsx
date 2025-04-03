@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { db } from '@/lib/firebaseConfig';
 import { collection, addDoc, updateDoc, arrayUnion, doc } from 'firebase/firestore';
 import { serverTimestamp } from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 interface EventModalProps {
   isOpen: boolean;
@@ -15,6 +16,13 @@ interface EventFormData {
   date: string;
   type: string;
   location: string;
+  designSettings: {
+    theme: string;
+    primaryColor: string;
+    secondaryColor: string;
+    font: string;
+    logoUrl: string;
+  };
 }
 
 const eventTypes = [
@@ -26,6 +34,24 @@ const eventTypes = [
   'Other'
 ];
 
+const themeOptions = [
+  'Default',
+  'Modern',
+  'Classic',
+  'Elegant',
+  'Playful',
+  'Minimal'
+];
+
+const fontOptions = [
+  'Arial, sans-serif',
+  'Verdana, sans-serif',
+  'Helvetica, sans-serif',
+  'Georgia, serif',
+  'Times New Roman, serif',
+  'Courier New, monospace'
+];
+
 const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated }) => {
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,19 +59,53 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
     name: '',
     date: '',
     type: 'Wedding', // Default value
-    location: ''
+    location: '',
+    designSettings: {
+      theme: 'Default',
+      primaryColor: '#4CAF50',
+      secondaryColor: '#2196F3',
+      font: 'Arial, sans-serif',
+      logoUrl: '',
+    }
   });
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<boolean>(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string>('');
 
   if (!isOpen) return null;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    
+    if (name.startsWith('designSettings.')) {
+      const designSettingName = name.split('.')[1];
+      setFormData(prev => ({
+        ...prev,
+        designSettings: {
+          ...prev.designSettings,
+          [designSettingName]: value
+        }
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
+  };
+
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setLogoFile(file);
+      const fileReader = new FileReader();
+      fileReader.onloadend = () => {
+        setLogoPreview(fileReader.result as string);
+      };
+      fileReader.readAsDataURL(file);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -60,12 +120,21 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
     
     // Validate form data
     if (!formData.name || !formData.date || !formData.type || !formData.location) {
-      setError('Please fill out all fields');
+      setError('Please fill out all required fields');
       return;
     }
     
     try {
       setIsSubmitting(true);
+      
+      // If logo file is selected, upload it to Firebase Storage
+      let logoUrl = formData.designSettings.logoUrl;
+      if (logoFile) {
+        const storage = getStorage();
+        const storageRef = ref(storage, `eventLogos/${user.uid}/${Date.now()}_${logoFile.name}`);
+        await uploadBytes(storageRef, logoFile);
+        logoUrl = await getDownloadURL(storageRef);
+      }
       
       // Create event document in 'events' collection
       const eventRef = await addDoc(collection(db, 'events'), {
@@ -74,7 +143,11 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
         type: formData.type,
         location: formData.location,
         userId: user.uid,
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        designSettings: {
+          ...formData.designSettings,
+          logoUrl
+        }
       });
       
       // Update user document to add this event to their events array
@@ -98,8 +171,17 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
         name: '',
         date: '',
         type: 'Wedding',
-        location: ''
+        location: '',
+        designSettings: {
+          theme: 'Default',
+          primaryColor: '#4CAF50',
+          secondaryColor: '#2196F3',
+          font: 'Arial, sans-serif',
+          logoUrl: '',
+        }
       });
+      setLogoFile(null);
+      setLogoPreview('');
       
       // Call the callback if provided to refresh the events list
       if (onEventCreated) {
@@ -239,6 +321,107 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
                 required
               />
             </div>
+
+            <h3 style={{ marginTop: '20px', marginBottom: '10px' }}>Design Settings</h3>
+            
+            <div style={formGroupStyle}>
+              <label htmlFor="theme">Theme</label>
+              <select
+                id="theme"
+                name="designSettings.theme"
+                value={formData.designSettings.theme}
+                onChange={handleChange}
+                style={inputStyle}
+              >
+                {themeOptions.map(theme => (
+                  <option key={theme} value={theme}>{theme}</option>
+                ))}
+              </select>
+            </div>
+            
+            <div style={formGroupStyle}>
+              <label htmlFor="primaryColor">Primary Color</label>
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <input
+                  type="color"
+                  id="primaryColor"
+                  name="designSettings.primaryColor"
+                  value={formData.designSettings.primaryColor}
+                  onChange={handleChange}
+                  style={{ marginRight: '10px', width: '50px', height: '40px' }}
+                />
+                <input
+                  type="text"
+                  value={formData.designSettings.primaryColor}
+                  name="designSettings.primaryColor"
+                  onChange={handleChange}
+                  style={{ ...inputStyle, flex: 1 }}
+                />
+              </div>
+            </div>
+            
+            <div style={formGroupStyle}>
+              <label htmlFor="secondaryColor">Secondary Color</label>
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <input
+                  type="color"
+                  id="secondaryColor"
+                  name="designSettings.secondaryColor"
+                  value={formData.designSettings.secondaryColor}
+                  onChange={handleChange}
+                  style={{ marginRight: '10px', width: '50px', height: '40px' }}
+                />
+                <input
+                  type="text"
+                  value={formData.designSettings.secondaryColor}
+                  name="designSettings.secondaryColor"
+                  onChange={handleChange}
+                  style={{ ...inputStyle, flex: 1 }}
+                />
+              </div>
+            </div>
+            
+            <div style={formGroupStyle}>
+              <label htmlFor="font">Font</label>
+              <select
+                id="font"
+                name="designSettings.font"
+                value={formData.designSettings.font}
+                onChange={handleChange}
+                style={inputStyle}
+              >
+                {fontOptions.map(font => (
+                  <option key={font} value={font}>{font}</option>
+                ))}
+              </select>
+            </div>
+            
+            <div style={formGroupStyle}>
+              <label htmlFor="logo">Event Logo</label>
+              <input
+                type="file"
+                id="logo"
+                name="logo"
+                ref={fileInputRef}
+                onChange={handleLogoChange}
+                accept="image/*"
+                style={{ display: 'none' }}
+              />
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                {logoPreview && (
+                  <div style={{ marginBottom: '10px', maxWidth: '200px' }}>
+                    <img src={logoPreview} alt="Logo preview" style={{ width: '100%' }} />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  style={{ ...buttonStyle, backgroundColor: '#2196F3', marginTop: '10px' }}
+                >
+                  Select Logo Image
+                </button>
+              </div>
+            </div>
             
             {error && (
               <div style={{ color: 'red', marginBottom: '15px' }}>
@@ -249,7 +432,7 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
             <div>
               <button 
                 type="submit" 
-                style={buttonStyle}
+                style={{...buttonStyle, opacity: isSubmitting ? 0.7 : 1}}
                 disabled={isSubmitting}
               >
                 {isSubmitting ? 'Creating...' : 'Create Event'}
