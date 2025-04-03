@@ -119,7 +119,7 @@ const EventsPage: NextPage = () => {
         <p>Manage your events here.</p>
         
         <div style={{ marginTop: '1.5rem' }}>
-          <CreateEventButton />
+          <CreateEventButton onEventCreated={fetchUserEvents} />
         </div>
         
         {isLoading ? (

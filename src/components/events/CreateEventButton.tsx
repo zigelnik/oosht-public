@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import EventModal from './EventModal';
 
-const CreateEventButton: React.FC = () => {
+interface CreateEventButtonProps {
+  onEventCreated?: () => void;
+}
+
+const CreateEventButton: React.FC<CreateEventButtonProps> = ({ onEventCreated }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const openModal = () => setIsModalOpen(true);
@@ -27,7 +31,7 @@ const CreateEventButton: React.FC = () => {
       >
         Create New Event
       </button>
-      {isModalOpen && <EventModal isOpen={isModalOpen} onClose={closeModal} />}
+      {isModalOpen && <EventModal isOpen={isModalOpen} onClose={closeModal} onEventCreated={onEventCreated} />}
     </>
   );
 };

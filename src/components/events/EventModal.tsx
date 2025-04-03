@@ -7,6 +7,7 @@ import { serverTimestamp } from 'firebase/firestore';
 interface EventModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onEventCreated?: () => void;
 }
 
 interface EventFormData {
@@ -25,7 +26,7 @@ const eventTypes = [
   'Other'
 ];
 
-const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose }) => {
+const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated }) => {
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState<EventFormData>({
@@ -99,6 +100,11 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose }) => {
         type: 'Wedding',
         location: ''
       });
+      
+      // Call the callback if provided to refresh the events list
+      if (onEventCreated) {
+        onEventCreated();
+      }
       
       // Close the modal after a short delay
       setTimeout(() => {
