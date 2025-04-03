@@ -72,6 +72,11 @@ const AdminPanelPage: NextPage = () => {
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
+  // Search functionality
+  const [userSearch, setUserSearch] = useState<string>('');
+  const [eventSearch, setEventSearch] = useState<string>('');
+  const [postSearch, setPostSearch] = useState<string>('');
+
   // Auth check - redirect if not admin
   useEffect(() => {
     if (!loading && !user) {
@@ -184,6 +189,15 @@ const AdminPanelPage: NextPage = () => {
 
   // Handle edit button click
   const handleEdit = async (type: EntityType, id: string) => {
+    // Check if user is admin - don't allow editing
+    if (type === 'users') {
+      const userToEdit = users.find(u => u.id === id);
+      if (userToEdit && userToEdit.role === 'admin') {
+        setError("Admin users cannot be edited");
+        return;
+      }
+    }
+    
     setIsEditing(true);
     setEditingEntity({ type, id });
     
@@ -252,6 +266,15 @@ const AdminPanelPage: NextPage = () => {
 
   // Handle delete button click
   const handleDelete = async (type: EntityType, id: string) => {
+    // Check if user is admin - don't allow deletion
+    if (type === 'users') {
+      const userToDelete = users.find(u => u.id === id);
+      if (userToDelete && userToDelete.role === 'admin') {
+        setError("Admin users cannot be deleted");
+        return;
+      }
+    }
+    
     if (!window.confirm(`Are you sure you want to delete this ${type.slice(0, -1)}?`)) {
       return;
     }
@@ -320,6 +343,31 @@ const AdminPanelPage: NextPage = () => {
   const getEventsByUserId = (userId: string) => {
     return events.filter(event => event.userId === userId);
   };
+
+  // Filter functions for search
+  const filteredUsers = userSearch 
+    ? users.filter(user => 
+        user.name?.toLowerCase().includes(userSearch.toLowerCase()) || 
+        user.email.toLowerCase().includes(userSearch.toLowerCase()) ||
+        user.role?.toLowerCase().includes(userSearch.toLowerCase())
+      )
+    : users;
+
+  const filteredEvents = eventSearch
+    ? events.filter(event => 
+        event.name.toLowerCase().includes(eventSearch.toLowerCase()) ||
+        event.type.toLowerCase().includes(eventSearch.toLowerCase()) ||
+        event.location.toLowerCase().includes(eventSearch.toLowerCase())
+      )
+    : events;
+
+  const filteredPosts = postSearch
+    ? posts.filter(post => 
+        post.content.toLowerCase().includes(postSearch.toLowerCase()) ||
+        post.guestName.toLowerCase().includes(postSearch.toLowerCase()) ||
+        post.status.toLowerCase().includes(postSearch.toLowerCase())
+      )
+    : posts;
 
   // Styles
   const containerStyle: React.CSSProperties = {
@@ -414,6 +462,21 @@ const AdminPanelPage: NextPage = () => {
     border: '1px solid #ddd',
     borderRadius: '4px',
     boxSizing: 'border-box'
+  };
+
+  // Additional styles for search
+  const searchContainerStyle: React.CSSProperties = {
+    margin: '10px 0',
+    padding: '10px',
+    backgroundColor: '#f5f5f5',
+    borderRadius: '4px'
+  };
+
+  const searchInputStyle: React.CSSProperties = {
+    ...inputStyle,
+    width: '100%',
+    padding: '8px 12px',
+    fontSize: '14px'
   };
 
   // Don't render if not authorized or still loading
@@ -665,7 +728,7 @@ const AdminPanelPage: NextPage = () => {
         <h1>Admin Panel</h1>
         
         {error && (
-          <div style={{ color: 'red', marginBottom: '20px' }}>
+          <div style={{ color: 'red', marginBottom: '20px', padding: '10px', backgroundColor: '#ffe6e6', borderRadius: '4px' }}>
             {error}
           </div>
         )}
@@ -676,7 +739,18 @@ const AdminPanelPage: NextPage = () => {
           <div style={treeContainerStyle}>
             <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', margin: 0 }}>Users</h2>
             
-            {users.map(user => (
+            {/* Users search */}
+            <div style={searchContainerStyle}>
+              <input
+                type="text"
+                placeholder="Search users by name, email or role..."
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                style={searchInputStyle}
+              />
+            </div>
+            
+            {filteredUsers.map(user => (
               <div key={user.id}>
                 <div 
                   style={treeNodeStyle}
@@ -687,24 +761,32 @@ const AdminPanelPage: NextPage = () => {
                       {expandedUsers.has(user.id) ? '▼' : '►'}
                     </span>
                     <strong>{user.name || 'No Name'}</strong> ({user.email}) - {user.role || 'No Role'}
+                    {user.role === 'admin' && <span style={{color: 'red', marginLeft: '10px'}}>(Admin - Protected)</span>}
                   </div>
                   <div>
                     <button 
-                      style={editButtonStyle}
+                      style={{
+                        ...editButtonStyle,
+                        ...(user.role === 'admin' ? {opacity: 0.5, cursor: 'not-allowed'} : {})
+                      }}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleEdit('users', user.id);
                       }}
+                      disabled={user.role === 'admin'}
                     >
                       Edit
                     </button>
                     <button 
-                      style={deleteButtonStyle}
+                      style={{
+                        ...deleteButtonStyle,
+                        ...(user.role === 'admin' ? {opacity: 0.5, cursor: 'not-allowed'} : {})
+                      }}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleDelete('users', user.id);
                       }}
-                      disabled={isDeleting}
+                      disabled={isDeleting || user.role === 'admin'}
                     >
                       Delete
                     </button>
@@ -834,7 +916,18 @@ const AdminPanelPage: NextPage = () => {
             
             <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', borderTop: '1px solid #ddd', margin: 0 }}>All Events</h2>
             
-            {events.map(event => (
+            {/* Events search */}
+            <div style={searchContainerStyle}>
+              <input
+                type="text"
+                placeholder="Search events by name, type or location..."
+                value={eventSearch}
+                onChange={(e) => setEventSearch(e.target.value)}
+                style={searchInputStyle}
+              />
+            </div>
+            
+            {filteredEvents.map(event => (
               <div key={event.id}>
                 <div 
                   style={treeNodeStyle}
@@ -936,7 +1029,18 @@ const AdminPanelPage: NextPage = () => {
             
             <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', borderTop: '1px solid #ddd', margin: 0 }}>All Posts</h2>
             
-            {posts.map(post => (
+            {/* Posts search */}
+            <div style={searchContainerStyle}>
+              <input
+                type="text"
+                placeholder="Search posts by content, guest name or status..."
+                value={postSearch}
+                onChange={(e) => setPostSearch(e.target.value)}
+                style={searchInputStyle}
+              />
+            </div>
+            
+            {filteredPosts.map(post => (
               <div key={post.id} style={treeNodeStyle}>
                 <div>
                   <strong>{post.guestName}:</strong> {post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}
