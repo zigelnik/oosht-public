@@ -4,6 +4,7 @@
  * the post creation modal when clicked.
  */
 import React from 'react';
+import { floatingActionButtonStyle } from '@/styles/liveFeed';
 
 interface FloatingActionButtonProps {
   onClick: () => void;
@@ -11,30 +12,14 @@ interface FloatingActionButtonProps {
 }
 
 const FloatingActionButton = ({ onClick, primaryColor = '#4CAF50' }: FloatingActionButtonProps) => {
-  const fabButtonStyle: React.CSSProperties = {
-    position: 'fixed',
-    bottom: '20px',
-    right: '20px',
-    width: '60px',
-    height: '60px',
-    borderRadius: '50%',
-    backgroundColor: primaryColor,
-    color: 'white',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    fontSize: '30px',
-    boxShadow: '0 4px 8px rgba(0,0,0,0.2)',
-    cursor: 'pointer',
-    border: 'none',
-    zIndex: 1000
-  };
-
   return (
-    <button 
-      style={fabButtonStyle}
+    <button
       onClick={onClick}
-      aria-label="Create post"
+      style={{
+        ...floatingActionButtonStyle,
+        backgroundColor: primaryColor,
+      }}
+      aria-label="Create new post"
     >
       +
     </button>

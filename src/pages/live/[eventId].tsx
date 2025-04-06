@@ -18,7 +18,14 @@ import { moderateContent } from '@/utils/profanityFilter';
 
 // Import types and utilities
 import { EventData, Post } from '@/components/liveFeed/types';
-import { MAX_IMAGE_SIZE, fileToBase64, formatPostTime, getThemeStyles } from '@/components/liveFeed/utils';
+import { fileToBase64, formatPostTime } from '@/components/liveFeed/utils';
+import { 
+  MAX_IMAGE_SIZE, 
+  getThemeStyles, 
+  createBaseStyles, 
+  createEventStyles, 
+  createCombinedStyles 
+} from '@/styles/liveFeed';
 
 // Import components
 import EventHeader from '@/components/liveFeed/EventHeader';
@@ -304,97 +311,15 @@ const LiveFeedPage = () => {
     clearSelectedImage();
   };
 
-  // Styles
-  const containerStyle: React.CSSProperties = {
-    maxWidth: '800px',
-    margin: '0 auto',
-    padding: '20px',
-    fontFamily: event?.designSettings?.font || 'Arial, sans-serif'
-  };
-  
-  const headerStyle: React.CSSProperties = {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '20px',
-    backgroundColor: event?.designSettings?.primaryColor || '#4CAF50',
-    color: '#fff',
-    borderRadius: '8px',
-    padding: '10px 20px'
-  };
-  
-  const eventInfoStyle: React.CSSProperties = {
-    padding: '15px',
-    backgroundColor: '#f0f8ff',
-    borderRadius: '8px',
-    marginBottom: '20px',
-    borderLeft: `4px solid ${event?.designSettings?.secondaryColor || '#2196F3'}`
-  };
-  
-  const formStyle: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '10px'
-  };
-  
-  const inputStyle: React.CSSProperties = {
-    padding: '10px',
-    border: '1px solid #ddd',
-    borderRadius: '4px',
-    fontSize: '16px'
-  };
-  
-  const buttonStyle: React.CSSProperties = {
-    padding: '10px 20px',
-    backgroundColor: event?.designSettings?.primaryColor || '#4CAF50',
-    color: 'white',
-    border: 'none',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '16px'
-  };
-  
-  const messageStyle: React.CSSProperties = {
-    padding: '10px 15px',
-    borderRadius: '8px',
-    margin: '10px 0',
-    maxWidth: '80%',
-    wordBreak: 'break-word'
-  };
-
-  // Event-specific styles
-  const eventStyles = {
-    buttonStyle: buttonStyle,
-    userMessageStyle: {
-      ...messageStyle,
-      backgroundColor: `${event?.designSettings?.primaryColor || '#4CAF50'}22`, // Add transparency
-      border: `1px solid ${event?.designSettings?.primaryColor || '#4CAF50'}44`,
-      alignSelf: 'flex-end'
-    },
-    otherMessageStyle: {
-      ...messageStyle,
-      backgroundColor: '#f5f5f5',
-      border: '1px solid #e0e0e0',
-      alignSelf: 'flex-start'
-    }
-  };
-
-  // Get theme styles
+  // Get styles from the styles file
+  const baseStyles = createBaseStyles(event);
   const themeStyles = getThemeStyles(event?.designSettings?.theme);
-
-  // Combined styles
-  const combinedStyles = {
-    containerStyle: { ...containerStyle, ...(themeStyles.containerStyle || {}) },
-    headerStyle: { ...headerStyle, ...(themeStyles.headerStyle || {}) },
-    eventInfoStyle: { ...eventInfoStyle, ...(themeStyles.eventInfoStyle || {}) },
-    formStyle: { ...formStyle, ...(themeStyles.formStyle || {}) },
-    inputStyle: { ...inputStyle, ...(themeStyles.inputStyle || {}) },
-    buttonStyle: { ...buttonStyle }
-  };
+  const eventStyles = createEventStyles(event, baseStyles.messageStyle, baseStyles.buttonStyle);
+  const combinedStyles = createCombinedStyles(baseStyles, themeStyles);
 
   if (isLoading) {
     return (
-      <div style={containerStyle}>
+      <div style={baseStyles.containerStyle}>
         <div style={{ textAlign: 'center', padding: '50px' }}>
           Loading event details...
         </div>
@@ -404,7 +329,7 @@ const LiveFeedPage = () => {
 
   if (error) {
     return (
-      <div style={containerStyle}>
+      <div style={baseStyles.containerStyle}>
         <div style={{ color: 'red', textAlign: 'center', padding: '50px' }}>
           {error}
         </div>

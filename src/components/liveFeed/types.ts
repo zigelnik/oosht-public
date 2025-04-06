@@ -4,6 +4,9 @@
  * to ensure type safety throughout the application.
  */
 
+import { CSSProperties } from 'react';
+import { Timestamp } from 'firebase/firestore';
+
 export interface EventData {
   id: string;
   name: string;
@@ -26,7 +29,7 @@ export interface Post {
   guestName: string;
   guestId: string;
   eventId: string;
-  createdAt: any;
+  createdAt: Timestamp;
   type: string; // 'text' or 'image'
   imageData?: string; // Base64 encoded image
   status: string;
@@ -35,17 +38,17 @@ export interface Post {
 // Props for the ImageCarousel component
 export interface ImageCarouselProps {
   imagePosts: Post[];
-  formatPostTime: (timestamp: any) => string;
-  eventStyles: any;
-  themeStyles: any;
+  formatPostTime: (timestamp: Timestamp) => string;
+  eventStyles: Record<string, CSSProperties>;
+  themeStyles: Record<string, CSSProperties>;
 }
 
 // Props for the MessagesList component
 export interface MessagesListProps {
   textPosts: Post[];
   guestId: string;
-  eventStyles: any;
-  formatPostTime: (timestamp: any) => string;
+  eventStyles: Record<string, CSSProperties>;
+  formatPostTime: (timestamp: Timestamp) => string;
 }
 
 // Props for the PostCreationModal component
@@ -64,8 +67,8 @@ export interface PostCreationModalProps {
   moderationError: string | null;
   imageError: string | null;
   fileInputRef: React.RefObject<HTMLInputElement> | null;
-  eventStyles: any;
-  combinedStyles: any;
+  eventStyles?: Record<string, CSSProperties>;
+  combinedStyles: Record<string, CSSProperties>;
   MAX_IMAGE_SIZE: number;
 }
 
@@ -76,11 +79,11 @@ export interface NameSetupFormProps {
   handleTempNameChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleNameKeyPress: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   commitName: () => void;
-  combinedStyles: any;
+  combinedStyles: Record<string, CSSProperties>;
 }
 
 // Props for the EventHeader component
 export interface EventHeaderProps {
   event: EventData | null;
-  combinedStyles: any;
+  combinedStyles: Record<string, CSSProperties>;
 } 
