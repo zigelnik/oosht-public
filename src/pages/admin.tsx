@@ -102,15 +102,19 @@ const AdminPanelPage: NextPage = () => {
         const usersSnapshot = await getDocs(collection(db, 'users'));
         const usersData: User[] = [];
         usersSnapshot.forEach((doc) => {
-          const data = doc.data();
-          usersData.push({
-            id: doc.id,
-            email: data.email || '',
-            name: data.name || '',
-            role: data.role || '',
-            createdAt: data.createdAt,
-            events: data.events || []
-          });
+          try {
+            const data = doc.data();
+            usersData.push({
+              id: doc.id,
+              email: data.email || '',
+              name: data.name || '',
+              role: data.role || '',
+              createdAt: data.createdAt,
+              events: data.events || []
+            });
+          } catch (err) {
+            console.warn(`Error processing user document ${doc.id}:`, err);
+          }
         });
         setUsers(usersData);
         
@@ -118,17 +122,21 @@ const AdminPanelPage: NextPage = () => {
         const eventsSnapshot = await getDocs(collection(db, 'events'));
         const eventsData: Event[] = [];
         eventsSnapshot.forEach((doc) => {
-          const data = doc.data();
-          eventsData.push({
-            id: doc.id,
-            name: data.name,
-            date: data.date,
-            type: data.type,
-            location: data.location,
-            userId: data.userId,
-            createdAt: data.createdAt,
-            liveFeedUrl: data.liveFeedUrl
-          });
+          try {
+            const data = doc.data();
+            eventsData.push({
+              id: doc.id,
+              name: data.name || 'Unnamed Event',
+              date: data.date || '',
+              type: data.type || '',
+              location: data.location || '',
+              userId: data.userId || '',
+              createdAt: data.createdAt,
+              liveFeedUrl: data.liveFeedUrl
+            });
+          } catch (err) {
+            console.warn(`Error processing event document ${doc.id}:`, err);
+          }
         });
         setEvents(eventsData);
         
@@ -136,17 +144,21 @@ const AdminPanelPage: NextPage = () => {
         const postsSnapshot = await getDocs(collection(db, 'posts'));
         const postsData: Post[] = [];
         postsSnapshot.forEach((doc) => {
-          const data = doc.data();
-          postsData.push({
-            id: doc.id,
-            content: data.content,
-            guestName: data.guestName,
-            guestId: data.guestId,
-            eventId: data.eventId,
-            createdAt: data.createdAt,
-            type: data.type || 'text',
-            status: data.status || 'approved'
-          });
+          try {
+            const data = doc.data();
+            postsData.push({
+              id: doc.id,
+              content: data.content || '',
+              guestName: data.guestName || 'Anonymous',
+              guestId: data.guestId || '',
+              eventId: data.eventId || '',
+              createdAt: data.createdAt,
+              type: data.type || 'text',
+              status: data.status || 'approved'
+            });
+          } catch (err) {
+            console.warn(`Error processing post document ${doc.id}:`, err);
+          }
         });
         setPosts(postsData);
         
@@ -189,6 +201,11 @@ const AdminPanelPage: NextPage = () => {
 
   // Handle edit button click
   const handleEdit = async (type: EntityType, id: string) => {
+    if (!id) {
+      setError("Invalid ID provided");
+      return;
+    }
+    
     // Check if user is admin - don't allow editing
     if (type === 'users') {
       const userToEdit = users.find(u => u.id === id);
@@ -214,6 +231,9 @@ const AdminPanelPage: NextPage = () => {
     } catch (err: any) {
       console.error("Error fetching document:", err);
       setError("Failed to load document: " + err.message);
+      // Reset editing state on error
+      setIsEditing(false);
+      setEditingEntity(null);
     }
   };
 
@@ -266,6 +286,11 @@ const AdminPanelPage: NextPage = () => {
 
   // Handle delete button click
   const handleDelete = async (type: EntityType, id: string) => {
+    if (!id) {
+      setError("Invalid ID provided");
+      return;
+    }
+    
     // Check if user is admin - don't allow deletion
     if (type === 'users') {
       const userToDelete = users.find(u => u.id === id);
@@ -313,12 +338,16 @@ const AdminPanelPage: NextPage = () => {
     if (!timestamp) return 'N/A';
     try {
       // For Firestore timestamps
-      if (timestamp.toDate) {
+      if (timestamp && timestamp.toDate) {
         return new Date(timestamp.toDate()).toLocaleString();
       }
       
       // For regular timestamps
-      return new Date(timestamp).toLocaleString();
+      if (timestamp instanceof Date || (typeof timestamp === 'string' || typeof timestamp === 'number')) {
+        return new Date(timestamp).toLocaleString();
+      }
+      
+      return 'N/A';
     } catch (e) {
       return 'Invalid date';
     }
@@ -326,21 +355,25 @@ const AdminPanelPage: NextPage = () => {
 
   // Get user by ID (for displaying user info in event nodes)
   const getUserById = (userId: string) => {
+    if (!userId) return null;
     return users.find(u => u.id === userId) || null;
   };
 
   // Get event by ID (for displaying event info in post nodes)
   const getEventById = (eventId: string) => {
+    if (!eventId) return null;
     return events.find(e => e.id === eventId) || null;
   };
 
   // Filter posts by event ID
   const getPostsByEventId = (eventId: string) => {
+    if (!eventId) return [];
     return posts.filter(post => post.eventId === eventId);
   };
 
   // Filter events by user ID
   const getEventsByUserId = (userId: string) => {
+    if (!userId) return [];
     return events.filter(event => event.userId === userId);
   };
 
@@ -812,7 +845,7 @@ const AdminPanelPage: NextPage = () => {
                     {getEventsByUserId(user.id).length === 0 ? (
                       <div style={levelStyle(2)}>No events found</div>
                     ) : (
-                      getEventsByUserId(user.id).map(event => (
+                      getEventsByUserId(user.id).map(event => event && (
                         <div key={event.id}>
                           <div 
                             style={{ ...levelStyle(2), cursor: 'pointer' }}
@@ -873,7 +906,7 @@ const AdminPanelPage: NextPage = () => {
                               {getPostsByEventId(event.id).length === 0 ? (
                                 <div style={levelStyle(4)}>No posts found</div>
                               ) : (
-                                getPostsByEventId(event.id).map(post => (
+                                getPostsByEventId(event.id).map(post => post && (
                                   <div key={post.id} style={levelStyle(4)}>
                                     <div>
                                       <strong>{post.guestName}:</strong> {post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}
@@ -991,7 +1024,7 @@ const AdminPanelPage: NextPage = () => {
                     {getPostsByEventId(event.id).length === 0 ? (
                       <div style={levelStyle(2)}>No posts found</div>
                     ) : (
-                      getPostsByEventId(event.id).map(post => (
+                      getPostsByEventId(event.id).map(post => post && (
                         <div key={post.id} style={levelStyle(2)}>
                           <div>
                             <strong>{post.guestName}:</strong> {post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}

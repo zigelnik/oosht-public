@@ -2,32 +2,58 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Authenticated user access
+
+    // Helper function to check if the requesting user is an admin
+    function isAdmin() {
+      // Ensure the user is authenticated before checking the database
+      return request.auth != null &&
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Rules for the 'users' collection
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Admins can read any user document
+      allow read: if isAdmin();
+      // Users can read their own document
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+      // Admins can write any user document (consider adding checks to prevent admins modifying other admins if needed)
+      allow write: if isAdmin();
+      // Users can write their own document
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
-    
-    // Event access for authenticated users (create, edit, delete)
+
+    // Rules for the 'events' collection
     match /events/{eventId} {
-      allow read: if true; // Allow anyone to read event details
-      allow create, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
-      
-      // Legacy rule for messages subcollection - can be removed after migration complete
-      match /messages/{messageId} {
-        allow read: if true;
-        allow create: if true;
-        allow update, delete: if false; // No editing or deleting messages
-      }
+      allow read: if true; // Anyone can read event details
+
+      // Authenticated users can create events. Ensure userId is set correctly client-side.
+      allow create: if request.auth != null;
+
+      // Event owner or admin can update/delete
+      allow update, delete: if request.auth != null &&
+                              ( (resource != null && resource.data.userId == request.auth.uid) || // Owner check on existing data
+                                isAdmin() ); // Admin check
     }
-    
-    // Public access to posts collection for the live feed
+
+    // Rules for the 'posts' collection
     match /posts/{postId} {
       allow read: if true; // Anyone can read posts
       allow create: if true; // Anyone can create posts
-      // Only event owners can update or delete posts (for moderation)
-      allow update, delete: if request.auth != null && 
-                            exists(/databases/$(database)/documents/events/$(resource.data.eventId)) && 
-                            get(/databases/$(database)/documents/events/$(resource.data.eventId)).data.userId == request.auth.uid;
+
+      // Event owner (of the associated event) or admin can update/delete posts
+      allow update, delete: if request.auth != null &&
+                              (isAdmin() ||
+                               ( // Check if the user is the owner of the associated event
+                                 resource != null && // Ensure post exists for update/delete
+                                 exists(/databases/$(database)/documents/events/$(resource.data.eventId)) &&
+                                 get(/databases/$(database)/documents/events/$(resource.data.eventId)).data.userId == request.auth.uid
+                               )
+                              );
     }
+
+    // Remove the legacy messages subcollection rule if no longer needed
+    // match /events/{eventId}/messages/{messageId} { ... }
   }
 } 
