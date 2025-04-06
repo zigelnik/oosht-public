@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ] # Adjust if your main branch is different (e.g., master)
+  pull_request:
+    branches: [ main ] # Adjust if your main branch is different
+
+jobs:
+  build:
+    name: Build Project
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Specify the Node.js version your project uses
+          node-version: '20' 
+          # Cache npm dependencies for faster builds
+          cache: 'npm' 
+
+      - name: Create .env.local file from Secret
+        # Creates the .env.local file required by Next.js during build
+        run: echo "${{ secrets.ENV_FILE_CONTENT }}" > .env.local
+        env:
+          # Make the GitHub Secret available as an environment variable for the run step
+          ENV_FILE_CONTENT: ${{ secrets.ENV_FILE_CONTENT }}
+        # Add a shell specification for potentially complex ENV_FILE_CONTENT values
+        shell: bash 
+
+      - name: Install dependencies
+        # Use npm ci for deterministic installs based on package-lock.json
+        run: npm ci 
+
+      - name: Build project
+        # Run the build script defined in your package.json
+        run: npm run build
+
+      # Optional: Uncomment the step below if you need to upload build artifacts 
+      # for a separate deployment job.
+      # - name: Upload build artifacts
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: build-artifacts
+      #     # Adjust the path if your build output is different (e.g., build/, dist/)
+      #     path: .next/ 
