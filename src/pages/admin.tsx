@@ -4,20 +4,29 @@ import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/router';
 import AppLayout from '@/components/layouts/AppLayout';
 import { db } from '@/lib/firebaseConfig';
-import { 
-  collection, 
-  getDocs, 
-  doc, 
-  getDoc, 
-  updateDoc, 
+import {
+  collection,
+  getDocs,
+  doc,
+  getDoc,
+  updateDoc,
   deleteDoc,
-  query,
-  where,
-  orderBy
+  // query, // Potentially needed later for server-side filtering
+  // where,
+  // orderBy
 } from 'firebase/firestore';
 
-// Type definitions
-interface User {
+// Import admin components using the barrel file
+import { 
+  EditModal, 
+  TreeNode, 
+  PostItem, 
+  AdminSearchFilters 
+} from '@/components/admin';
+
+// Type definitions (keep here or move to a types file)
+// Add export to EntityType
+export interface User {
   id: string;
   email: string;
   name: string;
@@ -26,7 +35,7 @@ interface User {
   events?: string[];
 }
 
-interface Event {
+export interface Event {
   id: string;
   name: string;
   date: string;
@@ -37,7 +46,7 @@ interface Event {
   liveFeedUrl?: string;
 }
 
-interface Post {
+export interface Post {
   id: string;
   content: string;
   guestName: string;
@@ -48,23 +57,23 @@ interface Post {
   status: string;
 }
 
-type EntityType = 'users' | 'events' | 'posts';
+export type EntityType = 'users' | 'events' | 'posts';
 
 const AdminPanelPage: NextPage = () => {
-  const { user, role, loading } = useAuth();
+  const { user: authUser, role, loading: authLoading } = useAuth(); // Renamed user to authUser
   const router = useRouter();
-  
+
   // State for managing data
   const [users, setUsers] = useState<User[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   // State for the tree view
   const [expandedUsers, setExpandedUsers] = useState<Set<string>>(new Set());
-  const [expandedEvents, setExpandedEvents] = useState<Set<string>>(new Set());
-  
+  const [expandedEvents, setExpandedEvents] = useState<Set<string>>(new Set()); // Used for both user events and top-level events
+
   // State for editing
   const [editingEntity, setEditingEntity] = useState<{ type: EntityType, id: string } | null>(null);
   const [editFormData, setEditFormData] = useState<any>({});
@@ -77,99 +86,84 @@ const AdminPanelPage: NextPage = () => {
   const [eventSearch, setEventSearch] = useState<string>('');
   const [postSearch, setPostSearch] = useState<string>('');
 
-  // Advanced search filters
+  // Advanced post search filters
   const [postTypeFilter, setPostTypeFilter] = useState<string>('all');
   const [postStatusFilter, setPostStatusFilter] = useState<string>('all');
-  const [postDateFilter, setPostDateFilter] = useState<{start: string, end: string}>({
+  const [postDateFilter, setPostDateFilter] = useState<{ start: string, end: string }>({
     start: '',
     end: ''
   });
 
   // Auth check - redirect if not admin
   useEffect(() => {
-    if (!loading && !user) {
+    if (!authLoading && !authUser) {
       router.push('/login');
     }
-    
+
     // Redirect if user is not an admin
-    if (!loading && user && role !== 'admin') {
+    if (!authLoading && authUser && role !== 'admin') {
       router.push('/dashboard');
     }
-  }, [user, loading, role, router]);
+  }, [authUser, authLoading, role, router]);
 
   // Fetch all data
   useEffect(() => {
-    if (loading || !user || role !== 'admin') return;
-    
+    if (authLoading || !authUser || role !== 'admin') return;
+
     const fetchAllData = async () => {
       setIsLoading(true);
       setError(null);
-      
+
       try {
         // Fetch users
         const usersSnapshot = await getDocs(collection(db, 'users'));
-        const usersData: User[] = [];
-        usersSnapshot.forEach((doc) => {
-          try {
-            const data = doc.data();
-            usersData.push({
-              id: doc.id,
-              email: data.email || '',
-              name: data.name || '',
-              role: data.role || '',
-              createdAt: data.createdAt,
-              events: data.events || []
-            });
-          } catch (err) {
-            console.warn(`Error processing user document ${doc.id}:`, err);
-          }
-        });
+        const usersData: User[] = usersSnapshot.docs.map(doc => {
+           const data = doc.data();
+           return {
+                id: doc.id,
+                email: data.email || '',
+                name: data.name || '',
+                role: data.role || '',
+                createdAt: data.createdAt,
+                events: data.events || []
+            } as User; // Added type assertion
+        }).filter(Boolean); // Filter out potential errors if try/catch were added per-doc
         setUsers(usersData);
-        
+
         // Fetch events
         const eventsSnapshot = await getDocs(collection(db, 'events'));
-        const eventsData: Event[] = [];
-        eventsSnapshot.forEach((doc) => {
-          try {
+        const eventsData: Event[] = eventsSnapshot.docs.map(doc => {
             const data = doc.data();
-            eventsData.push({
-              id: doc.id,
-              name: data.name || 'Unnamed Event',
-              date: data.date || '',
-              type: data.type || '',
-              location: data.location || '',
-              userId: data.userId || '',
-              createdAt: data.createdAt,
-              liveFeedUrl: data.liveFeedUrl
-            });
-          } catch (err) {
-            console.warn(`Error processing event document ${doc.id}:`, err);
-          }
-        });
+            return {
+                id: doc.id,
+                name: data.name || 'Unnamed Event',
+                date: data.date || '',
+                type: data.type || '',
+                location: data.location || '',
+                userId: data.userId || '',
+                createdAt: data.createdAt,
+                liveFeedUrl: data.liveFeedUrl
+            } as Event;
+        }).filter(Boolean);
         setEvents(eventsData);
-        
+
         // Fetch posts
         const postsSnapshot = await getDocs(collection(db, 'posts'));
-        const postsData: Post[] = [];
-        postsSnapshot.forEach((doc) => {
-          try {
+        const postsData: Post[] = postsSnapshot.docs.map(doc => {
             const data = doc.data();
-            postsData.push({
-              id: doc.id,
-              content: data.content || '',
-              guestName: data.guestName || 'Anonymous',
-              guestId: data.guestId || '',
-              eventId: data.eventId || '',
-              createdAt: data.createdAt,
-              type: data.type || 'text',
-              status: data.status || 'approved'
-            });
-          } catch (err) {
-            console.warn(`Error processing post document ${doc.id}:`, err);
-          }
-        });
+            return {
+                id: doc.id,
+                content: data.content || '',
+                guestName: data.guestName || 'Anonymous',
+                guestId: data.guestId || '',
+                eventId: data.eventId || '',
+                createdAt: data.createdAt,
+                type: data.type || 'text',
+                status: data.status || 'approved'
+            } as Post;
+        }).filter(Boolean);
         setPosts(postsData);
-        
+
       } catch (err: any) {
         console.error("Error fetching data:", err);
         setError("Failed to load data: " + err.message);
@@ -177,31 +171,19 @@ const AdminPanelPage: NextPage = () => {
         setIsLoading(false);
       }
     };
-    
+
     fetchAllData();
-  }, [user, loading, role]);
+  }, [authUser, authLoading, role]);
 
-  // Toggle expansion of a user node
-  const toggleUserExpand = (userId: string) => {
-    setExpandedUsers((prev) => {
+  // Toggle expansion of a user/event node
+  const toggleNodeExpand = (id: string, type: 'users' | 'events') => {
+    const stateSetter = type === 'users' ? setExpandedUsers : setExpandedEvents;
+    stateSetter((prev) => {
       const newExpanded = new Set(prev);
-      if (newExpanded.has(userId)) {
-        newExpanded.delete(userId);
+      if (newExpanded.has(id)) {
+        newExpanded.delete(id);
       } else {
-        newExpanded.add(userId);
-      }
-      return newExpanded;
-    });
-  };
-
-  // Toggle expansion of an event node
-  const toggleEventExpand = (eventId: string) => {
-    setExpandedEvents((prev) => {
-      const newExpanded = new Set(prev);
-      if (newExpanded.has(eventId)) {
-        newExpanded.delete(eventId);
-      } else {
-        newExpanded.add(eventId);
+        newExpanded.add(id);
       }
       return newExpanded;
     });
@@ -213,8 +195,8 @@ const AdminPanelPage: NextPage = () => {
       setError("Invalid ID provided");
       return;
     }
-    
-    // Check if user is admin - don't allow editing
+
+    // Check if user is admin - don't allow editing (UI already disables button, but check anyway)
     if (type === 'users') {
       const userToEdit = users.find(u => u.id === id);
       if (userToEdit && userToEdit.role === 'admin') {
@@ -222,17 +204,17 @@ const AdminPanelPage: NextPage = () => {
         return;
       }
     }
-    
+
     setIsEditing(true);
     setEditingEntity({ type, id });
-    
+
     try {
       const docRef = doc(db, type, id);
       const docSnap = await getDoc(docRef);
-      
+
       if (docSnap.exists()) {
         const data = docSnap.data();
-        setEditFormData({ id, ...data });
+        setEditFormData({ id, ...data }); // Include id for reference, it will be removed before saving
       } else {
         throw new Error("Document not found");
       }
@@ -245,7 +227,7 @@ const AdminPanelPage: NextPage = () => {
     }
   };
 
-  // Handle form input changes
+  // Handle form input changes (passed to EditModal)
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setEditFormData((prev: any) => ({
@@ -254,23 +236,23 @@ const AdminPanelPage: NextPage = () => {
     }));
   };
 
-  // Handle form submission
+  // Handle form submission (passed to EditModal)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingEntity) return;
-    
+
     setIsSaving(true);
-    
+
     try {
       const { type, id } = editingEntity;
       const docRef = doc(db, type, id);
-      
+
       // Remove id from the data to be saved
       const { id: _, ...dataToSave } = editFormData;
-      
+
       await updateDoc(docRef, dataToSave);
-      
-      // Update local state
+
+      // Update local state optimistically
       if (type === 'users') {
         setUsers(prev => prev.map(item => item.id === id ? { ...item, ...dataToSave } : item));
       } else if (type === 'events') {
@@ -278,12 +260,10 @@ const AdminPanelPage: NextPage = () => {
       } else if (type === 'posts') {
         setPosts(prev => prev.map(item => item.id === id ? { ...item, ...dataToSave } : item));
       }
-      
+
       // Close the edit form
-      setIsEditing(false);
-      setEditingEntity(null);
-      setEditFormData({});
-      
+      handleCancel(); // Use handleCancel to reset state
+
     } catch (err: any) {
       console.error("Error updating document:", err);
       setError("Failed to update document: " + err.message);
@@ -298,8 +278,8 @@ const AdminPanelPage: NextPage = () => {
       setError("Invalid ID provided");
       return;
     }
-    
-    // Check if user is admin - don't allow deletion
+
+    // Check if user is admin - don't allow deletion (UI already disables button, but check anyway)
     if (type === 'users') {
       const userToDelete = users.find(u => u.id === id);
       if (userToDelete && userToDelete.role === 'admin') {
@@ -307,25 +287,29 @@ const AdminPanelPage: NextPage = () => {
         return;
       }
     }
-    
-    if (!window.confirm(`Are you sure you want to delete this ${type.slice(0, -1)}?`)) {
-      return;
+
+    if (!window.confirm(`Are you sure you want to delete this ${type.slice(0, -1)}? This action cannot be undone.`)) {
+        return;
     }
-    
-    setIsDeleting(true);
-    
+
+
+    setIsDeleting(true); // Set deleting flag for the specific item maybe later? For now, global flag.
+
     try {
       await deleteDoc(doc(db, type, id));
-      
-      // Update local state
+
+      // Update local state optimistically
       if (type === 'users') {
         setUsers(prev => prev.filter(item => item.id !== id));
+        // Consider deleting user's events/posts? Requires more logic.
       } else if (type === 'events') {
         setEvents(prev => prev.filter(item => item.id !== id));
+        // Consider deleting event's posts?
+        setPosts(prev => prev.filter(post => post.eventId !== id)); // Delete associated posts
       } else if (type === 'posts') {
         setPosts(prev => prev.filter(item => item.id !== id));
       }
-      
+
     } catch (err: any) {
       console.error("Error deleting document:", err);
       setError("Failed to delete document: " + err.message);
@@ -334,7 +318,7 @@ const AdminPanelPage: NextPage = () => {
     }
   };
 
-  // Cancel editing
+  // Cancel editing (passed to EditModal)
   const handleCancel = () => {
     setIsEditing(false);
     setEditingEntity(null);
@@ -342,105 +326,98 @@ const AdminPanelPage: NextPage = () => {
   };
 
   // Helper to format timestamp
-  const formatTimestamp = (timestamp: any) => {
+  const formatTimestamp = (timestamp: any): string => {
     if (!timestamp) return 'N/A';
     try {
-      // For Firestore timestamps
-      if (timestamp && timestamp.toDate) {
-        return new Date(timestamp.toDate()).toLocaleString();
+      const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+      if (isNaN(date.getTime())) {
+        return 'Invalid Date';
       }
-      
-      // For regular timestamps
-      if (timestamp instanceof Date || (typeof timestamp === 'string' || typeof timestamp === 'number')) {
-        return new Date(timestamp).toLocaleString();
-      }
-      
-      return 'N/A';
+      return date.toLocaleString();
     } catch (e) {
-      return 'Invalid date';
+      console.warn("Error formatting timestamp:", timestamp, e);
+      return 'Error';
     }
   };
 
-  // Get user by ID (for displaying user info in event nodes)
-  const getUserById = (userId: string) => {
+
+  // --- Data Access/Filtering Helpers ---
+
+  const getUserById = (userId: string): User | null => {
     if (!userId) return null;
     return users.find(u => u.id === userId) || null;
   };
 
-  // Get event by ID (for displaying event info in post nodes)
-  const getEventById = (eventId: string) => {
+  const getEventById = (eventId: string): Event | null => {
     if (!eventId) return null;
     return events.find(e => e.id === eventId) || null;
   };
 
-  // Filter posts by event ID
-  const getPostsByEventId = (eventId: string) => {
+  const getPostsByEventId = (eventId: string): Post[] => {
     if (!eventId) return [];
     return posts.filter(post => post.eventId === eventId);
   };
 
-  // Filter events by user ID
-  const getEventsByUserId = (userId: string) => {
+  const getEventsByUserId = (userId: string): Event[] => {
     if (!userId) return [];
+    // Use the events array directly, no need to check user.events field which might be outdated
     return events.filter(event => event.userId === userId);
   };
 
   // Filter functions for search
-  const filteredUsers = userSearch 
-    ? users.filter(user => 
-        user.name?.toLowerCase().includes(userSearch.toLowerCase()) || 
+  const filteredUsers = userSearch
+    ? users.filter(user =>
+        (user.name || '').toLowerCase().includes(userSearch.toLowerCase()) ||
         user.email.toLowerCase().includes(userSearch.toLowerCase()) ||
-        user.role?.toLowerCase().includes(userSearch.toLowerCase())
+        (user.role || '').toLowerCase().includes(userSearch.toLowerCase())
       )
     : users;
 
   const filteredEvents = eventSearch
-    ? events.filter(event => 
-        event.name.toLowerCase().includes(eventSearch.toLowerCase()) ||
-        event.type.toLowerCase().includes(eventSearch.toLowerCase()) ||
-        event.location.toLowerCase().includes(eventSearch.toLowerCase())
+    ? events.filter(event =>
+        (event.name || '').toLowerCase().includes(eventSearch.toLowerCase()) ||
+        (event.type || '').toLowerCase().includes(eventSearch.toLowerCase()) ||
+        (event.location || '').toLowerCase().includes(eventSearch.toLowerCase())
       )
     : events;
 
-  // Advanced filtering for posts
   const filteredPosts = posts.filter(post => {
-    // Text search filter
-    const matchesText = !postSearch || 
-      post.content.toLowerCase().includes(postSearch.toLowerCase()) ||
-      post.guestName.toLowerCase().includes(postSearch.toLowerCase()) ||
-      post.status.toLowerCase().includes(postSearch.toLowerCase());
-    
-    // Type filter
+    const matchesText = !postSearch ||
+      (post.content || '').toLowerCase().includes(postSearch.toLowerCase()) ||
+      (post.guestName || '').toLowerCase().includes(postSearch.toLowerCase());
+      // Removed status from text search as it has its own filter now
+
     const matchesType = postTypeFilter === 'all' || post.type === postTypeFilter;
-    
-    // Status filter
     const matchesStatus = postStatusFilter === 'all' || post.status === postStatusFilter;
-    
-    // Date filter
+
     let matchesDate = true;
     if (postDateFilter.start || postDateFilter.end) {
-      const postDate = post.createdAt ? 
-        (post.createdAt.toDate ? post.createdAt.toDate() : new Date(post.createdAt)) : 
-        null;
-      
-      if (postDate) {
-        if (postDateFilter.start) {
-          const startDate = new Date(postDateFilter.start);
-          matchesDate = matchesDate && postDate >= startDate;
+        try {
+            const postDate = post.createdAt?.toDate ? post.createdAt.toDate() : (post.createdAt ? new Date(post.createdAt) : null);
+            if (postDate && !isNaN(postDate.getTime())) {
+                if (postDateFilter.start) {
+                    const startDate = new Date(postDateFilter.start);
+                    startDate.setHours(0, 0, 0, 0); // Start of day
+                    matchesDate = matchesDate && postDate >= startDate;
+                }
+                if (postDateFilter.end) {
+                    const endDate = new Date(postDateFilter.end);
+                    endDate.setHours(23, 59, 59, 999); // End of day
+                    matchesDate = matchesDate && postDate <= endDate;
+                }
+            } else {
+                 matchesDate = false; // Don't match if date is invalid/missing and filtering by date
+            }
+        } catch (e) {
+             matchesDate = false; // Don't match if date parsing fails
         }
-        
-        if (postDateFilter.end) {
-          const endDate = new Date(postDateFilter.end);
-          endDate.setHours(23, 59, 59, 999); // Set to end of day
-          matchesDate = matchesDate && postDate <= endDate;
-        }
-      }
+
     }
-    
+
     return matchesText && matchesType && matchesStatus && matchesDate;
   });
 
-  // Styles
+  // --- Styles (Keep common ones, component-specific ones moved) ---
   const containerStyle: React.CSSProperties = {
     padding: '20px',
     maxWidth: '1200px',
@@ -451,36 +428,41 @@ const AdminPanelPage: NextPage = () => {
     marginTop: '20px',
     border: '1px solid #ddd',
     borderRadius: '4px',
-    overflow: 'auto',
-    maxHeight: '800px'
+    overflow: 'hidden', // Changed from auto to hidden for cleaner look with border radius
+    // maxHeight: '800px' // Consider removing or adjusting if content overflows weirdly
   };
 
-  const treeNodeStyle: React.CSSProperties = {
-    padding: '8px 12px',
-    borderBottom: '1px solid #eee',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between'
-  };
+  // Moved to TreeNode component, but keep for reference if needed elsewhere
+   const treeNodeStyle: React.CSSProperties = {
+       padding: '8px 12px',
+       borderBottom: '1px solid #eee',
+       // cursor: 'pointer', // Now handled selectively within TreeNode
+       display: 'flex',
+       alignItems: 'center',
+       justifyContent: 'space-between'
+   };
 
-  const levelStyle = (level: number): React.CSSProperties => ({
-    paddingLeft: `${level * 20}px`,
-    borderLeft: level > 0 ? '1px dashed #ccc' : 'none',
-    margin: '0',
-    padding: '8px 8px 8px 20px',
-  });
+   const levelStyle = (level: number): React.CSSProperties => ({
+       // paddingLeft: `${level * 20}px`, // Handled within TreeNode
+       // borderLeft: level > 0 ? '1px dashed #ccc' : 'none', // Handled within TreeNode
+       margin: '0', // Reset margin
+       padding: '8px 8px 8px 15px', // Consistent padding for details
+       // Adjusted paddingLeft based on level within TreeNode now
+   });
 
-  const expandIconStyle: React.CSSProperties = {
-    marginRight: '8px',
-    display: 'inline-block',
-    width: '20px',
-    height: '20px',
-    textAlign: 'center',
-    lineHeight: '20px',
-    fontSize: '16px'
-  };
+   const expandIconStyle: React.CSSProperties = {
+       marginRight: '8px',
+       display: 'inline-block',
+       width: '20px',
+       height: '20px',
+       textAlign: 'center',
+       lineHeight: '20px',
+       fontSize: '16px',
+       cursor: 'pointer', // Make the icon clickable
+   };
 
+
+  // Button styles (passed as props now)
   const buttonStyle: React.CSSProperties = {
     padding: '4px 8px',
     margin: '0 4px',
@@ -502,721 +484,226 @@ const AdminPanelPage: NextPage = () => {
     color: 'white'
   };
 
-  const modalStyle: React.CSSProperties = {
-    display: isEditing ? 'block' : 'none',
-    position: 'fixed',
-    top: '0',
-    left: '0',
-    width: '100%',
-    height: '100%',
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    zIndex: 1000
-  };
-
-  const modalContentStyle: React.CSSProperties = {
-    backgroundColor: 'white',
-    margin: '10% auto',
-    padding: '20px',
-    border: '1px solid #ddd',
-    borderRadius: '8px',
-    width: '80%',
-    maxWidth: '600px'
-  };
-
-  const formGroupStyle: React.CSSProperties = {
-    marginBottom: '15px'
-  };
-
-  const inputStyle: React.CSSProperties = {
-    width: '100%',
-    padding: '8px',
-    border: '1px solid #ddd',
-    borderRadius: '4px',
-    boxSizing: 'border-box'
-  };
-
-  // Additional styles for search
+  // Search styles (passed as props now)
   const searchContainerStyle: React.CSSProperties = {
-    margin: '10px 0',
-    padding: '10px',
+    margin: '0', // Removed top/bottom margin
+    padding: '10px 15px', // Match header padding
     backgroundColor: '#f5f5f5',
-    borderRadius: '4px'
+    // borderRadius: '4px', // Removed, part of treeContainerStyle
+    borderBottom: '1px solid #ddd', // Add border like headers
   };
 
   const searchInputStyle: React.CSSProperties = {
-    ...inputStyle,
-    width: '100%',
+    // width: '100%', // Handled by flex in component
     padding: '8px 12px',
-    fontSize: '14px'
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    boxSizing: 'border-box',
+    fontSize: '14px',
+    width: '100%', // Ensure it takes full width in its container
   };
 
-  // Don't render if not authorized or still loading
-  if (loading || !user || role !== 'admin') {
+  const inputStyle: React.CSSProperties = { // For selects/dates in search
+      width: '100%',
+      padding: '8px',
+      border: '1px solid #ddd',
+      borderRadius: '4px',
+      boxSizing: 'border-box'
+  };
+
+
+  // --- Render Functions ---
+
+  // Renders Event nodes under a User or in the main Event list
+  const renderEventNode = (event: Event, level: number, isSubItem: boolean = false) => {
+    if (!event) return null;
+    return (
+      <TreeNode
+        key={event.id}
+        item={event}
+        type="events"
+        level={level}
+        isExpanded={expandedEvents.has(event.id)}
+        onToggleExpand={(id: string) => toggleNodeExpand(id, 'events')}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        isDeleting={isDeleting}
+        formatTimestamp={formatTimestamp}
+        renderSubItems={(item: User | Event, subLevel: number) => { // Render posts under event
+          const postsForEvent = getPostsByEventId(event.id);
+          if (postsForEvent.length === 0) {
+            return <div style={levelStyle(subLevel)}>No posts found</div>;
+          }
+          return postsForEvent.map(post => renderPostNode(post, subLevel));
+        }}
+        // Pass required styles and helpers
+        treeNodeStyle={treeNodeStyle}
+        levelStyle={levelStyle}
+        expandIconStyle={expandIconStyle}
+        editButtonStyle={editButtonStyle}
+        deleteButtonStyle={deleteButtonStyle}
+        getUserById={isSubItem ? undefined : getUserById} // Only pass getUserById for top-level list
+      />
+    );
+  };
+
+  // Renders Post nodes under an Event
+  const renderPostNode = (post: Post, level: number) => {
+    if (!post) return null;
+    // Use PostItem for display within the tree structure (adjust styles if needed)
+     return (
+       <div key={post.id} style={levelStyle(level)}>
+         <PostItem
+            post={post}
+            getEventById={getEventById} // PostItem doesn't need this, but keeping consistency
+            formatTimestamp={formatTimestamp}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            isDeleting={isDeleting}
+            // Adjust styles for nested view
+            style={{ ...treeNodeStyle, paddingLeft: '10px', borderBottom: 'none' }}
+            editButtonStyle={editButtonStyle}
+            deleteButtonStyle={deleteButtonStyle}
+         />
+       </div>
+     );
+  };
+
+
+  // --- Main Render ---
+
+  if (authLoading || !authUser || role !== 'admin') {
     return (
       <AppLayout>
         <div style={containerStyle}>
-          {loading ? (
-            <div>Loading...</div>
+          {authLoading ? (
+            <div>Loading authentication...</div>
+          ) : !authUser ? (
+             <div>Redirecting to login...</div>
           ) : (
-            <div>You do not have permission to access this page.</div>
+            <div>You do not have permission to access this page. Redirecting...</div>
           )}
         </div>
       </AppLayout>
     );
   }
 
-  // Render edit modal based on entity type
-  const renderEditForm = () => {
-    if (!editingEntity) return null;
-    
-    const { type, id } = editingEntity;
-    
-    if (type === 'users') {
-      return (
-        <form onSubmit={handleSubmit}>
-          <h2>Edit User</h2>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="name">Name</label>
-            <input
-              type="text"
-              id="name"
-              name="name"
-              value={editFormData.name || ''}
-              onChange={handleFormChange}
-              style={inputStyle}
-            />
-          </div>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="email">Email</label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              value={editFormData.email || ''}
-              onChange={handleFormChange}
-              style={inputStyle}
-              readOnly
-            />
-          </div>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="role">Role</label>
-            <select
-              id="role"
-              name="role"
-              value={editFormData.role || ''}
-              onChange={handleFormChange}
-              style={inputStyle}
-            >
-              <option value="eventManager">Event Manager</option>
-              <option value="admin">Admin</option>
-              <option value="user">User</option>
-            </select>
-          </div>
-          
-          <div style={{ marginTop: '20px' }}>
-            <button 
-              type="submit" 
-              disabled={isSaving}
-              style={editButtonStyle}
-            >
-              {isSaving ? 'Saving...' : 'Save Changes'}
-            </button>
-            <button 
-              type="button" 
-              onClick={handleCancel}
-              style={buttonStyle}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      );
-    }
-    
-    if (type === 'events') {
-      return (
-        <form onSubmit={handleSubmit}>
-          <h2>Edit Event</h2>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="name">Event Name</label>
-            <input
-              type="text"
-              id="name"
-              name="name"
-              value={editFormData.name || ''}
-              onChange={handleFormChange}
-              style={inputStyle}
-            />
-          </div>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="date">Date</label>
-            <input
-              type="date"
-              id="date"
-              name="date"
-              value={editFormData.date || ''}
-              onChange={handleFormChange}
-              style={inputStyle}
-            />
-          </div>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="type">Type</label>
-            <select
-              id="type"
-              name="type"
-              value={editFormData.type || ''}
-              onChange={handleFormChange}
-              style={inputStyle}
-            >
-              <option value="Wedding">Wedding</option>
-              <option value="Birthday">Birthday</option>
-              <option value="Conference">Conference</option>
-              <option value="Corporate">Corporate</option>
-              <option value="Party">Party</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="location">Location</label>
-            <input
-              type="text"
-              id="location"
-              name="location"
-              value={editFormData.location || ''}
-              onChange={handleFormChange}
-              style={inputStyle}
-            />
-          </div>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="liveFeedUrl">Live Feed URL</label>
-            <input
-              type="text"
-              id="liveFeedUrl"
-              name="liveFeedUrl"
-              value={editFormData.liveFeedUrl || ''}
-              onChange={handleFormChange}
-              style={inputStyle}
-            />
-          </div>
-          
-          <div style={{ marginTop: '20px' }}>
-            <button 
-              type="submit" 
-              disabled={isSaving}
-              style={editButtonStyle}
-            >
-              {isSaving ? 'Saving...' : 'Save Changes'}
-            </button>
-            <button 
-              type="button" 
-              onClick={handleCancel}
-              style={buttonStyle}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      );
-    }
-    
-    if (type === 'posts') {
-      return (
-        <form onSubmit={handleSubmit}>
-          <h2>Edit Post</h2>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="content">Content</label>
-            <textarea
-              id="content"
-              name="content"
-              value={editFormData.content || ''}
-              onChange={handleFormChange}
-              style={{ ...inputStyle, minHeight: '100px' }}
-            />
-          </div>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="guestName">Guest Name</label>
-            <input
-              type="text"
-              id="guestName"
-              name="guestName"
-              value={editFormData.guestName || ''}
-              onChange={handleFormChange}
-              style={inputStyle}
-            />
-          </div>
-          
-          <div style={formGroupStyle}>
-            <label htmlFor="status">Status</label>
-            <select
-              id="status"
-              name="status"
-              value={editFormData.status || 'approved'}
-              onChange={handleFormChange}
-              style={inputStyle}
-            >
-              <option value="approved">Approved</option>
-              <option value="pending">Pending</option>
-              <option value="rejected">Rejected</option>
-            </select>
-          </div>
-          
-          <div style={{ marginTop: '20px' }}>
-            <button 
-              type="submit" 
-              disabled={isSaving}
-              style={editButtonStyle}
-            >
-              {isSaving ? 'Saving...' : 'Save Changes'}
-            </button>
-            <button 
-              type="button" 
-              onClick={handleCancel}
-              style={buttonStyle}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      );
-    }
-    
-    return null;
-  };
-
   return (
     <AppLayout>
       <div style={containerStyle}>
         <h1>Admin Panel</h1>
-        
+
         {error && (
           <div style={{ color: 'red', marginBottom: '20px', padding: '10px', backgroundColor: '#ffe6e6', borderRadius: '4px' }}>
-            {error}
+            Error: {error} <button onClick={() => setError(null)} style={{ marginLeft: '10px', border: 'none', background: 'transparent', color: 'red', cursor: 'pointer' }}>Dismiss</button>
           </div>
         )}
-        
+
         {isLoading ? (
           <div>Loading data...</div>
         ) : (
           <div style={treeContainerStyle}>
-            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', margin: 0 }}>Users</h2>
-            
-            {/* Users search */}
-            <div style={searchContainerStyle}>
-              <input
-                type="text"
-                placeholder="Search users by name, email or role..."
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                style={searchInputStyle}
-              />
-            </div>
-            
+            {/* Users Section */}
+            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', margin: 0, backgroundColor: '#f9f9f9' }}>Users ({filteredUsers.length})</h2>
+            <AdminSearchFilters
+                entityType="users"
+                searchTerm={userSearch}
+                onSearchTermChange={setUserSearch}
+                searchContainerStyle={searchContainerStyle}
+                searchInputStyle={searchInputStyle}
+                inputStyle={inputStyle} // Not used for users, but required by type
+            />
+            {filteredUsers.length === 0 && <div style={{padding: '10px 15px'}}>No users found matching criteria.</div>}
             {filteredUsers.map(user => (
-              <div key={user.id}>
-                <div 
-                  style={treeNodeStyle}
-                  onClick={() => toggleUserExpand(user.id)}
-                >
-                  <div>
-                    <span style={expandIconStyle}>
-                      {expandedUsers.has(user.id) ? '▼' : '►'}
-                    </span>
-                    <strong>{user.name || 'No Name'}</strong> ({user.email}) - {user.role || 'No Role'}
-                    {user.role === 'admin' && <span style={{color: 'red', marginLeft: '10px'}}>(Admin - Protected)</span>}
-                  </div>
-                  <div>
-                    <button 
-                      style={{
-                        ...editButtonStyle,
-                        ...(user.role === 'admin' ? {opacity: 0.5, cursor: 'not-allowed'} : {})
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleEdit('users', user.id);
-                      }}
-                      disabled={user.role === 'admin'}
-                    >
-                      Edit
-                    </button>
-                    <button 
-                      style={{
-                        ...deleteButtonStyle,
-                        ...(user.role === 'admin' ? {opacity: 0.5, cursor: 'not-allowed'} : {})
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDelete('users', user.id);
-                      }}
-                      disabled={isDeleting || user.role === 'admin'}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-                
-                {expandedUsers.has(user.id) && (
-                  <div>
-                    <div style={levelStyle(1)}>
-                      <strong>ID:</strong> {user.id}
-                    </div>
-                    <div style={levelStyle(1)}>
-                      <strong>Role:</strong> {user.role || 'N/A'}
-                    </div>
-                    <div style={levelStyle(1)}>
-                      <strong>Created At:</strong> {formatTimestamp(user.createdAt)}
-                    </div>
-                    
-                    <div style={{ ...levelStyle(1), fontWeight: 'bold' }}>
-                      User's Events:
-                    </div>
-                    
-                    {getEventsByUserId(user.id).length === 0 ? (
-                      <div style={levelStyle(2)}>No events found</div>
-                    ) : (
-                      getEventsByUserId(user.id).map(event => event && (
-                        <div key={event.id}>
-                          <div 
-                            style={{ ...levelStyle(2), cursor: 'pointer' }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleEventExpand(event.id);
-                            }}
-                          >
-                            <span style={expandIconStyle}>
-                              {expandedEvents.has(event.id) ? '▼' : '►'}
-                            </span>
-                            <strong>{event.name}</strong> ({new Date(event.date).toLocaleDateString()})
-                            <div style={{ float: 'right' }}>
-                              <button 
-                                style={editButtonStyle}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleEdit('events', event.id);
-                                }}
-                              >
-                                Edit
-                              </button>
-                              <button 
-                                style={deleteButtonStyle}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDelete('events', event.id);
-                                }}
-                                disabled={isDeleting}
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </div>
-                          
-                          {expandedEvents.has(event.id) && (
-                            <div>
-                              <div style={levelStyle(3)}>
-                                <strong>ID:</strong> {event.id}
-                              </div>
-                              <div style={levelStyle(3)}>
-                                <strong>Type:</strong> {event.type}
-                              </div>
-                              <div style={levelStyle(3)}>
-                                <strong>Location:</strong> {event.location}
-                              </div>
-                              <div style={levelStyle(3)}>
-                                <strong>Created At:</strong> {formatTimestamp(event.createdAt)}
-                              </div>
-                              <div style={levelStyle(3)}>
-                                <strong>Live Feed URL:</strong> {event.liveFeedUrl || 'N/A'}
-                              </div>
-                              
-                              <div style={{ ...levelStyle(3), fontWeight: 'bold' }}>
-                                Event Posts:
-                              </div>
-                              
-                              {getPostsByEventId(event.id).length === 0 ? (
-                                <div style={levelStyle(4)}>No posts found</div>
-                              ) : (
-                                getPostsByEventId(event.id).map(post => post && (
-                                  <div key={post.id} style={levelStyle(4)}>
-                                    <div>
-                                      <strong>{post.guestName}:</strong> {post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}
-                                      <div style={{ float: 'right' }}>
-                                        <button 
-                                          style={editButtonStyle}
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleEdit('posts', post.id);
-                                          }}
-                                        >
-                                          Edit
-                                        </button>
-                                        <button 
-                                          style={deleteButtonStyle}
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleDelete('posts', post.id);
-                                          }}
-                                          disabled={isDeleting}
-                                        >
-                                          Delete
-                                        </button>
-                                      </div>
-                                    </div>
-                                    <div><strong>Status:</strong> {post.status}</div>
-                                    <div><strong>Created:</strong> {formatTimestamp(post.createdAt)}</div>
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
-            
-            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', borderTop: '1px solid #ddd', margin: 0 }}>All Events</h2>
-            
-            {/* Events search */}
-            <div style={searchContainerStyle}>
-              <input
-                type="text"
-                placeholder="Search events by name, type or location..."
-                value={eventSearch}
-                onChange={(e) => setEventSearch(e.target.value)}
-                style={searchInputStyle}
+              <TreeNode
+                key={user.id}
+                item={user}
+                type="users"
+                level={0}
+                isExpanded={expandedUsers.has(user.id)}
+                onToggleExpand={(id: string) => toggleNodeExpand(id, 'users')}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                isDeleting={isDeleting}
+                isAdminUser={user.role === 'admin'}
+                formatTimestamp={formatTimestamp}
+                renderSubItems={(_item: User | Event, subLevel: number) => { // Render events under user
+                    const eventsForUser = getEventsByUserId(user.id);
+                    if (eventsForUser.length === 0) {
+                      return <div style={levelStyle(subLevel)}>No events found for this user.</div>;
+                    }
+                    return eventsForUser.map(event => renderEventNode(event, subLevel, true));
+                }}
+                // Pass required styles
+                treeNodeStyle={treeNodeStyle}
+                levelStyle={levelStyle}
+                expandIconStyle={expandIconStyle}
+                editButtonStyle={editButtonStyle}
+                deleteButtonStyle={deleteButtonStyle}
               />
-            </div>
-            
-            {filteredEvents.map(event => (
-              <div key={event.id}>
-                <div 
-                  style={treeNodeStyle}
-                  onClick={() => toggleEventExpand(event.id)}
-                >
-                  <div>
-                    <span style={expandIconStyle}>
-                      {expandedEvents.has(event.id) ? '▼' : '►'}
-                    </span>
-                    <strong>{event.name}</strong> ({new Date(event.date).toLocaleDateString()})
-                    {' - Owner: '}{getUserById(event.userId)?.name || 'Unknown'}
-                  </div>
-                  <div>
-                    <button 
-                      style={editButtonStyle}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleEdit('events', event.id);
-                      }}
-                    >
-                      Edit
-                    </button>
-                    <button 
-                      style={deleteButtonStyle}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDelete('events', event.id);
-                      }}
-                      disabled={isDeleting}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-                
-                {expandedEvents.has(event.id) && (
-                  <div>
-                    <div style={levelStyle(1)}>
-                      <strong>ID:</strong> {event.id}
-                    </div>
-                    <div style={levelStyle(1)}>
-                      <strong>Type:</strong> {event.type}
-                    </div>
-                    <div style={levelStyle(1)}>
-                      <strong>Location:</strong> {event.location}
-                    </div>
-                    <div style={levelStyle(1)}>
-                      <strong>User ID:</strong> {event.userId}
-                    </div>
-                    <div style={levelStyle(1)}>
-                      <strong>Created At:</strong> {formatTimestamp(event.createdAt)}
-                    </div>
-                    <div style={levelStyle(1)}>
-                      <strong>Live Feed URL:</strong> {event.liveFeedUrl || 'N/A'}
-                    </div>
-                    
-                    <div style={{ ...levelStyle(1), fontWeight: 'bold' }}>
-                      Event Posts:
-                    </div>
-                    
-                    {getPostsByEventId(event.id).length === 0 ? (
-                      <div style={levelStyle(2)}>No posts found</div>
-                    ) : (
-                      getPostsByEventId(event.id).map(post => post && (
-                        <div key={post.id} style={levelStyle(2)}>
-                          <div>
-                            <strong>{post.guestName}:</strong> {post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}
-                            <div style={{ float: 'right' }}>
-                              <button 
-                                style={editButtonStyle}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleEdit('posts', post.id);
-                                }}
-                              >
-                                Edit
-                              </button>
-                              <button 
-                                style={deleteButtonStyle}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDelete('posts', post.id);
-                                }}
-                                disabled={isDeleting}
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </div>
-                          <div><strong>Status:</strong> {post.status}</div>
-                          <div><strong>Created:</strong> {formatTimestamp(post.createdAt)}</div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
             ))}
-            
-            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', borderTop: '1px solid #ddd', margin: 0 }}>All Posts</h2>
-            
-            {/* Posts search */}
-            <div style={searchContainerStyle}>
-              <input
-                type="text"
-                placeholder="Search posts by content, guest name or status..."
-                value={postSearch}
-                onChange={(e) => setPostSearch(e.target.value)}
-                style={searchInputStyle}
-              />
-              
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                <div style={{ flex: 1 }}>
-                  <label htmlFor="postTypeFilter" style={{ display: 'block', marginBottom: '5px' }}>Post Type:</label>
-                  <select
-                    id="postTypeFilter"
-                    value={postTypeFilter}
-                    onChange={(e) => setPostTypeFilter(e.target.value)}
-                    style={{ ...inputStyle, padding: '6px' }}
-                  >
-                    <option value="all">All Types</option>
-                    <option value="text">Text</option>
-                    <option value="image">Image</option>
-                    <option value="video">Video</option>
-                  </select>
-                </div>
-                
-                <div style={{ flex: 1 }}>
-                  <label htmlFor="postStatusFilter" style={{ display: 'block', marginBottom: '5px' }}>Status:</label>
-                  <select
-                    id="postStatusFilter"
-                    value={postStatusFilter}
-                    onChange={(e) => setPostStatusFilter(e.target.value)}
-                    style={{ ...inputStyle, padding: '6px' }}
-                  >
-                    <option value="all">All Statuses</option>
-                    <option value="approved">Approved</option>
-                    <option value="pending">Pending</option>
-                    <option value="rejected">Rejected</option>
-                  </select>
-                </div>
-              </div>
-              
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                <div style={{ flex: 1 }}>
-                  <label htmlFor="postDateStart" style={{ display: 'block', marginBottom: '5px' }}>From Date:</label>
-                  <input
-                    type="date"
-                    id="postDateStart"
-                    value={postDateFilter.start}
-                    onChange={(e) => setPostDateFilter(prev => ({ ...prev, start: e.target.value }))}
-                    style={{ ...inputStyle, padding: '6px' }}
-                  />
-                </div>
-                
-                <div style={{ flex: 1 }}>
-                  <label htmlFor="postDateEnd" style={{ display: 'block', marginBottom: '5px' }}>To Date:</label>
-                  <input
-                    type="date"
-                    id="postDateEnd"
-                    value={postDateFilter.end}
-                    onChange={(e) => setPostDateFilter(prev => ({ ...prev, end: e.target.value }))}
-                    style={{ ...inputStyle, padding: '6px' }}
-                  />
-                </div>
-              </div>
-            </div>
-            
-            {/* Post results counter */}
-            <div style={{ padding: '5px 15px', backgroundColor: '#f0f0f0', borderBottom: '1px solid #ddd' }}>
-              Found {filteredPosts.length} posts
-            </div>
-            
+
+            {/* Events Section */}
+            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', borderTop: '1px solid #ddd', margin: 0, backgroundColor: '#f9f9f9' }}>All Events ({filteredEvents.length})</h2>
+            <AdminSearchFilters
+                entityType="events"
+                searchTerm={eventSearch}
+                onSearchTermChange={setEventSearch}
+                searchContainerStyle={searchContainerStyle}
+                searchInputStyle={searchInputStyle}
+                inputStyle={inputStyle} // Not used for events
+            />
+            {filteredEvents.length === 0 && <div style={{padding: '10px 15px'}}>No events found matching criteria.</div>}
+            {filteredEvents.map(event => renderEventNode(event, 0))} {/* Render top-level events */}
+
+
+            {/* Posts Section */}
+            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', borderTop: '1px solid #ddd', margin: 0, backgroundColor: '#f9f9f9' }}>All Posts ({filteredPosts.length})</h2>
+            <AdminSearchFilters
+              entityType="posts"
+              searchTerm={postSearch}
+              onSearchTermChange={setPostSearch}
+              postTypeFilter={postTypeFilter}
+              onPostTypeChange={setPostTypeFilter}
+              postStatusFilter={postStatusFilter}
+              onPostStatusChange={setPostStatusFilter}
+              postDateFilter={postDateFilter}
+              onPostDateChange={setPostDateFilter}
+              // Styles
+              searchContainerStyle={searchContainerStyle}
+              searchInputStyle={searchInputStyle}
+              inputStyle={inputStyle}
+            />
+             {/* Post results counter moved inside component */}
+            {filteredPosts.length === 0 && <div style={{padding: '10px 15px'}}>No posts found matching criteria.</div>}
             {filteredPosts.map(post => (
-              <div key={post.id} style={treeNodeStyle}>
-                <div>
-                  <strong>{post.guestName}:</strong> {post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}
-                  <div><small>Event: {getEventById(post.eventId)?.name || 'Unknown'}</small></div>
-                  <div>
-                    <small>
-                      Type: <span style={{ fontWeight: 'bold' }}>{post.type}</span> | 
-                      Status: <span style={{ 
-                        fontWeight: 'bold',
-                        color: post.status === 'approved' ? 'green' : 
-                              post.status === 'rejected' ? 'red' : 'orange'
-                      }}>
-                        {post.status}
-                      </span> | 
-                      Created: {formatTimestamp(post.createdAt)}
-                    </small>
-                  </div>
-                </div>
-                <div>
-                  <button 
-                    style={editButtonStyle}
-                    onClick={() => handleEdit('posts', post.id)}
-                  >
-                    Edit
-                  </button>
-                  <button 
-                    style={deleteButtonStyle}
-                    onClick={() => handleDelete('posts', post.id)}
-                    disabled={isDeleting}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
+               <PostItem
+                 key={post.id}
+                 post={post}
+                 getEventById={getEventById}
+                 formatTimestamp={formatTimestamp}
+                 onEdit={handleEdit}
+                 onDelete={handleDelete}
+                 isDeleting={isDeleting}
+                 // Use base tree node style for consistency in the list
+                 style={treeNodeStyle}
+                 editButtonStyle={editButtonStyle}
+                 deleteButtonStyle={deleteButtonStyle}
+               />
             ))}
           </div>
         )}
-        
+
         {/* Edit Modal */}
-        <div style={modalStyle}>
-          <div style={modalContentStyle}>
-            {renderEditForm()}
-          </div>
-        </div>
+        <EditModal
+          isOpen={isEditing}
+          entity={editingEntity}
+          formData={editFormData}
+          onFormChange={handleFormChange}
+          onSubmit={handleSubmit}
+          onCancel={handleCancel}
+          isSaving={isSaving}
+        />
       </div>
     </AppLayout>
   );
