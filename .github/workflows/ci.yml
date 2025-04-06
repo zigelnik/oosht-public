@@ -49,7 +49,7 @@ jobs:
         # Deploys the 'out' directory to Firebase Hosting
         # Only runs on push events to the main branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: firebase deploy --only hosting --token ${{ secrets.FIREBASE_TOKEN }}
+        run: firebase deploy --only hosting --project event-live-feed-dd16c --token ${{ secrets.FIREBASE_TOKEN }}
         env:
           # Make the Firebase token available to the deploy command
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
