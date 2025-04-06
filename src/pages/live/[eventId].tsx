@@ -40,9 +40,13 @@ interface Post {
   guestId: string;
   eventId: string;
   createdAt: any;
-  type: string;
+  type: string; // 'text' or 'image'
+  imageData?: string; // Base64 encoded image
   status: string;
 }
+
+// Maximum size for image uploads (in bytes) - 700KB to stay safely under Firestore's 1MB limit
+const MAX_IMAGE_SIZE = 700 * 1024;
 
 const LiveFeedPage = () => {
   const router = useRouter();
@@ -58,6 +62,10 @@ const LiveFeedPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [moderationError, setModerationError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Generate or retrieve guest ID from localStorage
   useEffect(() => {
@@ -147,6 +155,7 @@ const LiveFeedPage = () => {
           eventId: data.eventId,
           createdAt: data.createdAt,
           type: data.type,
+          imageData: data.imageData,
           status: data.status
         });
       });
@@ -166,28 +175,101 @@ const LiveFeedPage = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [posts]);
 
+  // Handle file selection
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setImageError(null);
+    
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      
+      // Check file type
+      if (!file.type.startsWith('image/')) {
+        setImageError('Please select an image file (jpg, png, gif, etc.)');
+        return;
+      }
+      
+      // Check file size
+      if (file.size > MAX_IMAGE_SIZE) {
+        setImageError(`Image is too large. Maximum size is ${MAX_IMAGE_SIZE / 1024}KB.`);
+        return;
+      }
+      
+      setSelectedImage(file);
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Clear selected image
+  const clearSelectedImage = () => {
+    setSelectedImage(null);
+    setImagePreview(null);
+    setImageError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  // Convert image file to Base64
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
   // Handle sending a new post
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     setModerationError(null);
+    setImageError(null);
     
-    if (!eventId || !newMessage.trim() || !guestName.trim() || !guestId) {
+    // Validate that we have content (text or image)
+    if (!eventId || (!newMessage.trim() && !selectedImage) || !guestName.trim() || !guestId) {
       return;
     }
     
     // Check for profanity in the message and guest name
-    const messageModeration = moderateContent(newMessage.trim());
-    const nameModeration = moderateContent(guestName.trim());
+    if (newMessage.trim()) {
+      const messageModeration = moderateContent(newMessage.trim());
+      if (!messageModeration.isClean) {
+        setModerationError('Your message contains inappropriate content. Please revise and try again.');
+        return;
+      }
+    }
     
-    // If profanity is detected, show an error and don't submit
-    if (!messageModeration.isClean || !nameModeration.isClean) {
-      setModerationError('Your message or name contains inappropriate content. Please revise and try again.');
+    const nameModeration = moderateContent(guestName.trim());
+    if (!nameModeration.isClean) {
+      setModerationError('Your name contains inappropriate content. Please change your name and try again.');
       return;
     }
     
     setIsSending(true);
     
     try {
+      let postType = 'text';
+      let imageData = null;
+      
+      // If we have an image, convert it to Base64
+      if (selectedImage) {
+        try {
+          imageData = await fileToBase64(selectedImage);
+          postType = 'image';
+        } catch (err) {
+          console.error('Error converting image to Base64:', err);
+          setImageError('Failed to process the image. Please try again.');
+          setIsSending(false);
+          return;
+        }
+      }
+      
       // Add new post to the posts collection
       await addDoc(collection(db, 'posts'), {
         content: newMessage.trim(),
@@ -195,12 +277,14 @@ const LiveFeedPage = () => {
         guestId: guestId,
         eventId: eventId,
         createdAt: serverTimestamp(),
-        type: 'text',
+        type: postType,
+        imageData: imageData,
         status: 'approved' // Auto-approve for now
       });
       
-      // Clear input field
+      // Clear input fields
       setNewMessage('');
+      clearSelectedImage();
       
     } catch (err) {
       console.error('Error sending message:', err);
@@ -230,6 +314,30 @@ const LiveFeedPage = () => {
       setGuestName(trimmedName);
       localStorage.setItem('guestName', trimmedName);
     }
+  };
+
+  // Render the content of a post
+  const renderPostContent = (post: Post) => {
+    if (post.type === 'image' && post.imageData) {
+      return (
+        <div>
+          {post.content && <div style={{ marginBottom: '10px' }}>{post.content}</div>}
+          <img 
+            src={post.imageData} 
+            alt={`Image shared by ${post.guestName}`}
+            style={{ 
+              maxWidth: '100%', 
+              maxHeight: '300px',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }}
+            onClick={() => window.open(post.imageData, '_blank')}
+          />
+        </div>
+      );
+    }
+    
+    return <div>{post.content}</div>;
   };
 
   // Styles
@@ -299,6 +407,14 @@ const LiveFeedPage = () => {
     color: '#f44336',
     fontSize: '14px',
     marginTop: '5px'
+  };
+
+  const imagePreviewStyle: React.CSSProperties = {
+    marginTop: '10px',
+    padding: '10px',
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    backgroundColor: '#f9f9f9'
   };
 
   // Get dynamic styles based on event design settings
@@ -541,7 +657,7 @@ const LiveFeedPage = () => {
                     <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>
                       {post.guestName} {post.guestId === guestId && '(You)'}
                     </div>
-                    <div>{post.content}</div>
+                    {renderPostContent(post)}
                     <div style={{ fontSize: '12px', color: '#888', marginTop: '5px', textAlign: 'right' }}>
                       {formatPostTime(post.createdAt)}
                     </div>
@@ -591,16 +707,71 @@ const LiveFeedPage = () => {
                       resize: 'vertical'
                     }}
                     placeholder="Write a message..."
-                    required
                   />
+                  
+                  <div style={{ marginTop: '10px' }}>
+                    <label htmlFor="image-upload" style={{ display: 'block', marginBottom: '5px' }}>
+                      Add an Image:
+                    </label>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <input
+                        id="image-upload"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageSelect}
+                        ref={fileInputRef}
+                        style={{ flex: 1 }}
+                      />
+                      {selectedImage && (
+                        <button
+                          type="button"
+                          onClick={clearSelectedImage}
+                          style={{
+                            marginLeft: '10px',
+                            padding: '5px 10px',
+                            backgroundColor: '#f44336',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    {imageError && (
+                      <div style={{ color: 'red', fontSize: '14px', marginTop: '5px' }}>
+                        {imageError}
+                      </div>
+                    )}
+                    <div style={{ fontSize: '12px', color: '#666', marginTop: '3px' }}>
+                      Maximum image size: {MAX_IMAGE_SIZE / 1024}KB
+                    </div>
+                  </div>
+                  
+                  {imagePreview && (
+                    <div style={imagePreviewStyle}>
+                      <p style={{ margin: '0 0 10px 0', fontWeight: 'bold' }}>Image Preview:</p>
+                      <img 
+                        src={imagePreview} 
+                        alt="Selected preview" 
+                        style={{ 
+                          maxWidth: '100%', 
+                          maxHeight: '200px',
+                          borderRadius: '4px'
+                        }} 
+                      />
+                    </div>
+                  )}
                   
                   <button 
                     type="submit" 
-                    disabled={isSending || !newMessage.trim()}
+                    disabled={isSending || (!newMessage.trim() && !selectedImage)}
                     style={{
                       ...combinedStyles.buttonStyle,
                       marginTop: '10px',
-                      opacity: isSending || !newMessage.trim() ? 0.7 : 1
+                      opacity: isSending || (!newMessage.trim() && !selectedImage) ? 0.7 : 1
                     }}
                   >
                     {isSending ? 'Sending...' : 'Send Message'}
