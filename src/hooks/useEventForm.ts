@@ -10,7 +10,7 @@
 
 import { useState, useRef } from 'react';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { useRouter } from 'next/router';
 import { EventData, EventFormData } from '@/components/events/types';
@@ -137,15 +137,47 @@ export const useEventForm = (
     setIsDeleting(true);
     
     try {
-      // Delete the event document
-      await deleteDoc(doc(db, 'events', id as string));
+      const eventId = id as string;
+      
+      // First, check if there are any posts associated with this event
+      const { collection, query, where, getDocs, deleteDoc, doc } = await import('firebase/firestore');
+      const postsQuery = query(
+        collection(db, 'posts'),
+        where('eventId', '==', eventId)
+      );
+      
+      const postsSnapshot = await getDocs(postsQuery);
+      const postsCount = postsSnapshot.size;
+      
+      // If there are posts, get confirmation before deleting
+      if (postsCount > 0) {
+        const confirmDeletePosts = window.confirm(
+          `This event has ${postsCount} associated posts that will also be deleted. Do you want to continue?`
+        );
+        
+        if (!confirmDeletePosts) {
+          setIsDeleting(false);
+          return; // User cancelled deletion
+        }
+        
+        // Delete all posts associated with this event
+        const deletionPromises = postsSnapshot.docs.map(postDoc => 
+          deleteDoc(doc(db, 'posts', postDoc.id))
+        );
+        
+        await Promise.all(deletionPromises);
+        console.log(`Deleted ${postsCount} posts associated with event ${eventId}`);
+      }
+      
+      // Now delete the event document
+      await deleteDoc(doc(db, 'events', eventId));
       
       // Navigate back to events page
       router.push('/events');
       
     } catch (err: any) {
       console.error('Error deleting event:', err);
-      setError('Failed to delete event');
+      setError(`Failed to delete event: ${err.message}`);
       setIsDeleting(false);
     }
   };

@@ -294,30 +294,63 @@ const AdminPanelPage: NextPage = () => {
     }
 
     if (!window.confirm(`Are you sure you want to delete this ${type.slice(0, -1)}? This action cannot be undone.`)) {
-        return;
+      return;
     }
 
-
-    setIsDeleting(true); // Set deleting flag for the specific item maybe later? For now, global flag.
+    setIsDeleting(true);
+    setError(null);
 
     try {
-      await deleteDoc(doc(db, type, id));
+      if (type === 'events') {
+        // For events, we need to delete all associated posts first
+        const eventId = id;
+        const postsToDelete = posts.filter(post => post.eventId === eventId);
+        
+        if (postsToDelete.length > 0) {
+          // Let the user know posts will also be deleted
+          const confirmPosts = window.confirm(
+            `This event has ${postsToDelete.length} associated posts that will also be deleted. Continue?`
+          );
+          
+          if (!confirmPosts) {
+            setIsDeleting(false);
+            return;
+          }
 
-      // Update local state optimistically
-      if (type === 'users') {
+          // Delete all posts associated with this event from Firestore
+          const deletionPromises = postsToDelete.map(post => 
+            deleteDoc(doc(db, 'posts', post.id))
+          );
+          
+          await Promise.all(deletionPromises);
+          console.log(`Deleted ${postsToDelete.length} posts associated with event ${eventId}`);
+          
+          // Update local posts state to remove the deleted posts
+          setPosts(prev => prev.filter(post => post.eventId !== eventId));
+        }
+        
+        // Now delete the event itself
+        await deleteDoc(doc(db, 'events', eventId));
+        
+        // Update local events state
+        setEvents(prev => prev.filter(event => event.id !== eventId));
+        
+      } else if (type === 'users') {
+        // For users, consider what should happen to their events
+        // This is a policy decision: should user's events be deleted, reassigned, or orphaned?
+        // For now, just delete the user
+        await deleteDoc(doc(db, 'users', id));
         setUsers(prev => prev.filter(item => item.id !== id));
-        // Consider deleting user's events/posts? Requires more logic.
-      } else if (type === 'events') {
-        setEvents(prev => prev.filter(item => item.id !== id));
-        // Consider deleting event's posts?
-        setPosts(prev => prev.filter(post => post.eventId !== id)); // Delete associated posts
+        
       } else if (type === 'posts') {
+        // Simple post deletion
+        await deleteDoc(doc(db, 'posts', id));
         setPosts(prev => prev.filter(item => item.id !== id));
       }
 
     } catch (err: any) {
       console.error("Error deleting document:", err);
-      setError("Failed to delete document: " + err.message);
+      setError(`Failed to delete ${type.slice(0, -1)}: ${err.message}`);
     } finally {
       setIsDeleting(false);
     }
