@@ -1,3 +1,12 @@
+/**
+ * Event Creation Modal
+ * 
+ * This component renders a modal dialog for creating new events.
+ * It initially shows only the basic event details (name, date, type, location)
+ * and allows users to optionally configure design settings via a toggle button.
+ * The form handles validation, image uploads, and submission to Firestore.
+ */
+
 import React, { useState, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { db } from '@/lib/firebaseConfig';
@@ -73,6 +82,8 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string>('');
+  // State to control visibility of design settings
+  const [showDesignSettings, setShowDesignSettings] = useState(false);
 
   if (!isOpen) return null;
 
@@ -251,6 +262,19 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
     backgroundColor: '#f44336'
   };
 
+  const toggleButtonStyle: React.CSSProperties = {
+    padding: '8px 16px',
+    backgroundColor: '#2196F3',
+    color: 'white',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    marginTop: '5px',
+    marginBottom: '15px',
+    fontSize: '14px',
+    display: 'inline-block'
+  };
+
   return (
     <div style={modalOverlayStyle} onClick={onClose}>
       <div 
@@ -322,106 +346,118 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
               />
             </div>
 
-            <h3 style={{ marginTop: '20px', marginBottom: '10px' }}>Design Settings</h3>
-            
-            <div style={formGroupStyle}>
-              <label htmlFor="theme">Theme</label>
-              <select
-                id="theme"
-                name="designSettings.theme"
-                value={formData.designSettings.theme}
-                onChange={handleChange}
-                style={inputStyle}
-              >
-                {themeOptions.map(theme => (
-                  <option key={theme} value={theme}>{theme}</option>
-                ))}
-              </select>
-            </div>
-            
-            <div style={formGroupStyle}>
-              <label htmlFor="primaryColor">Primary Color</label>
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <input
-                  type="color"
-                  id="primaryColor"
-                  name="designSettings.primaryColor"
-                  value={formData.designSettings.primaryColor}
-                  onChange={handleChange}
-                  style={{ marginRight: '10px', width: '50px', height: '40px' }}
-                />
-                <input
-                  type="text"
-                  value={formData.designSettings.primaryColor}
-                  name="designSettings.primaryColor"
-                  onChange={handleChange}
-                  style={{ ...inputStyle, flex: 1 }}
-                />
-              </div>
-            </div>
-            
-            <div style={formGroupStyle}>
-              <label htmlFor="secondaryColor">Secondary Color</label>
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <input
-                  type="color"
-                  id="secondaryColor"
-                  name="designSettings.secondaryColor"
-                  value={formData.designSettings.secondaryColor}
-                  onChange={handleChange}
-                  style={{ marginRight: '10px', width: '50px', height: '40px' }}
-                />
-                <input
-                  type="text"
-                  value={formData.designSettings.secondaryColor}
-                  name="designSettings.secondaryColor"
-                  onChange={handleChange}
-                  style={{ ...inputStyle, flex: 1 }}
-                />
-              </div>
-            </div>
-            
-            <div style={formGroupStyle}>
-              <label htmlFor="font">Font</label>
-              <select
-                id="font"
-                name="designSettings.font"
-                value={formData.designSettings.font}
-                onChange={handleChange}
-                style={inputStyle}
-              >
-                {fontOptions.map(font => (
-                  <option key={font} value={font}>{font}</option>
-                ))}
-              </select>
-            </div>
-            
-            <div style={formGroupStyle}>
-              <label htmlFor="logo">Event Logo</label>
-              <input
-                type="file"
-                id="logo"
-                name="logo"
-                ref={fileInputRef}
-                onChange={handleLogoChange}
-                accept="image/*"
-                style={{ display: 'none' }}
-              />
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                {logoPreview && (
-                  <div style={{ marginBottom: '10px', maxWidth: '200px' }}>
-                    <img src={logoPreview} alt="Logo preview" style={{ width: '100%' }} />
+            <button 
+              type="button" 
+              onClick={() => setShowDesignSettings(!showDesignSettings)}
+              style={toggleButtonStyle}
+            >
+              {showDesignSettings ? 'Hide Design Settings' : 'Customize Design Settings (Optional)'}
+            </button>
+
+            {showDesignSettings && (
+              <>
+                <h3 style={{ marginTop: '10px', marginBottom: '10px' }}>Design Settings</h3>
+                
+                <div style={formGroupStyle}>
+                  <label htmlFor="theme">Theme</label>
+                  <select
+                    id="theme"
+                    name="designSettings.theme"
+                    value={formData.designSettings.theme}
+                    onChange={handleChange}
+                    style={inputStyle}
+                  >
+                    {themeOptions.map(theme => (
+                      <option key={theme} value={theme}>{theme}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div style={formGroupStyle}>
+                  <label htmlFor="primaryColor">Primary Color</label>
+                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <input
+                      type="color"
+                      id="primaryColor"
+                      name="designSettings.primaryColor"
+                      value={formData.designSettings.primaryColor}
+                      onChange={handleChange}
+                      style={{ marginRight: '10px', width: '50px', height: '40px' }}
+                    />
+                    <input
+                      type="text"
+                      value={formData.designSettings.primaryColor}
+                      name="designSettings.primaryColor"
+                      onChange={handleChange}
+                      style={{ ...inputStyle, flex: 1 }}
+                    />
                   </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  style={{ ...buttonStyle, backgroundColor: '#2196F3', marginTop: '10px' }}
-                >
-                  Select Logo Image
-                </button>
-              </div>
-            </div>
+                </div>
+                
+                <div style={formGroupStyle}>
+                  <label htmlFor="secondaryColor">Secondary Color</label>
+                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <input
+                      type="color"
+                      id="secondaryColor"
+                      name="designSettings.secondaryColor"
+                      value={formData.designSettings.secondaryColor}
+                      onChange={handleChange}
+                      style={{ marginRight: '10px', width: '50px', height: '40px' }}
+                    />
+                    <input
+                      type="text"
+                      value={formData.designSettings.secondaryColor}
+                      name="designSettings.secondaryColor"
+                      onChange={handleChange}
+                      style={{ ...inputStyle, flex: 1 }}
+                    />
+                  </div>
+                </div>
+                
+                <div style={formGroupStyle}>
+                  <label htmlFor="font">Font</label>
+                  <select
+                    id="font"
+                    name="designSettings.font"
+                    value={formData.designSettings.font}
+                    onChange={handleChange}
+                    style={inputStyle}
+                  >
+                    {fontOptions.map(font => (
+                      <option key={font} value={font}>{font}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div style={formGroupStyle}>
+                  <label htmlFor="logo">Event Logo</label>
+                  <input
+                    type="file"
+                    id="logo"
+                    name="logo"
+                    ref={fileInputRef}
+                    onChange={handleLogoChange}
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                  />
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    {logoPreview && (
+                      <div style={{ marginBottom: '10px', maxWidth: '200px' }}>
+                        <img src={logoPreview} alt="Logo preview" style={{ width: '100%' }} />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      style={{ ...buttonStyle, backgroundColor: '#2196F3', marginTop: '10px' }}
+                    >
+                      Select Logo Image
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
             
             {error && (
               <div style={{ color: 'red', marginBottom: '15px' }}>
