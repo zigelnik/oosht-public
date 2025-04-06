@@ -53,6 +53,8 @@ const LiveFeedPage = () => {
   const { eventId } = router.query;
   const [event, setEvent] = useState<EventData | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [imagePosts, setImagePosts] = useState<Post[]>([]);
+  const [textPosts, setTextPosts] = useState<Post[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [guestName, setGuestName] = useState('');
   const [tempName, setTempName] = useState('');
@@ -66,6 +68,10 @@ const LiveFeedPage = () => {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isSlideShowPaused, setIsSlideShowPaused] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'text' | 'image'>('text');
 
   // Generate or retrieve guest ID from localStorage
   useEffect(() => {
@@ -161,6 +167,14 @@ const LiveFeedPage = () => {
       });
       
       setPosts(newPosts);
+      
+      // Separate posts by type
+      const textOnly = newPosts.filter(post => post.type === 'text');
+      const imageOnly = newPosts.filter(post => post.type === 'image');
+      
+      setTextPosts(textOnly);
+      setImagePosts(imageOnly);
+      setCurrentImageIndex(0); // Reset carousel on new images
     }, (err) => {
       console.error('Error listening for posts:', err);
       setError('Failed to load messages');
@@ -173,7 +187,21 @@ const LiveFeedPage = () => {
   // Scroll to bottom when new posts arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [posts]);
+  }, [textPosts]);
+
+  // Set up slideshow for images
+  useEffect(() => {
+    // Don't set up slideshow if no images or if paused
+    if (imagePosts.length === 0 || isSlideShowPaused) return;
+    
+    // Create interval to advance images every 2 seconds
+    const slideshowInterval = setInterval(() => {
+      setCurrentImageIndex(prevIndex => (prevIndex + 1) % imagePosts.length);
+    }, 2000);
+    
+    // Cleanup interval on unmount or when dependencies change
+    return () => clearInterval(slideshowInterval);
+  }, [imagePosts.length, isSlideShowPaused]);
 
   // Handle file selection
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -316,28 +344,51 @@ const LiveFeedPage = () => {
     }
   };
 
-  // Render the content of a post
-  const renderPostContent = (post: Post) => {
-    if (post.type === 'image' && post.imageData) {
-      return (
-        <div>
-          {post.content && <div style={{ marginBottom: '10px' }}>{post.content}</div>}
-          <img 
-            src={post.imageData} 
-            alt={`Image shared by ${post.guestName}`}
-            style={{ 
-              maxWidth: '100%', 
-              maxHeight: '300px',
-              borderRadius: '4px',
-              cursor: 'pointer'
-            }}
-            onClick={() => window.open(post.imageData, '_blank')}
-          />
-        </div>
+  // Navigate to next image in carousel (keeping this for potential future use)
+  const nextImage = () => {
+    if (imagePosts.length > 0) {
+      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % imagePosts.length);
+    }
+  };
+
+  // Navigate to previous image in carousel (keeping this for potential future use)
+  const prevImage = () => {
+    if (imagePosts.length > 0) {
+      setCurrentImageIndex((prevIndex) => 
+        prevIndex === 0 ? imagePosts.length - 1 : prevIndex - 1
       );
     }
-    
-    return <div>{post.content}</div>;
+  };
+
+  // Toggle slideshow play/pause
+  const toggleSlideshow = () => {
+    setIsSlideShowPaused(!isSlideShowPaused);
+  };
+
+  // Open modal
+  const openModal = () => {
+    setIsModalOpen(true);
+  };
+
+  // Close modal
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setNewMessage('');
+    clearSelectedImage();
+  };
+
+  // Switch tabs in modal
+  const switchTab = (tab: 'text' | 'image') => {
+    setActiveTab(tab);
+  };
+
+  // Handle form submission from the modal
+  const handleSubmitFromModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleSendMessage(e);
+    if (!error && !moderationError) {
+      closeModal();
+    }
   };
 
   // Styles
@@ -417,6 +468,143 @@ const LiveFeedPage = () => {
     backgroundColor: '#f9f9f9'
   };
 
+  const carouselContainerStyle: React.CSSProperties = {
+    marginBottom: '20px',
+    border: '1px solid #e0e0e0',
+    borderRadius: '8px',
+    padding: '15px',
+    backgroundColor: '#fff',
+    display: imagePosts.length > 0 ? 'block' : 'none'
+  };
+
+  const carouselImageContainerStyle: React.CSSProperties = {
+    position: 'relative',
+    height: '300px',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+    backgroundColor: '#f9f9f9',
+    borderRadius: '4px',
+    marginBottom: '10px'
+  };
+
+  const carouselImageStyle: React.CSSProperties = {
+    maxWidth: '100%',
+    maxHeight: '100%',
+    objectFit: 'contain'
+  };
+
+  const carouselButtonsStyle: React.CSSProperties = {
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: '0 10px'
+  };
+
+  const playPauseButtonStyle: React.CSSProperties = {
+    padding: '5px 15px',
+    backgroundColor: '#4CAF50',
+    color: 'white',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontSize: '16px',
+    display: imagePosts.length > 1 ? 'block' : 'none',
+    margin: '0 10px'
+  };
+
+  const carouselInfoStyle: React.CSSProperties = {
+    textAlign: 'center',
+    fontSize: '14px',
+    color: '#666'
+  };
+
+  const carouselCaptionStyle: React.CSSProperties = {
+    padding: '10px',
+    borderTop: '1px solid #eee',
+    marginTop: '10px'
+  };
+
+  const fabButtonStyle: React.CSSProperties = {
+    position: 'fixed',
+    bottom: '20px',
+    right: '20px',
+    width: '60px',
+    height: '60px',
+    borderRadius: '50%',
+    backgroundColor: '#4CAF50',
+    color: 'white',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    fontSize: '30px',
+    boxShadow: '0 4px 8px rgba(0,0,0,0.2)',
+    cursor: 'pointer',
+    border: 'none',
+    zIndex: 1000
+  };
+
+  const modalOverlayStyle: React.CSSProperties = {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    display: isModalOpen ? 'flex' : 'none',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1001
+  };
+
+  const modalStyle: React.CSSProperties = {
+    backgroundColor: 'white',
+    borderRadius: '8px',
+    padding: '20px',
+    width: '90%',
+    maxWidth: '600px',
+    maxHeight: '90vh',
+    overflow: 'auto',
+    position: 'relative'
+  };
+
+  const modalHeaderStyle: React.CSSProperties = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '20px'
+  };
+
+  const closeButtonStyle: React.CSSProperties = {
+    background: 'none',
+    border: 'none',
+    fontSize: '24px',
+    cursor: 'pointer',
+    color: '#666'
+  };
+
+  const tabsStyle: React.CSSProperties = {
+    display: 'flex',
+    borderBottom: '1px solid #ddd',
+    marginBottom: '20px'
+  };
+
+  const tabStyle: React.CSSProperties = {
+    padding: '10px 20px',
+    cursor: 'pointer',
+    backgroundColor: 'transparent',
+    border: 'none',
+    borderBottom: '3px solid transparent',
+    fontSize: '16px'
+  };
+
+  const activeTabStyle: React.CSSProperties = {
+    ...tabStyle,
+    borderBottomColor: '#4CAF50',
+    fontWeight: 'bold'
+  };
+
   // Get dynamic styles based on event design settings
   const getEventStyles = () => {
     if (!event || !event.designSettings) return {};
@@ -456,6 +644,10 @@ const LiveFeedPage = () => {
         backgroundColor: '#f5f5f5',
         border: '1px solid #e0e0e0',
         alignSelf: 'flex-start'
+      },
+      playPauseButtonStyle: {
+        ...playPauseButtonStyle,
+        backgroundColor: primaryColor || '#4CAF50'
       }
     };
   };
@@ -479,6 +671,10 @@ const LiveFeedPage = () => {
           },
           formStyle: {
             borderRadius: '8px'
+          },
+          carouselContainerStyle: {
+            borderRadius: '12px',
+            boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
           }
         };
       case 'Classic':
@@ -489,6 +685,10 @@ const LiveFeedPage = () => {
           },
           messagesContainerStyle: {
             backgroundColor: '#fafafa'
+          },
+          carouselContainerStyle: {
+            backgroundColor: '#fafafa',
+            border: '1px solid #d0d0d0'
           }
         };
       case 'Elegant':
@@ -514,6 +714,12 @@ const LiveFeedPage = () => {
           inputStyle: {
             borderRadius: '20px',
             border: '2px solid #ddd'
+          },
+          carouselContainerStyle: {
+            borderRadius: '20px'
+          },
+          carouselImageContainerStyle: {
+            borderRadius: '16px'
           }
         };
       case 'Minimal':
@@ -527,6 +733,10 @@ const LiveFeedPage = () => {
             borderBottom: '1px solid #eee',
             backgroundColor: 'transparent',
             color: '#333'
+          },
+          carouselContainerStyle: {
+            boxShadow: 'none',
+            border: '1px solid #eee'
           }
         };
       default:
@@ -546,7 +756,19 @@ const LiveFeedPage = () => {
     messagesContainerStyle: { ...messagesContainerStyle, ...themeStyles.messagesContainerStyle },
     formStyle: { ...formStyle, ...themeStyles.formStyle },
     inputStyle: { ...inputStyle, ...themeStyles.inputStyle },
-    buttonStyle: { ...buttonStyle, ...eventStyles.buttonStyle }
+    buttonStyle: { ...buttonStyle, ...eventStyles.buttonStyle },
+    carouselContainerStyle: { ...carouselContainerStyle, ...themeStyles.carouselContainerStyle },
+    carouselImageContainerStyle: { ...carouselImageContainerStyle, ...themeStyles.carouselImageContainerStyle },
+    playPauseButtonStyle: { ...playPauseButtonStyle, ...eventStyles.playPauseButtonStyle },
+    fabButtonStyle: { 
+      ...fabButtonStyle, 
+      backgroundColor: event?.designSettings?.primaryColor || '#4CAF50' 
+    },
+    modalHeaderStyle: { ...modalHeaderStyle },
+    activeTabStyle: { 
+      ...activeTabStyle, 
+      borderBottomColor: event?.designSettings?.primaryColor || '#4CAF50'
+    }
   };
 
   if (isLoading) {
@@ -595,6 +817,54 @@ const LiveFeedPage = () => {
     }
   };
 
+  // Render the carousel
+  const renderImageCarousel = () => {
+    if (imagePosts.length === 0) {
+      return null;
+    }
+
+    const currentImage = imagePosts[currentImageIndex];
+
+    return (
+      <div style={combinedStyles.carouselContainerStyle}>
+        <h3 style={{ margin: '0 0 10px 0' }}>Event Photos</h3>
+        <div style={combinedStyles.carouselImageContainerStyle}>
+          <img
+            src={currentImage?.imageData}
+            alt={`Photo by ${currentImage?.guestName}`}
+            style={carouselImageStyle}
+          />
+        </div>
+
+        <div style={carouselButtonsStyle}>
+          <div style={carouselInfoStyle}>
+            {currentImageIndex + 1} of {imagePosts.length}
+          </div>
+          {imagePosts.length > 1 && (
+            <button 
+              onClick={toggleSlideshow} 
+              style={combinedStyles.playPauseButtonStyle}
+            >
+              {isSlideShowPaused ? 'Play' : 'Pause'}
+            </button>
+          )}
+        </div>
+
+        <div style={carouselCaptionStyle}>
+          <div style={{ fontWeight: 'bold' }}>
+            {currentImage?.guestName}
+            <span style={{ fontWeight: 'normal', fontSize: '12px', color: '#666', marginLeft: '10px' }}>
+              {formatPostTime(currentImage?.createdAt)}
+            </span>
+          </div>
+          {currentImage?.content && (
+            <div style={{ marginTop: '5px' }}>{currentImage.content}</div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
       <Head>
@@ -639,13 +909,17 @@ const LiveFeedPage = () => {
               </div>
             </div>
             
+            {/* Image Carousel */}
+            {renderImageCarousel()}
+            
+            {/* Text Messages */}
             <div style={combinedStyles.messagesContainerStyle}>
-              {posts.length === 0 ? (
+              {textPosts.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '50px', color: '#666' }}>
                   No messages yet. Be the first to post!
                 </div>
               ) : (
-                posts.map(post => (
+                textPosts.map(post => (
                   <div 
                     key={post.id}
                     style={{
@@ -657,7 +931,7 @@ const LiveFeedPage = () => {
                     <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>
                       {post.guestName} {post.guestId === guestId && '(You)'}
                     </div>
-                    {renderPostContent(post)}
+                    <div>{post.content}</div>
                     <div style={{ fontSize: '12px', color: '#888', marginTop: '5px', textAlign: 'right' }}>
                       {formatPostTime(post.createdAt)}
                     </div>
@@ -667,7 +941,152 @@ const LiveFeedPage = () => {
               <div ref={messagesEndRef} />
             </div>
             
-            {!guestName ? (
+            {/* Floating Action Button - Only show if user has set their name */}
+            {guestName && (
+              <button 
+                style={combinedStyles.fabButtonStyle as React.CSSProperties}
+                onClick={openModal}
+                aria-label="Create post"
+              >
+                +
+              </button>
+            )}
+            
+            {/* Modal for creating posts */}
+            <div style={modalOverlayStyle} onClick={closeModal}>
+              <div style={modalStyle} onClick={e => e.stopPropagation()}>
+                <div style={combinedStyles.modalHeaderStyle}>
+                  <h3 style={{ margin: 0 }}>Create Post</h3>
+                  <button style={closeButtonStyle} onClick={closeModal}>×</button>
+                </div>
+                
+                {/* Tabs */}
+                <div style={tabsStyle}>
+                  <button 
+                    style={activeTab === 'text' ? combinedStyles.activeTabStyle as React.CSSProperties : tabStyle}
+                    onClick={() => switchTab('text')}
+                  >
+                    Text Message
+                  </button>
+                  <button 
+                    style={activeTab === 'image' ? combinedStyles.activeTabStyle as React.CSSProperties : tabStyle}
+                    onClick={() => switchTab('image')}
+                  >
+                    Upload Image
+                  </button>
+                </div>
+                
+                {/* Tab content */}
+                <form onSubmit={handleSubmitFromModal} style={{ display: 'flex', flexDirection: 'column' }}>
+                  {/* Text tab */}
+                  {activeTab === 'text' && (
+                    <textarea
+                      value={newMessage}
+                      onChange={(e) => setNewMessage(e.target.value)}
+                      style={{ 
+                        ...combinedStyles.inputStyle,
+                        minHeight: '120px',
+                        resize: 'vertical',
+                        marginBottom: '15px'
+                      }}
+                      placeholder="Write your message here..."
+                      required
+                    />
+                  )}
+                  
+                  {/* Image tab */}
+                  {activeTab === 'image' && (
+                    <div style={{ marginBottom: '15px' }}>
+                      <div style={{ marginBottom: '10px' }}>
+                        <input
+                          id="modal-image-upload"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageSelect}
+                          ref={fileInputRef}
+                          style={{ width: '100%' }}
+                        />
+                        <div style={{ fontSize: '12px', color: '#666', marginTop: '5px' }}>
+                          Maximum image size: {MAX_IMAGE_SIZE / 1024}KB
+                        </div>
+                      </div>
+                      
+                      {imagePreview && (
+                        <div style={imagePreviewStyle}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                            <p style={{ margin: 0, fontWeight: 'bold' }}>Image Preview:</p>
+                            <button
+                              type="button"
+                              onClick={clearSelectedImage}
+                              style={{
+                                padding: '5px 10px',
+                                backgroundColor: '#f44336',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '4px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Clear
+                            </button>
+                          </div>
+                          <img 
+                            src={imagePreview} 
+                            alt="Selected preview" 
+                            style={{ 
+                              maxWidth: '100%', 
+                              maxHeight: '200px',
+                              borderRadius: '4px'
+                            }} 
+                          />
+                        </div>
+                      )}
+                      
+                      <textarea
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                        style={{ 
+                          ...combinedStyles.inputStyle,
+                          minHeight: '60px',
+                          resize: 'vertical',
+                          marginTop: '15px'
+                        }}
+                        placeholder="Add a caption (optional)"
+                      />
+                    </div>
+                  )}
+                  
+                  {imageError && (
+                    <div style={{ color: 'red', fontSize: '14px', marginBottom: '10px' }}>
+                      {imageError}
+                    </div>
+                  )}
+                  
+                  {moderationError && (
+                    <div style={{ color: 'red', marginBottom: '10px' }}>
+                      {moderationError}
+                    </div>
+                  )}
+                  
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>Posting as: <strong>{guestName}</strong></div>
+                    <button 
+                      type="submit" 
+                      disabled={isSending || (activeTab === 'text' && !newMessage.trim()) || (activeTab === 'image' && !selectedImage)}
+                      style={{
+                        ...combinedStyles.buttonStyle,
+                        opacity: isSending || (activeTab === 'text' && !newMessage.trim()) || (activeTab === 'image' && !selectedImage) ? 0.7 : 1
+                      }}
+                    >
+                      {isSending ? 'Sending...' : 'Post'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            
+            {/* Name input form (when the user hasn't set their name) */}
+            {!guestName && (
               <div style={{...combinedStyles.formStyle, marginBottom: '20px'}}>
                 <div style={{ marginBottom: '10px' }}>
                   <label htmlFor="guestName" style={{ display: 'block', marginBottom: '5px' }}>Your Name:</label>
@@ -695,114 +1114,6 @@ const LiveFeedPage = () => {
                   Set Name
                 </button>
               </div>
-            ) : (
-              <form onSubmit={handleSendMessage} style={combinedStyles.formStyle}>
-                <div style={{ position: 'relative' }}>
-                  <textarea
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    style={{ 
-                      ...combinedStyles.inputStyle,
-                      minHeight: '80px',
-                      resize: 'vertical'
-                    }}
-                    placeholder="Write a message..."
-                  />
-                  
-                  <div style={{ marginTop: '10px' }}>
-                    <label htmlFor="image-upload" style={{ display: 'block', marginBottom: '5px' }}>
-                      Add an Image:
-                    </label>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <input
-                        id="image-upload"
-                        type="file"
-                        accept="image/*"
-                        onChange={handleImageSelect}
-                        ref={fileInputRef}
-                        style={{ flex: 1 }}
-                      />
-                      {selectedImage && (
-                        <button
-                          type="button"
-                          onClick={clearSelectedImage}
-                          style={{
-                            marginLeft: '10px',
-                            padding: '5px 10px',
-                            backgroundColor: '#f44336',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          Clear
-                        </button>
-                      )}
-                    </div>
-                    {imageError && (
-                      <div style={{ color: 'red', fontSize: '14px', marginTop: '5px' }}>
-                        {imageError}
-                      </div>
-                    )}
-                    <div style={{ fontSize: '12px', color: '#666', marginTop: '3px' }}>
-                      Maximum image size: {MAX_IMAGE_SIZE / 1024}KB
-                    </div>
-                  </div>
-                  
-                  {imagePreview && (
-                    <div style={imagePreviewStyle}>
-                      <p style={{ margin: '0 0 10px 0', fontWeight: 'bold' }}>Image Preview:</p>
-                      <img 
-                        src={imagePreview} 
-                        alt="Selected preview" 
-                        style={{ 
-                          maxWidth: '100%', 
-                          maxHeight: '200px',
-                          borderRadius: '4px'
-                        }} 
-                      />
-                    </div>
-                  )}
-                  
-                  <button 
-                    type="submit" 
-                    disabled={isSending || (!newMessage.trim() && !selectedImage)}
-                    style={{
-                      ...combinedStyles.buttonStyle,
-                      marginTop: '10px',
-                      opacity: isSending || (!newMessage.trim() && !selectedImage) ? 0.7 : 1
-                    }}
-                  >
-                    {isSending ? 'Sending...' : 'Send Message'}
-                  </button>
-                </div>
-                
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
-                  <div>Posting as: <strong>{guestName}</strong></div>
-                  <button 
-                    type="button" 
-                    onClick={() => setGuestName('')}
-                    style={{ 
-                      padding: '5px 10px', 
-                      backgroundColor: '#f5f5f5', 
-                      color: '#666',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px', 
-                      cursor: 'pointer',
-                      fontSize: '14px'
-                    }}
-                  >
-                    Change Name
-                  </button>
-                </div>
-                
-                {moderationError && (
-                  <div style={{ color: 'red', marginTop: '10px' }}>
-                    {moderationError}
-                  </div>
-                )}
-              </form>
             )}
           </>
         ) : null}
