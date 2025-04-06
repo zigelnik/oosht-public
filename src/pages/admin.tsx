@@ -99,6 +99,10 @@ const AdminPanelPage: NextPage = () => {
   const [isEventsCollapsed, setIsEventsCollapsed] = useState(false);
   const [isPostsCollapsed, setIsPostsCollapsed] = useState(false);
 
+  // State for batch operations on posts
+  const [selectedPosts, setSelectedPosts] = useState<Set<string>>(new Set());
+  const [isBatchDeleting, setIsBatchDeleting] = useState<boolean>(false);
+
   // Auth check - redirect if not admin
   useEffect(() => {
     if (!authLoading && !authUser) {
@@ -455,6 +459,69 @@ const AdminPanelPage: NextPage = () => {
     return matchesText && matchesType && matchesStatus && matchesDate;
   });
 
+  // Handler for selecting/deselecting a post for batch operations
+  const handlePostSelection = (postId: string, isSelected: boolean) => {
+    setSelectedPosts(prev => {
+      const newSelection = new Set(prev);
+      if (isSelected) {
+        newSelection.add(postId);
+      } else {
+        newSelection.delete(postId);
+      }
+      return newSelection;
+    });
+  };
+
+  // Handler for selecting/deselecting all posts
+  const handleSelectAllPosts = (selectAll: boolean) => {
+    if (selectAll) {
+      const newSelection = new Set<string>();
+      filteredPosts.forEach(post => newSelection.add(post.id));
+      setSelectedPosts(newSelection);
+    } else {
+      setSelectedPosts(new Set());
+    }
+  };
+
+  // Batch delete handler
+  const handleBatchDelete = async () => {
+    if (selectedPosts.size === 0) return;
+    
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete ${selectedPosts.size} selected posts? This action cannot be undone.`
+    );
+    
+    if (!confirmDelete) return;
+    
+    setIsBatchDeleting(true);
+    setError(null);
+    
+    try {
+      // Create an array of promises to delete all selected posts
+      const deletePromises = Array.from(selectedPosts).map(postId => 
+        deleteDoc(doc(db, 'posts', postId))
+      );
+      
+      // Execute all deletion operations in parallel
+      await Promise.all(deletePromises);
+      
+      // Update local state to remove deleted posts
+      setPosts(prev => prev.filter(post => !selectedPosts.has(post.id)));
+      
+      // Clear selection after successful deletion
+      setSelectedPosts(new Set());
+      
+      // Show success message (optional)
+      console.log(`Successfully deleted ${selectedPosts.size} posts`);
+      
+    } catch (err: any) {
+      console.error("Error batch deleting posts:", err);
+      setError(`Failed to delete selected posts: ${err.message}`);
+    } finally {
+      setIsBatchDeleting(false);
+    }
+  };
+
   // --- Styles (Keep common ones, component-specific ones moved) ---
   const containerStyle: React.CSSProperties = {
     padding: '20px',
@@ -567,6 +634,31 @@ const AdminPanelPage: NextPage = () => {
       marginLeft: '10px'
   };
 
+  // Additional styles for batch operations
+  const batchActionsStyle: React.CSSProperties = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '10px 15px',
+    backgroundColor: selectedPosts.size > 0 ? '#f0f7ff' : '#f5f5f5',
+    borderBottom: '1px solid #ddd',
+    transition: 'background-color 0.3s',
+  };
+
+  const batchDeleteButtonStyle: React.CSSProperties = {
+    ...buttonStyle,
+    backgroundColor: '#f44336',
+    color: 'white',
+    padding: '6px 12px',
+    fontSize: '14px',
+    opacity: isBatchDeleting ? 0.7 : 1,
+  };
+
+  const checkboxStyle: React.CSSProperties = {
+    marginRight: '10px',
+    cursor: 'pointer',
+  };
+
 
   // --- Render Functions ---
 
@@ -631,7 +723,7 @@ const AdminPanelPage: NextPage = () => {
   if (authLoading || !authUser || role !== 'admin') {
     return (
       <AppLayout>
-        <div style={containerStyle}>
+        <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }}>
           {authLoading ? (
             <div>Loading authentication...</div>
           ) : !authUser ? (
@@ -752,27 +844,67 @@ const AdminPanelPage: NextPage = () => {
                   onPostStatusChange={setPostStatusFilter}
                   postDateFilter={postDateFilter}
                   onPostDateChange={setPostDateFilter}
-                  // Styles
                   searchContainerStyle={searchContainerStyle}
                   searchInputStyle={searchInputStyle}
                   inputStyle={inputStyle}
                 />
-                 {/* Post results counter moved inside component */}
-                {filteredPosts.length === 0 && <div style={{padding: '10px 15px'}}>No posts found matching criteria.</div>}
+                
+                {/* Batch selection and actions */}
+                <div style={batchActionsStyle}>
+                  <div>
+                    <input
+                      type="checkbox"
+                      id="select-all-posts"
+                      checked={selectedPosts.size > 0 && selectedPosts.size === filteredPosts.length}
+                      onChange={(e) => handleSelectAllPosts(e.target.checked)}
+                      style={checkboxStyle}
+                      disabled={filteredPosts.length === 0 || isBatchDeleting}
+                    />
+                    <label htmlFor="select-all-posts" style={{ cursor: 'pointer' }}>
+                      {selectedPosts.size === 0 
+                        ? `Select All (${filteredPosts.length})` 
+                        : `Selected ${selectedPosts.size} of ${filteredPosts.length}`}
+                    </label>
+                  </div>
+                  
+                  {selectedPosts.size > 0 && (
+                    <button
+                      onClick={handleBatchDelete}
+                      disabled={isBatchDeleting}
+                      style={batchDeleteButtonStyle}
+                    >
+                      {isBatchDeleting ? 'Deleting...' : `Delete Selected (${selectedPosts.size})`}
+                    </button>
+                  )}
+                </div>
+                
+                {filteredPosts.length === 0 && 
+                  <div style={{padding: '10px 15px'}}>No posts found matching criteria.</div>
+                }
+                
                 {filteredPosts.map(post => (
-                   <PostItem
-                     key={post.id}
-                     post={post}
-                     getEventById={getEventById}
-                     formatTimestamp={formatTimestamp}
-                     onEdit={handleEdit}
-                     onDelete={handleDelete}
-                     isDeleting={isDeleting}
-                     // Use base tree node style for consistency in the list
-                     style={treeNodeStyle}
-                     editButtonStyle={editButtonStyle}
-                     deleteButtonStyle={deleteButtonStyle}
-                   />
+                  <div key={post.id} style={{ display: 'flex', alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedPosts.has(post.id)}
+                      onChange={(e) => handlePostSelection(post.id, e.target.checked)}
+                      style={{ margin: '0 8px', cursor: 'pointer' }}
+                      disabled={isBatchDeleting || isDeleting}
+                    />
+                    <div style={{ flexGrow: 1 }}>
+                      <PostItem
+                        post={post}
+                        getEventById={getEventById}
+                        formatTimestamp={formatTimestamp}
+                        onEdit={handleEdit}
+                        onDelete={handleDelete}
+                        isDeleting={isDeleting || isBatchDeleting}
+                        style={treeNodeStyle}
+                        editButtonStyle={editButtonStyle}
+                        deleteButtonStyle={deleteButtonStyle}
+                      />
+                    </div>
+                  </div>
                 ))}
               </>
             )}
