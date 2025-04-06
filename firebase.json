@@ -10,7 +10,11 @@
       "**/.*",
       "**/node_modules/**"
     ],
-    "rewrites": [
+"rewrites": [
+      {
+        "source": "/live/**",
+        "destination": "/live/[eventId].html"
+      },
       {
         "source": "**",
         "destination": "/index.html"
