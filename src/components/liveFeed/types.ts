@@ -40,7 +40,7 @@ export interface ImageCarouselProps {
   imagePosts: Post[];
   formatPostTime: (timestamp: Timestamp) => string;
   eventStyles: Record<string, CSSProperties>;
-  themeStyles: Record<string, CSSProperties>;
+  themeStyles: Partial<Record<string, CSSProperties>>;
 }
 
 // Props for the MessagesList component
@@ -66,7 +66,7 @@ export interface PostCreationModalProps {
   isSending: boolean;
   moderationError: string | null;
   imageError: string | null;
-  fileInputRef: React.RefObject<HTMLInputElement> | null;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
   eventStyles?: Record<string, CSSProperties>;
   combinedStyles: Record<string, CSSProperties>;
   MAX_IMAGE_SIZE: number;

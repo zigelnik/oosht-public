@@ -5,6 +5,7 @@
  */
 import React, { useState, useEffect } from 'react';
 import { ImageCarouselProps } from './types';
+import type { CSSProperties } from 'react';
 
 const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }: ImageCarouselProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -36,7 +37,7 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
   const currentImage = imagePosts[currentImageIndex];
 
   // Styles
-  const carouselContainerStyle = {
+  const carouselContainerStyle: React.CSSProperties = {
     marginBottom: '20px',
     border: '1px solid #e0e0e0',
     borderRadius: '8px',
@@ -46,7 +47,7 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
     ...(themeStyles.carouselContainerStyle || {})
   };
 
-  const carouselImageContainerStyle = {
+  const carouselImageContainerStyle: React.CSSProperties = {
     position: 'relative',
     height: '300px',
     display: 'flex',
@@ -59,20 +60,20 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
     ...(themeStyles.carouselImageContainerStyle || {})
   };
 
-  const carouselImageStyle = {
+  const carouselImageStyle: React.CSSProperties = {
     maxWidth: '100%',
     maxHeight: '100%',
     objectFit: 'contain'
   };
 
-  const carouselButtonsStyle = {
+  const carouselButtonsStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
     padding: '0 10px'
   };
 
-  const playPauseButtonStyle = {
+  const playPauseButtonStyle: React.CSSProperties = {
     padding: '5px 15px',
     backgroundColor: eventStyles?.buttonStyle?.backgroundColor || '#4CAF50',
     color: 'white',
@@ -84,13 +85,13 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
     margin: '0 10px'
   };
 
-  const carouselInfoStyle = {
+  const carouselInfoStyle: React.CSSProperties = {
     textAlign: 'center',
     fontSize: '14px',
     color: '#666'
   };
 
-  const carouselCaptionStyle = {
+  const carouselCaptionStyle: React.CSSProperties = {
     padding: '10px',
     borderTop: '1px solid #eee',
     marginTop: '10px'
