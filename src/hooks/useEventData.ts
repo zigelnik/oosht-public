@@ -1,0 +1,154 @@
+/**
+ * Event Data Hook
+ * 
+ * This hook manages the retrieval and updating of event data from Firestore.
+ * It handles loading states, error handling, and data transformation.
+ * The hook encapsulates all the data fetching logic, allowing components
+ * to simply consume the event data without dealing with the implementation
+ * details of Firebase interactions.
+ */
+
+import { useState, useEffect } from 'react';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebaseConfig';
+import { EventData, EventFormData } from '@/components/events/types';
+import { User } from 'firebase/auth';
+
+export const useEventData = (id: string | string[] | undefined, user: any) => {
+  const [event, setEvent] = useState<EventData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [formData, setFormData] = useState<EventFormData>({
+    name: '',
+    date: '',
+    type: '',
+    location: '',
+    designSettings: {
+      theme: 'Default',
+      primaryColor: '#4CAF50',
+      secondaryColor: '#2196F3',
+      font: 'Arial, sans-serif',
+      logoUrl: '',
+    }
+  });
+  const [logoPreview, setLogoPreview] = useState<string>('');
+
+  // Generate liveFeedUrl using a function to ensure it's available server-side
+  const getLiveFeedUrl = () => {
+    if (typeof window !== 'undefined' && id) {
+      return `${window.location.origin}/live/${id}`;
+    }
+    return '';
+  };
+
+  const fetchEventData = async () => {
+    if (!id) return;
+    
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      const eventDocRef = doc(db, 'events', id as string);
+      const eventDoc = await getDoc(eventDocRef);
+      
+      if (!eventDoc.exists()) {
+        setError('Event not found');
+        setIsLoading(false);
+        return;
+      }
+      
+      const eventData = eventDoc.data();
+      
+      // Check if the event belongs to the current user
+      if (eventData.userId !== user?.uid) {
+        setError('You do not have permission to view this event');
+        setIsLoading(false);
+        return;
+      }
+      
+      const fullEventData: EventData = {
+        id: eventDoc.id,
+        name: eventData.name,
+        date: eventData.date,
+        type: eventData.type,
+        location: eventData.location,
+        userId: eventData.userId,
+        createdAt: eventData.createdAt,
+        liveFeedUrl: eventData.liveFeedUrl || getLiveFeedUrl(),
+        designSettings: eventData.designSettings || {
+          theme: 'Default',
+          primaryColor: '#4CAF50',
+          secondaryColor: '#2196F3',
+          font: 'Arial, sans-serif',
+          logoUrl: '',
+        }
+      };
+      
+      setEvent(fullEventData);
+      setFormData({
+        name: fullEventData.name,
+        date: fullEventData.date,
+        type: fullEventData.type,
+        location: fullEventData.location,
+        designSettings: fullEventData.designSettings || {
+          theme: 'Default',
+          primaryColor: '#4CAF50',
+          secondaryColor: '#2196F3',
+          font: 'Arial, sans-serif',
+          logoUrl: '',
+        }
+      });
+      
+      if (fullEventData.designSettings?.logoUrl) {
+        setLogoPreview(fullEventData.designSettings.logoUrl);
+      }
+      
+      // If liveFeedUrl doesn't exist in the document, save it
+      if (!eventData.liveFeedUrl) {
+        updateQrUrl(fullEventData.liveFeedUrl as string);
+      }
+      
+    } catch (err: any) {
+      console.error('Error fetching event:', err);
+      setError('Failed to load event details');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Function to update QR URL in the database
+  const updateQrUrl = async (url: string) => {
+    if (!id || !user) return;
+    
+    try {
+      const eventDocRef = doc(db, 'events', id as string);
+      await updateDoc(eventDocRef, {
+        liveFeedUrl: url
+      });
+    } catch (err: any) {
+      console.error('Error updating QR URL:', err);
+      // Non-critical error, don't show to user
+    }
+  };
+
+  // Fetch event data when component mounts or ID changes
+  useEffect(() => {
+    if (id && user) {
+      fetchEventData();
+    }
+  }, [id, user]);
+
+  return {
+    event,
+    setEvent,
+    isLoading,
+    error,
+    setError,
+    formData,
+    setFormData,
+    logoPreview,
+    setLogoPreview,
+    getLiveFeedUrl,
+    updateQrUrl
+  };
+}; 
