@@ -77,6 +77,14 @@ const AdminPanelPage: NextPage = () => {
   const [eventSearch, setEventSearch] = useState<string>('');
   const [postSearch, setPostSearch] = useState<string>('');
 
+  // Advanced search filters
+  const [postTypeFilter, setPostTypeFilter] = useState<string>('all');
+  const [postStatusFilter, setPostStatusFilter] = useState<string>('all');
+  const [postDateFilter, setPostDateFilter] = useState<{start: string, end: string}>({
+    start: '',
+    end: ''
+  });
+
   // Auth check - redirect if not admin
   useEffect(() => {
     if (!loading && !user) {
@@ -394,13 +402,43 @@ const AdminPanelPage: NextPage = () => {
       )
     : events;
 
-  const filteredPosts = postSearch
-    ? posts.filter(post => 
-        post.content.toLowerCase().includes(postSearch.toLowerCase()) ||
-        post.guestName.toLowerCase().includes(postSearch.toLowerCase()) ||
-        post.status.toLowerCase().includes(postSearch.toLowerCase())
-      )
-    : posts;
+  // Advanced filtering for posts
+  const filteredPosts = posts.filter(post => {
+    // Text search filter
+    const matchesText = !postSearch || 
+      post.content.toLowerCase().includes(postSearch.toLowerCase()) ||
+      post.guestName.toLowerCase().includes(postSearch.toLowerCase()) ||
+      post.status.toLowerCase().includes(postSearch.toLowerCase());
+    
+    // Type filter
+    const matchesType = postTypeFilter === 'all' || post.type === postTypeFilter;
+    
+    // Status filter
+    const matchesStatus = postStatusFilter === 'all' || post.status === postStatusFilter;
+    
+    // Date filter
+    let matchesDate = true;
+    if (postDateFilter.start || postDateFilter.end) {
+      const postDate = post.createdAt ? 
+        (post.createdAt.toDate ? post.createdAt.toDate() : new Date(post.createdAt)) : 
+        null;
+      
+      if (postDate) {
+        if (postDateFilter.start) {
+          const startDate = new Date(postDateFilter.start);
+          matchesDate = matchesDate && postDate >= startDate;
+        }
+        
+        if (postDateFilter.end) {
+          const endDate = new Date(postDateFilter.end);
+          endDate.setHours(23, 59, 59, 999); // Set to end of day
+          matchesDate = matchesDate && postDate <= endDate;
+        }
+      }
+    }
+    
+    return matchesText && matchesType && matchesStatus && matchesDate;
+  });
 
   // Styles
   const containerStyle: React.CSSProperties = {
@@ -1071,6 +1109,67 @@ const AdminPanelPage: NextPage = () => {
                 onChange={(e) => setPostSearch(e.target.value)}
                 style={searchInputStyle}
               />
+              
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <div style={{ flex: 1 }}>
+                  <label htmlFor="postTypeFilter" style={{ display: 'block', marginBottom: '5px' }}>Post Type:</label>
+                  <select
+                    id="postTypeFilter"
+                    value={postTypeFilter}
+                    onChange={(e) => setPostTypeFilter(e.target.value)}
+                    style={{ ...inputStyle, padding: '6px' }}
+                  >
+                    <option value="all">All Types</option>
+                    <option value="text">Text</option>
+                    <option value="image">Image</option>
+                    <option value="video">Video</option>
+                  </select>
+                </div>
+                
+                <div style={{ flex: 1 }}>
+                  <label htmlFor="postStatusFilter" style={{ display: 'block', marginBottom: '5px' }}>Status:</label>
+                  <select
+                    id="postStatusFilter"
+                    value={postStatusFilter}
+                    onChange={(e) => setPostStatusFilter(e.target.value)}
+                    style={{ ...inputStyle, padding: '6px' }}
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="approved">Approved</option>
+                    <option value="pending">Pending</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <div style={{ flex: 1 }}>
+                  <label htmlFor="postDateStart" style={{ display: 'block', marginBottom: '5px' }}>From Date:</label>
+                  <input
+                    type="date"
+                    id="postDateStart"
+                    value={postDateFilter.start}
+                    onChange={(e) => setPostDateFilter(prev => ({ ...prev, start: e.target.value }))}
+                    style={{ ...inputStyle, padding: '6px' }}
+                  />
+                </div>
+                
+                <div style={{ flex: 1 }}>
+                  <label htmlFor="postDateEnd" style={{ display: 'block', marginBottom: '5px' }}>To Date:</label>
+                  <input
+                    type="date"
+                    id="postDateEnd"
+                    value={postDateFilter.end}
+                    onChange={(e) => setPostDateFilter(prev => ({ ...prev, end: e.target.value }))}
+                    style={{ ...inputStyle, padding: '6px' }}
+                  />
+                </div>
+              </div>
+            </div>
+            
+            {/* Post results counter */}
+            <div style={{ padding: '5px 15px', backgroundColor: '#f0f0f0', borderBottom: '1px solid #ddd' }}>
+              Found {filteredPosts.length} posts
             </div>
             
             {filteredPosts.map(post => (
@@ -1078,7 +1177,19 @@ const AdminPanelPage: NextPage = () => {
                 <div>
                   <strong>{post.guestName}:</strong> {post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}
                   <div><small>Event: {getEventById(post.eventId)?.name || 'Unknown'}</small></div>
-                  <div><small>Status: {post.status} | Created: {formatTimestamp(post.createdAt)}</small></div>
+                  <div>
+                    <small>
+                      Type: <span style={{ fontWeight: 'bold' }}>{post.type}</span> | 
+                      Status: <span style={{ 
+                        fontWeight: 'bold',
+                        color: post.status === 'approved' ? 'green' : 
+                              post.status === 'rejected' ? 'red' : 'orange'
+                      }}>
+                        {post.status}
+                      </span> | 
+                      Created: {formatTimestamp(post.createdAt)}
+                    </small>
+                  </div>
                 </div>
                 <div>
                   <button 
