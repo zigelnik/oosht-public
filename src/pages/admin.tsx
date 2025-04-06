@@ -94,6 +94,11 @@ const AdminPanelPage: NextPage = () => {
     end: ''
   });
 
+  // State for collapsing sections
+  const [isUsersCollapsed, setIsUsersCollapsed] = useState(false);
+  const [isEventsCollapsed, setIsEventsCollapsed] = useState(false);
+  const [isPostsCollapsed, setIsPostsCollapsed] = useState(false);
+
   // Auth check - redirect if not admin
   useEffect(() => {
     if (!authLoading && !authUser) {
@@ -511,6 +516,24 @@ const AdminPanelPage: NextPage = () => {
       boxSizing: 'border-box'
   };
 
+  // Add style for the section header toggle
+  const sectionHeaderStyle: React.CSSProperties = {
+      padding: '10px 15px',
+      borderBottom: '1px solid #ddd',
+      margin: 0,
+      backgroundColor: '#f9f9f9',
+      cursor: 'pointer',
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center'
+  };
+
+  const sectionToggleIconStyle: React.CSSProperties = {
+      fontSize: '16px',
+      fontWeight: 'bold',
+      marginLeft: '10px'
+  };
+
 
   // --- Render Functions ---
 
@@ -604,93 +627,122 @@ const AdminPanelPage: NextPage = () => {
         ) : (
           <div style={treeContainerStyle}>
             {/* Users Section */}
-            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', margin: 0, backgroundColor: '#f9f9f9' }}>Users ({filteredUsers.length})</h2>
-            <AdminSearchFilters
-                entityType="users"
-                searchTerm={userSearch}
-                onSearchTermChange={setUserSearch}
-                searchContainerStyle={searchContainerStyle}
-                searchInputStyle={searchInputStyle}
-                inputStyle={inputStyle} // Not used for users, but required by type
-            />
-            {filteredUsers.length === 0 && <div style={{padding: '10px 15px'}}>No users found matching criteria.</div>}
-            {filteredUsers.map(user => (
-              <TreeNode
-                key={user.id}
-                item={user}
-                type="users"
-                level={0}
-                isExpanded={expandedUsers.has(user.id)}
-                onToggleExpand={(id: string) => toggleNodeExpand(id, 'users')}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
-                isDeleting={isDeleting}
-                isAdminUser={user.role === 'admin'}
-                formatTimestamp={formatTimestamp}
-                renderSubItems={(_item: User | Event, subLevel: number) => { // Render events under user
-                    const eventsForUser = getEventsByUserId(user.id);
-                    if (eventsForUser.length === 0) {
-                      return <div style={levelStyle(subLevel)}>No events found for this user.</div>;
-                    }
-                    return eventsForUser.map(event => renderEventNode(event, subLevel, true));
-                }}
-                // Pass required styles
-                treeNodeStyle={treeNodeStyle}
-                levelStyle={levelStyle}
-                expandIconStyle={expandIconStyle}
-                editButtonStyle={editButtonStyle}
-                deleteButtonStyle={deleteButtonStyle}
-              />
-            ))}
+            <h2 
+              style={{...sectionHeaderStyle, borderTop: 'none'}} 
+              onClick={() => setIsUsersCollapsed(!isUsersCollapsed)}
+            >
+              Users ({filteredUsers.length})
+              <span style={sectionToggleIconStyle}>{isUsersCollapsed ? '►' : '▼'}</span>
+            </h2>
+            {!isUsersCollapsed && (
+              <>
+                <AdminSearchFilters
+                    entityType="users"
+                    searchTerm={userSearch}
+                    onSearchTermChange={setUserSearch}
+                    searchContainerStyle={searchContainerStyle}
+                    searchInputStyle={searchInputStyle}
+                    inputStyle={inputStyle} // Not used for users, but required by type
+                />
+                {filteredUsers.length === 0 && <div style={{padding: '10px 15px'}}>No users found matching criteria.</div>}
+                {filteredUsers.map(user => (
+                  <TreeNode
+                    key={user.id}
+                    item={user}
+                    type="users"
+                    level={0}
+                    isExpanded={expandedUsers.has(user.id)}
+                    onToggleExpand={(id: string) => toggleNodeExpand(id, 'users')}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                    isDeleting={isDeleting}
+                    isAdminUser={user.role === 'admin'}
+                    formatTimestamp={formatTimestamp}
+                    renderSubItems={(_item: User | Event, subLevel: number) => { // Render events under user
+                        const eventsForUser = getEventsByUserId(user.id);
+                        if (eventsForUser.length === 0) {
+                          return <div style={levelStyle(subLevel)}>No events found for this user.</div>;
+                        }
+                        return eventsForUser.map(event => renderEventNode(event, subLevel, true));
+                    }}
+                    // Pass required styles
+                    treeNodeStyle={treeNodeStyle}
+                    levelStyle={levelStyle}
+                    expandIconStyle={expandIconStyle}
+                    editButtonStyle={editButtonStyle}
+                    deleteButtonStyle={deleteButtonStyle}
+                  />
+                ))}
+              </>
+            )}
 
             {/* Events Section */}
-            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', borderTop: '1px solid #ddd', margin: 0, backgroundColor: '#f9f9f9' }}>All Events ({filteredEvents.length})</h2>
-            <AdminSearchFilters
-                entityType="events"
-                searchTerm={eventSearch}
-                onSearchTermChange={setEventSearch}
-                searchContainerStyle={searchContainerStyle}
-                searchInputStyle={searchInputStyle}
-                inputStyle={inputStyle} // Not used for events
-            />
-            {filteredEvents.length === 0 && <div style={{padding: '10px 15px'}}>No events found matching criteria.</div>}
-            {filteredEvents.map(event => renderEventNode(event, 0))} {/* Render top-level events */}
-
+            <h2 
+              style={{...sectionHeaderStyle, borderTop: '1px solid #ddd'}} 
+              onClick={() => setIsEventsCollapsed(!isEventsCollapsed)}
+            >
+              All Events ({filteredEvents.length})
+              <span style={sectionToggleIconStyle}>{isEventsCollapsed ? '►' : '▼'}</span>
+            </h2>
+            {!isEventsCollapsed && (
+              <>
+                <AdminSearchFilters
+                    entityType="events"
+                    searchTerm={eventSearch}
+                    onSearchTermChange={setEventSearch}
+                    searchContainerStyle={searchContainerStyle}
+                    searchInputStyle={searchInputStyle}
+                    inputStyle={inputStyle} // Not used for events
+                />
+                {filteredEvents.length === 0 && <div style={{padding: '10px 15px'}}>No events found matching criteria.</div>}
+                {filteredEvents.map(event => renderEventNode(event, 0))} {/* Render top-level events */}
+              </>
+            )}
 
             {/* Posts Section */}
-            <h2 style={{ padding: '10px 15px', borderBottom: '1px solid #ddd', borderTop: '1px solid #ddd', margin: 0, backgroundColor: '#f9f9f9' }}>All Posts ({filteredPosts.length})</h2>
-            <AdminSearchFilters
-              entityType="posts"
-              searchTerm={postSearch}
-              onSearchTermChange={setPostSearch}
-              postTypeFilter={postTypeFilter}
-              onPostTypeChange={setPostTypeFilter}
-              postStatusFilter={postStatusFilter}
-              onPostStatusChange={setPostStatusFilter}
-              postDateFilter={postDateFilter}
-              onPostDateChange={setPostDateFilter}
-              // Styles
-              searchContainerStyle={searchContainerStyle}
-              searchInputStyle={searchInputStyle}
-              inputStyle={inputStyle}
-            />
-             {/* Post results counter moved inside component */}
-            {filteredPosts.length === 0 && <div style={{padding: '10px 15px'}}>No posts found matching criteria.</div>}
-            {filteredPosts.map(post => (
-               <PostItem
-                 key={post.id}
-                 post={post}
-                 getEventById={getEventById}
-                 formatTimestamp={formatTimestamp}
-                 onEdit={handleEdit}
-                 onDelete={handleDelete}
-                 isDeleting={isDeleting}
-                 // Use base tree node style for consistency in the list
-                 style={treeNodeStyle}
-                 editButtonStyle={editButtonStyle}
-                 deleteButtonStyle={deleteButtonStyle}
-               />
-            ))}
+            <h2 
+              style={{...sectionHeaderStyle, borderTop: '1px solid #ddd'}} 
+              onClick={() => setIsPostsCollapsed(!isPostsCollapsed)}
+            >
+              All Posts ({filteredPosts.length})
+              <span style={sectionToggleIconStyle}>{isPostsCollapsed ? '►' : '▼'}</span>
+            </h2>
+            {!isPostsCollapsed && (
+              <>
+                <AdminSearchFilters
+                  entityType="posts"
+                  searchTerm={postSearch}
+                  onSearchTermChange={setPostSearch}
+                  postTypeFilter={postTypeFilter}
+                  onPostTypeChange={setPostTypeFilter}
+                  postStatusFilter={postStatusFilter}
+                  onPostStatusChange={setPostStatusFilter}
+                  postDateFilter={postDateFilter}
+                  onPostDateChange={setPostDateFilter}
+                  // Styles
+                  searchContainerStyle={searchContainerStyle}
+                  searchInputStyle={searchInputStyle}
+                  inputStyle={inputStyle}
+                />
+                 {/* Post results counter moved inside component */}
+                {filteredPosts.length === 0 && <div style={{padding: '10px 15px'}}>No posts found matching criteria.</div>}
+                {filteredPosts.map(post => (
+                   <PostItem
+                     key={post.id}
+                     post={post}
+                     getEventById={getEventById}
+                     formatTimestamp={formatTimestamp}
+                     onEdit={handleEdit}
+                     onDelete={handleDelete}
+                     isDeleting={isDeleting}
+                     // Use base tree node style for consistency in the list
+                     style={treeNodeStyle}
+                     editButtonStyle={editButtonStyle}
+                     deleteButtonStyle={deleteButtonStyle}
+                   />
+                ))}
+              </>
+            )}
           </div>
         )}
 
