@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
 import { moderateContent } from '@/utils/profanityFilter';
+import { QRCodeSVG } from 'qrcode.react';
 
 // Import types and utilities
 import { EventData, Post } from '@/components/liveFeed/types';
@@ -54,6 +55,27 @@ const LiveFeedPage = () => {
   const [imageError, setImageError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [showQRCode, setShowQRCode] = useState(true);
+  const [pageUrl, setPageUrl] = useState('');
+  const [qrSize, setQrSize] = useState(150); // Default QR code size
+
+  // Get current page URL for QR code
+  useEffect(() => {
+    if (typeof window !== 'undefined' && eventId) {
+      // Use the environment variable for the base URL if available, or fallback to window.location.origin
+      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || window.location.origin;
+      setPageUrl(`${baseUrl}/live/${eventId}`);
+    }
+  }, [eventId]);
+
+  // Handle QR code size adjustments
+  const increaseQrSize = () => {
+    setQrSize(prevSize => Math.min(prevSize + 20, 250)); // Maximum size of 250px
+  };
+
+  const decreaseQrSize = () => {
+    setQrSize(prevSize => Math.max(prevSize - 20, 90)); // Minimum size of 90px
+  };
 
   // Generate or retrieve guest ID from localStorage
   useEffect(() => {
@@ -317,6 +339,67 @@ const LiveFeedPage = () => {
   const eventStyles = createEventStyles(event, baseStyles.messageStyle, baseStyles.buttonStyle);
   const combinedStyles = createCombinedStyles(baseStyles, themeStyles);
 
+  // QR code styles
+  const qrCodeContainerStyle: React.CSSProperties = {
+    position: 'fixed',
+    left: '20px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    backgroundColor: 'white',
+    padding: '15px',
+    borderRadius: '8px',
+    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
+    textAlign: 'center',
+    display: showQRCode ? 'block' : 'none',
+    zIndex: 100,
+    width: `${qrSize + 50}px` // Adjust container width based on QR size
+  };
+
+  const qrToggleButtonStyle: React.CSSProperties = {
+    position: 'fixed',
+    left: showQRCode ? `${qrSize + 85}px` : '20px', // Adjust position based on QR container width
+    top: '50%',
+    transform: 'translateY(-50%)',
+    backgroundColor: event?.designSettings?.primaryColor || '#4CAF50',
+    color: 'white',
+    border: 'none',
+    borderRadius: '50%',
+    width: '40px',
+    height: '40px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 2px 5px rgba(0, 0, 0, 0.2)',
+    cursor: 'pointer',
+    zIndex: 101
+  };
+
+  const sizeButtonStyle: React.CSSProperties = {
+    backgroundColor: '#eaeaea',
+    color: '#333',
+    border: 'none',
+    borderRadius: '50%',
+    width: '24px',
+    height: '24px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    fontSize: '14px',
+    fontWeight: 'bold',
+    padding: 0,
+    margin: '0 5px',
+    userSelect: 'none'
+  };
+
+  const sizeControlsStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: '8px',
+    gap: '5px'
+  };
+
   if (isLoading) {
     return (
       <div style={baseStyles.containerStyle}>
@@ -343,6 +426,45 @@ const LiveFeedPage = () => {
         <title>{event?.name || 'Event Live Feed'}</title>
         <meta name="description" content={`Live feed for ${event?.name || 'event'}`} />
       </Head>
+
+      {/* QR Code Display */}
+      {pageUrl && (
+        <>
+          <div style={qrCodeContainerStyle}>
+            <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>Share This Event</div>
+            <QRCodeSVG value={pageUrl} size={qrSize} />
+            <div style={{ fontSize: '12px', marginTop: '8px' }}>Scan to join</div>
+            
+            {/* Size controls */}
+            <div style={sizeControlsStyle}>
+              <button 
+                style={sizeButtonStyle} 
+                onClick={decreaseQrSize}
+                disabled={qrSize <= 90}
+                aria-label="Decrease QR code size"
+              >
+                −
+              </button>
+              <span style={{ fontSize: '12px' }}>Size</span>
+              <button 
+                style={sizeButtonStyle} 
+                onClick={increaseQrSize}
+                disabled={qrSize >= 250}
+                aria-label="Increase QR code size"
+              >
+                +
+              </button>
+            </div>
+          </div>
+          <button 
+            style={qrToggleButtonStyle}
+            onClick={() => setShowQRCode(!showQRCode)}
+            aria-label={showQRCode ? "Hide QR Code" : "Show QR Code"}
+          >
+            {showQRCode ? '←' : '→'}
+          </button>
+        </>
+      )}
 
       <div style={combinedStyles.containerStyle}>
         {/* Event Header */}
@@ -404,7 +526,7 @@ const LiveFeedPage = () => {
             combinedStyles={combinedStyles}
           />
         )}
-      </div>
+    </div>
     </>
   );
 };
