@@ -31,16 +31,20 @@ const SignupForm: React.FC = () => {
       const userDocSnap = await getDoc(userDocRef);
 
       if (!userDocSnap.exists()) {
-        // If doc doesn't exist, create one
+        // If doc doesn't exist, create one (new user)
         await setDoc(userDocRef, {
           name: displayName,
           email: userEmail,
           role: "eventManager",
           createdAt: serverTimestamp(),
         });
+        
+        // Redirect new users to onboarding
+        router.push("/onboarding");
+      } else {
+        // Existing user, redirect to dashboard
+        router.push("/dashboard");
       }
-
-      router.push("/dashboard");
     } catch (error) {
       console.error("Error signing in with Google:", error);
       setError("Failed to sign in with Google. Please try again.");
@@ -65,7 +69,7 @@ const SignupForm: React.FC = () => {
         createdAt: serverTimestamp(),
       });
 
-      router.push("/dashboard");
+      router.push("/onboarding");
     } catch (err: any) {
       setError(err.message);
     }
