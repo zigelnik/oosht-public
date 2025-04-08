@@ -16,6 +16,7 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { moderateContent } from '@/utils/profanityFilter';
 import { QRCodeSVG } from 'qrcode.react';
+import { checkFileForNSFW, checkImageForNSFW, initNsfwModel } from '@/utils/nsfwCheck';
 
 // Import types and utilities
 import { EventData, Post } from '@/components/liveFeed/types';
@@ -58,6 +59,19 @@ const LiveFeedPage = () => {
   const [showQRCode, setShowQRCode] = useState(true);
   const [pageUrl, setPageUrl] = useState('');
   const [qrSize, setQrSize] = useState(150); // Default QR code size
+
+  // Initialize NSFW detection model
+  useEffect(() => {
+    const loadNsfwModel = async () => {
+      try {
+        await initNsfwModel();
+      } catch (err) {
+        console.error('Failed to initialize NSFW model:', err);
+      }
+    };
+    
+    loadNsfwModel();
+  }, []);
 
   // Get current page URL for QR code
   useEffect(() => {
@@ -182,7 +196,7 @@ const LiveFeedPage = () => {
   }, [eventId]);
 
   // Handle file selection
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setImageError(null);
     
     if (e.target.files && e.target.files[0]) {
@@ -200,6 +214,29 @@ const LiveFeedPage = () => {
         return;
       }
       
+      // Check for NSFW content
+      try {
+        setIsSending(true); // Show loading state while checking
+        const nsfwCheckResult = await checkFileForNSFW(file);
+        
+        if (nsfwCheckResult.isNSFW) {
+          setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
+          setIsSending(false);
+          return;
+        }
+        
+        if (nsfwCheckResult.error) {
+          console.warn('NSFW check warning:', nsfwCheckResult.error);
+          // Continue with upload despite error in safety check
+        }
+      } catch (err) {
+        console.error('Error during NSFW image check:', err);
+        // Continue with upload despite error in safety check
+      } finally {
+        setIsSending(false);
+      }
+      
+      // If all checks pass, set the selected image
       setSelectedImage(file);
       
       // Create preview
@@ -258,8 +295,16 @@ const LiveFeedPage = () => {
         try {
           imageData = await fileToBase64(selectedImage);
           postType = 'image';
+          
+          // Final safety check before upload - redundant but ensures safety
+          const nsfwCheckResult = await checkImageForNSFW(imageData);
+          if (nsfwCheckResult.isNSFW) {
+            setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
+            setIsSending(false);
+            return;
+          }
         } catch (err) {
-          console.error('Error converting image to Base64:', err);
+          console.error('Error processing image:', err);
           setImageError('Failed to process the image. Please try again.');
           setIsSending(false);
           return;
