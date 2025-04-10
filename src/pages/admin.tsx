@@ -752,15 +752,7 @@ const AdminPanelPage: NextPage = () => {
   if (authLoading || !authUser || role !== 'admin') {
     return (
       <AppLayout>
-        <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }}>
-          {authLoading ? (
-            <div>Loading authentication...</div>
-          ) : !authUser ? (
-             <div>Redirecting to login...</div>
-          ) : (
-            <div>You do not have permission to access this page. Redirecting...</div>
-          )}
-        </div>
+        <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />
       </AppLayout>
     );
   }
@@ -777,7 +769,7 @@ const AdminPanelPage: NextPage = () => {
         )}
 
         {isLoading ? (
-          <div>Loading data...</div>
+          <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />
         ) : (
           <div style={treeContainerStyle}>
             {/* Users Section */}

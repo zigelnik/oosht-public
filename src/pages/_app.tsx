@@ -2,6 +2,7 @@ import type { AppProps } from 'next/app';
 import { Roboto, Assistant } from 'next/font/google';
 import Head from 'next/head';
 import '../styles/globals.css';
+import LoadingBar from '@/components/LoadingBar';
 
 // Define the fonts
 const roboto = Roboto({
@@ -26,6 +27,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <title>Event Live Feed</title>
       </Head>
       <main className={`${roboto.variable} ${assistant.variable}`}>
+        <LoadingBar />
         <Component {...pageProps} />
       </main>
     </>

@@ -191,7 +191,7 @@ const Dashboard: NextPage = () => {
 
   // Optional: Show loading state or null while checking auth
   if (loading || !user) {
-    return <div>Loading...</div>; // Or return null, or a spinner component
+    return <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />;
   }
 
   // Render dashboard content only if authenticated

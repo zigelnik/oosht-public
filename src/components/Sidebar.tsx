@@ -118,7 +118,7 @@ const Sidebar: React.FC = () => {
 
   // Don't render the sidebar toggle or nav until auth state is loaded
   if (loading) {
-     return null; // Or a loading indicator specifically for the sidebar area
+    return <div style={{ width: '250px', height: '100vh', backgroundColor: '#f8f9fa' }} />;
   }
 
   // Don't render sidebar if user is not logged in (optional, depends on desired UX)

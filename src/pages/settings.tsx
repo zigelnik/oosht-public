@@ -84,7 +84,7 @@ const SettingsPage: NextPage = () => {
   };
 
   if (loading || !user) {
-    return <div>Loading...</div>; // Or a spinner component
+    return <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />;
   }
 
   return (

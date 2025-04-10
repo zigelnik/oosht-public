@@ -178,7 +178,7 @@ const EventPage = () => {
         )}
         
         {isLoading ? (
-          <div>Loading event details...</div>
+          <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />
         ) : !event ? (
           <div>Event not found</div>
         ) : (
