@@ -16,7 +16,7 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { moderateContent } from '@/utils/profanityFilter';
 import { QRCodeSVG } from 'qrcode.react';
-import { checkFileForNSFW, checkImageForNSFW, initNsfwModel } from '@/utils/nsfwCheck';
+import { checkFileForNSFW, checkImageForNSFW, initNsfwModel, waitForModelReady } from '@/utils/nsfwCheck';
 
 // Import types and utilities
 import { EventData, Post } from '@/components/liveFeed/types';
@@ -61,12 +61,22 @@ const LiveFeedPage = () => {
   const [qrSize, setQrSize] = useState(150); // Default QR code size
   const [posts, setPosts] = useState<Post[]>([]);
   const [isPostsLoading, setIsPostsLoading] = useState(true);
+  const [nsfwModelReady, setNsfwModelReady] = useState<boolean>(false);
 
   // Initialize NSFW detection model
   useEffect(() => {
     const loadNsfwModel = async () => {
       try {
-        await initNsfwModel();
+        console.log('Starting NSFW model initialization...');
+        // Attempt to load the model
+        const modelInitialized = await initNsfwModel();
+        
+        if (modelInitialized) {
+          console.log('NSFW model initialized successfully');
+          setNsfwModelReady(true);
+        } else {
+          console.warn('NSFW model failed to initialize, content filtering will be disabled');
+        }
       } catch (err) {
         console.error('Failed to initialize NSFW model:', err);
       }
@@ -225,32 +235,11 @@ const LiveFeedPage = () => {
         return;
       }
       
-      // Optional NSFW content check - don't block if it fails
-      try {
-        setIsSending(true); // Show loading state while checking
-        
-        try {
-          const nsfwCheckResult = await checkFileForNSFW(file);
-          
-          if (nsfwCheckResult.isNSFW) {
-            setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
-            setIsSending(false);
-            return;
-          }
-          
-          if (nsfwCheckResult.error) {
-            // Log warning but continue with upload
-            console.warn('NSFW check warning:', nsfwCheckResult.error);
-          }
-        } catch (error) {
-          // Log error but continue with upload
-          console.error('NSFW check failed, continuing with upload:', error);
-        }
-      } finally {
-        setIsSending(false);
-      }
+      // Set loading state first, so the UI is responsive
+      setIsSending(true);
       
-      // If all checks pass, set the selected image
+      // First set the image for preview regardless of NSFW status
+      // This provides better UX while checks are happening
       setSelectedImage(file);
       
       // Create preview
@@ -259,6 +248,43 @@ const LiveFeedPage = () => {
         setImagePreview(reader.result as string);
       };
       reader.readAsDataURL(file);
+      
+      // Ensure NSFW model is ready before checking
+      if (!nsfwModelReady) {
+        console.log('NSFW model not ready, attempting to wait for it...');
+        const ready = await waitForModelReady(5000); // Wait up to 5 seconds
+        if (ready) {
+          setNsfwModelReady(true);
+          console.log('NSFW model is now ready');
+        } else {
+          console.warn('NSFW model still not ready, proceeding without content checks');
+          setIsSending(false);
+          return;
+        }
+      }
+      
+      // Check for NSFW content
+      try {
+        console.log('Performing NSFW check on selected image...');
+        const nsfwCheckResult = await checkFileForNSFW(file);
+        
+        if (nsfwCheckResult.isNSFW) {
+          setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
+          setSelectedImage(null);
+          setImagePreview(null);
+          if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+          }
+        } else if (nsfwCheckResult.error) {
+          console.warn('NSFW check completed with warning:', nsfwCheckResult.error);
+        } else {
+          console.log('NSFW check passed - image is appropriate');
+        }
+      } catch (err) {
+        console.error('Error during NSFW image check:', err);
+      } finally {
+        setIsSending(false);
+      }
     }
   };
 
@@ -310,21 +336,18 @@ const LiveFeedPage = () => {
           imageData = await fileToBase64(selectedImage);
           postType = 'image';
           
-          // Try NSFW check but don't block post if it fails
-          try {
+          // Only perform the second check if the NSFW model is ready
+          if (nsfwModelReady) {
+            console.log('Performing final NSFW check before submission...');
+            // This is intentionally redundant - a final safety check
             const nsfwCheckResult = await checkImageForNSFW(imageData);
             if (nsfwCheckResult.isNSFW) {
               setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
               setIsSending(false);
               return;
             }
-            // If there was an error with the NSFW check but not flagged as NSFW, log and continue
-            if (nsfwCheckResult.error) {
-              console.warn('NSFW check warning:', nsfwCheckResult.error);
-            }
-          } catch (nsfwError) {
-            // Log NSFW check error but continue with the post
-            console.error('Error during NSFW image check, continuing anyway:', nsfwError);
+          } else {
+            console.warn('Skipping final NSFW check - model not ready');
           }
         } catch (err) {
           console.error('Error processing image:', err);

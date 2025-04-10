@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "export": "next export",
+    "build:export": "next build && next export && node copy-models.js",
+    "postbuild": "node copy-models.js"
   },
   "dependencies": {
     "20": "^3.1.9",
