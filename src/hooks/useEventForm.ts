@@ -10,7 +10,7 @@
 
 import { useState, useRef } from 'react';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { doc, updateDoc, deleteDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, collection, query, where, getDocs, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { useRouter } from 'next/router';
 import { EventData, EventFormData } from '@/components/events/types';
@@ -140,7 +140,7 @@ export const useEventForm = (
       const eventId = id as string;
       
       // First, check if there are any posts associated with this event
-      const { collection, query, where, getDocs, deleteDoc, doc } = await import('firebase/firestore');
+      const { collection, query, where, getDocs, deleteDoc, doc, getDoc, updateDoc } = await import('firebase/firestore');
       const postsQuery = query(
         collection(db, 'posts'),
         where('eventId', '==', eventId)
@@ -171,6 +171,19 @@ export const useEventForm = (
       
       // Now delete the event document
       await deleteDoc(doc(db, 'events', eventId));
+      
+      // Update the user's events array to remove this event
+      const userRef = doc(db, 'users', user.uid);
+      const userDoc = await getDoc(userRef);
+      
+      if (userDoc.exists()) {
+        const userData = userDoc.data();
+        if (userData.events && Array.isArray(userData.events)) {
+          // Remove the event ID from the user's events array
+          const updatedEvents = userData.events.filter((eventId: string) => eventId !== id);
+          await updateDoc(userRef, { events: updatedEvents });
+        }
+      }
       
       // Navigate back to events page
       router.push('/events');

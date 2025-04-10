@@ -308,6 +308,9 @@ const AdminPanelPage: NextPage = () => {
       if (type === 'events') {
         // For events, we need to delete all associated posts first
         const eventId = id;
+        const eventToDelete = events.find(e => e.id === eventId);
+        const userId = eventToDelete?.userId;
+        
         const postsToDelete = posts.filter(post => post.eventId === eventId);
         
         if (postsToDelete.length > 0) {
@@ -338,6 +341,32 @@ const AdminPanelPage: NextPage = () => {
         
         // Update local events state
         setEvents(prev => prev.filter(event => event.id !== eventId));
+        
+        // Update the user's events array to remove this event
+        if (userId) {
+          const userRef = doc(db, 'users', userId);
+          const userDoc = await getDoc(userRef);
+          
+          if (userDoc.exists()) {
+            const userData = userDoc.data();
+            if (userData.events && Array.isArray(userData.events)) {
+              // Remove the event ID from the user's events array
+              const updatedEvents = userData.events.filter((eventId: string) => eventId !== id);
+              await updateDoc(userRef, { events: updatedEvents });
+              
+              // Update local users state
+              setUsers(prev => prev.map(user => {
+                if (user.id === userId) {
+                  return {
+                    ...user,
+                    events: user.events?.filter(eventId => eventId !== id) || []
+                  };
+                }
+                return user;
+              }));
+            }
+          }
+        }
         
       } else if (type === 'users') {
         // For users, consider what should happen to their events
