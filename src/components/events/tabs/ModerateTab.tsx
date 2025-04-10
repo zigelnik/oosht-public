@@ -129,7 +129,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: (isEditing && formData?.moderationEnabled) ? '#4CAF50' : '#ccc',
+    backgroundColor: (isEditing ? formData?.moderationEnabled : event?.moderationEnabled) ? '#4CAF50' : '#ccc',
     transition: '0.4s',
     borderRadius: '34px',
     opacity: isEditing ? 1 : 0.7
@@ -140,7 +140,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     content: '""',
     height: '22px',
     width: '22px',
-    left: formData?.moderationEnabled ? '34px' : '4px',
+    left: (isEditing ? formData?.moderationEnabled : event?.moderationEnabled) ? '34px' : '4px',
     bottom: '4px',
     backgroundColor: 'white',
     transition: '0.4s',
@@ -219,24 +219,36 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
             <input
               type="checkbox"
               style={toggleInputStyle}
-              checked={formData?.moderationEnabled || false}
+              checked={isEditing ? (formData?.moderationEnabled || false) : (event?.moderationEnabled || false)}
               onChange={handleToggleModeration}
               disabled={!isEditing}
               id="moderationToggle"
             />
-            <span style={toggleSliderStyle}>
-              <span style={sliderBeforeStyle}></span>
-            </span>
+            <label 
+              htmlFor="moderationToggle" 
+              style={{ 
+                position: 'absolute', 
+                top: 0, 
+                left: 0, 
+                right: 0, 
+                bottom: 0, 
+                cursor: isEditing ? 'pointer' : 'default' 
+              }}
+            >
+              <span style={toggleSliderStyle}>
+                <span style={sliderBeforeStyle}></span>
+              </span>
+            </label>
           </div>
-          <label htmlFor="moderationToggle">
+          <div onClick={isEditing ? () => document.getElementById('moderationToggle')?.click() : undefined} style={{ cursor: isEditing ? 'pointer' : 'default' }}>
             <strong>Require post approval</strong>
             <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
-              {formData?.moderationEnabled 
+              {(isEditing ? formData?.moderationEnabled : event?.moderationEnabled) 
                 ? 'Posts will require your approval before appearing in the live feed' 
                 : 'All posts will appear automatically in the live feed'
               }
             </p>
-          </label>
+          </div>
         </div>
       </div>
 
