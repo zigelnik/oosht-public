@@ -14,6 +14,7 @@ export interface EventData {
   type: string;
   location: string;
   liveFeedUrl?: string;
+  moderationEnabled?: boolean;
   designSettings?: {
     theme: string;
     primaryColor: string;
@@ -32,7 +33,7 @@ export interface Post {
   createdAt: Timestamp;
   type: string; // 'text' or 'image'
   imageData?: string; // Base64 encoded image
-  status: string;
+  status: 'pending' | 'approved' | 'rejected';
 }
 
 // Props for the ImageCarousel component

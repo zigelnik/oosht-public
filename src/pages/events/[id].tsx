@@ -22,7 +22,7 @@ import { useEventForm } from '@/hooks/useEventForm';
 import { styles } from '@/components/events/styles';
 import TabsContainer from '@/components/events/TabsContainer';
 import LiveFeedSection from '@/components/events/LiveFeedSection';
-import { GeneralTab, AppearanceTab, PlaceholderTab } from '@/components/events/tabs';
+import { GeneralTab, AppearanceTab, PlaceholderTab, ModerateTab } from '@/components/events/tabs';
 
 // Types
 import { TabType } from '@/components/events/types';
@@ -105,7 +105,14 @@ const EventPage = () => {
             />
           );
         case 'moderation':
-          return <PlaceholderTab title="Moderation" />;
+          return (
+            <ModerateTab
+              event={event}
+              isEditing={isEditing}
+              formData={formData}
+              handleInputChange={handleInputChange}
+            />
+          );
         case 'collaborators':
           return <PlaceholderTab title="Collaborator management" />;
         default:
@@ -136,7 +143,14 @@ const EventPage = () => {
             />
           );
         case 'moderation':
-          return <PlaceholderTab title="Moderation" />;
+          return (
+            <ModerateTab
+              event={event}
+              isEditing={isEditing}
+              formData={formData}
+              handleInputChange={handleInputChange}
+            />
+          );
         case 'collaborators':
           return <PlaceholderTab title="Collaborator management" />;
         default:

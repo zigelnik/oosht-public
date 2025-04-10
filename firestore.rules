@@ -11,6 +11,13 @@ service cloud.firestore {
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    // Helper function to check if the user is the owner of an event
+    function isEventOwner(eventId) {
+      return request.auth != null &&
+             exists(/databases/$(database)/documents/events/$(eventId)) &&
+             get(/databases/$(database)/documents/events/$(eventId)).data.userId == request.auth.uid;
+    }
+
     // Rules for the 'users' collection
     match /users/{userId} {
       // Admins can read any user document
@@ -49,6 +56,10 @@ service cloud.firestore {
                                  resource != null && // Ensure post exists for update/delete
                                  exists(/databases/$(database)/documents/events/$(resource.data.eventId)) &&
                                  get(/databases/$(database)/documents/events/$(resource.data.eventId)).data.userId == request.auth.uid
+                               ) ||
+                               ( // Allow updating status field only for event owners
+                                 request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+                                 isEventOwner(resource.data.eventId)
                                )
                               );
     }

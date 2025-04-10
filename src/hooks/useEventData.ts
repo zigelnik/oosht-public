@@ -23,6 +23,7 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
     date: '',
     type: '',
     location: '',
+    moderationEnabled: false,
     designSettings: {
       theme: 'Default',
       primaryColor: '#4CAF50',
@@ -75,6 +76,7 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
         userId: eventData.userId,
         createdAt: eventData.createdAt,
         liveFeedUrl: eventData.liveFeedUrl || getLiveFeedUrl(),
+        moderationEnabled: eventData.moderationEnabled || false,
         designSettings: eventData.designSettings || {
           theme: 'Default',
           primaryColor: '#4CAF50',
@@ -90,6 +92,7 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
         date: fullEventData.date,
         type: fullEventData.type,
         location: fullEventData.location,
+        moderationEnabled: fullEventData.moderationEnabled || false,
         designSettings: fullEventData.designSettings || {
           theme: 'Default',
           primaryColor: '#4CAF50',

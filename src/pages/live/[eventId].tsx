@@ -59,6 +59,8 @@ const LiveFeedPage = () => {
   const [showQRCode, setShowQRCode] = useState(true);
   const [pageUrl, setPageUrl] = useState('');
   const [qrSize, setQrSize] = useState(150); // Default QR code size
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [isPostsLoading, setIsPostsLoading] = useState(true);
 
   // Initialize NSFW detection model
   useEffect(() => {
@@ -134,6 +136,7 @@ const LiveFeedPage = () => {
           type: eventData.type,
           location: eventData.location,
           liveFeedUrl: eventData.liveFeedUrl,
+          moderationEnabled: eventData.moderationEnabled || false,
           designSettings: eventData.designSettings || {
             theme: 'Default',
             primaryColor: '#4CAF50',
@@ -154,46 +157,54 @@ const LiveFeedPage = () => {
     fetchEventData();
   }, [eventId]);
 
-  // Listen for posts in the posts collection
+  // Fetch posts from Firestore
   useEffect(() => {
     if (!eventId) return;
-    
-    // Create a query to get posts for this event, ordered by timestamp
-    const postsQuery = query(
-      collection(db, 'posts'),
-      where('eventId', '==', eventId),
-      where('status', '==', 'approved'), // Only show approved posts
-      orderBy('createdAt', 'asc')
-    );
-    
-    // Subscribe to real-time updates
-    const unsubscribe = onSnapshot(postsQuery, (snapshot) => {
-      const newPosts: Post[] = [];
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        newPosts.push({
-          id: doc.id,
-          content: data.content,
-          guestName: data.guestName,
-          guestId: data.guestId,
-          eventId: data.eventId,
-          createdAt: data.createdAt,
-          type: data.type,
-          imageData: data.imageData,
-          status: data.status
+
+    try {
+      // Create a query for posts sorted by createdAt timestamp in descending order
+      const postsRef = collection(db, 'posts');
+      const postsQuery = query(
+        postsRef,
+        where('eventId', '==', eventId),
+        where('status', '==', 'approved'), // Only show approved posts
+        orderBy('createdAt', 'desc')
+      );
+
+      // Set up real-time listener
+      const unsubscribe = onSnapshot(postsQuery, (snapshot) => {
+        const fetchedPosts: Post[] = [];
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          fetchedPosts.push({
+            id: doc.id,
+            ...data
+          } as Post);
         });
+
+        // Separate posts by type
+        const textPosts = fetchedPosts.filter(post => post.type === 'text');
+        const imagePosts = fetchedPosts.filter(post => post.type === 'image');
+
+        // Update state
+        setPosts(fetchedPosts);
+        setTextPosts(textPosts);
+        setImagePosts(imagePosts);
+        setIsPostsLoading(false);
+      }, (error) => {
+        console.error("Error fetching posts:", error);
+        setError('Failed to load posts');
+        setIsPostsLoading(false);
       });
-      
-      setTextPosts(newPosts.filter(post => post.type === 'text'));
-      setImagePosts(newPosts.filter(post => post.type === 'image'));
-    }, (err) => {
-      console.error('Error listening for posts:', err);
-      setError('Failed to load messages');
-    });
-    
-    // Cleanup subscription on unmount
-    return () => unsubscribe();
-  }, [eventId]);
+
+      // Cleanup subscription on unmount
+      return () => unsubscribe();
+    } catch (error) {
+      console.error("Error in posts effect:", error);
+      setError('Failed to load posts');
+      setIsPostsLoading(false);
+    }
+  }, [eventId, db]);
 
   // Handle file selection
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -214,24 +225,27 @@ const LiveFeedPage = () => {
         return;
       }
       
-      // Check for NSFW content
+      // Optional NSFW content check - don't block if it fails
       try {
         setIsSending(true); // Show loading state while checking
-        const nsfwCheckResult = await checkFileForNSFW(file);
         
-        if (nsfwCheckResult.isNSFW) {
-          setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
-          setIsSending(false);
-          return;
+        try {
+          const nsfwCheckResult = await checkFileForNSFW(file);
+          
+          if (nsfwCheckResult.isNSFW) {
+            setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
+            setIsSending(false);
+            return;
+          }
+          
+          if (nsfwCheckResult.error) {
+            // Log warning but continue with upload
+            console.warn('NSFW check warning:', nsfwCheckResult.error);
+          }
+        } catch (error) {
+          // Log error but continue with upload
+          console.error('NSFW check failed, continuing with upload:', error);
         }
-        
-        if (nsfwCheckResult.error) {
-          console.warn('NSFW check warning:', nsfwCheckResult.error);
-          // Continue with upload despite error in safety check
-        }
-      } catch (err) {
-        console.error('Error during NSFW image check:', err);
-        // Continue with upload despite error in safety check
       } finally {
         setIsSending(false);
       }
@@ -296,12 +310,21 @@ const LiveFeedPage = () => {
           imageData = await fileToBase64(selectedImage);
           postType = 'image';
           
-          // Final safety check before upload - redundant but ensures safety
-          const nsfwCheckResult = await checkImageForNSFW(imageData);
-          if (nsfwCheckResult.isNSFW) {
-            setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
-            setIsSending(false);
-            return;
+          // Try NSFW check but don't block post if it fails
+          try {
+            const nsfwCheckResult = await checkImageForNSFW(imageData);
+            if (nsfwCheckResult.isNSFW) {
+              setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
+              setIsSending(false);
+              return;
+            }
+            // If there was an error with the NSFW check but not flagged as NSFW, log and continue
+            if (nsfwCheckResult.error) {
+              console.warn('NSFW check warning:', nsfwCheckResult.error);
+            }
+          } catch (nsfwError) {
+            // Log NSFW check error but continue with the post
+            console.error('Error during NSFW image check, continuing anyway:', nsfwError);
           }
         } catch (err) {
           console.error('Error processing image:', err);
@@ -310,6 +333,12 @@ const LiveFeedPage = () => {
           return;
         }
       }
+      
+      // Check if moderation is enabled for this event
+      const isModerated = event?.moderationEnabled === true;
+      
+      // Set the appropriate status based on moderation setting
+      const postStatus = isModerated ? 'pending' : 'approved';
       
       // Add new post to the posts collection
       await addDoc(collection(db, 'posts'), {
@@ -320,8 +349,15 @@ const LiveFeedPage = () => {
         createdAt: serverTimestamp(),
         type: postType,
         imageData: imageData,
-        status: 'approved' // Auto-approve for now
+        status: postStatus
       });
+      
+      // Show notification if post is pending approval
+      if (isModerated) {
+        setModerationError("Your post has been submitted and is awaiting approval from the event manager.");
+        // Wait 3 seconds before clearing the moderation message to ensure it's seen
+        setTimeout(() => setModerationError(null), 3000);
+      }
       
       // Clear input fields
       setNewMessage('');

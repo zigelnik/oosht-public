@@ -100,6 +100,7 @@ export const useEventForm = (
         type: formData.type,
         location: formData.location,
         liveFeedUrl: event.liveFeedUrl,
+        moderationEnabled: formData.moderationEnabled || false,
         designSettings: {
           ...formData.designSettings,
           logoUrl
@@ -114,6 +115,7 @@ export const useEventForm = (
         date: formData.date,
         type: formData.type,
         location: formData.location,
+        moderationEnabled: formData.moderationEnabled || false,
         designSettings: {
           ...formData.designSettings,
           logoUrl
