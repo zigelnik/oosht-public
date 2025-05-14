@@ -40,6 +40,7 @@ const Sidebar: React.FC = () => {
   const baseNavItems = [
     { href: '/dashboard', label: 'Dashboard' },
     { href: '/events', label: 'Events' },
+    { href: '/events/album', label: 'Album Generation' },
     { href: '/packages', label: 'Packages' },
     { href: '/settings', label: 'Settings' },
     // Admin panel is handled separately below

@@ -64,6 +64,21 @@ service cloud.firestore {
                               );
     }
 
+    // Rules for public_albums collection
+    match /public_albums/{albumId} {
+      // Anyone can read public albums
+      allow read: if true;
+      
+      // Anyone can create public albums
+      allow create: if true;
+      
+      // Handle update/delete permissions - allow if the user is authenticated and is the creator,
+      // or if user is admin
+      allow update, delete: if request.auth != null && 
+                             (isAdmin() || 
+                             (resource.data.userId == request.auth.uid && resource.data.userId != 'anonymous'));
+    }
+
     // Remove the legacy messages subcollection rule if no longer needed
     // match /events/{eventId}/messages/{messageId} { ... }
   }
