@@ -29,6 +29,7 @@ interface Album {
   photos?: Photo[]; // For localStorage fallback
   createdAt: any;
   eventName: string;
+  layout?: string; // Add layout property for different photo arrangements
 }
 
 // Page component for the flip book
@@ -105,6 +106,7 @@ const SharedAlbumPage = () => {
                 coverTitle: parsedData.coverTitle,
                 eventName: parsedData.eventName,
                 createdAt: parsedData.createdAt,
+                layout: parsedData.layout,
               });
               setPhotos(parsedData.photos || []);
               setUsingFallback(true);
@@ -250,64 +252,567 @@ const SharedAlbumPage = () => {
       />
     );
     
-    // Photo pages
-    photos.forEach((photo, index) => {
-      if (!photo.imageData) return; // Skip photos with no image data
-      
-      pages.push(
-        <Page
-          key={`photo-${photo.id}`}
-          backgroundColor={album.backgroundColor}
-          fontFamily={album.fontFamily}
-          content={
-            <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-              <img
-                src={photo.imageData}
-                alt={`Album photo ${index + 1}`}
-                style={{
-                  maxWidth: '100%',
-                  maxHeight: '85%',
-                  objectFit: 'contain',
-                  boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
-                  border: '10px solid white',
-                }}
-                onError={(e) => {
-                  // Handle image loading errors
-                  (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
-                }}
-              />
-              {photo.isUploaded && (
-                <div style={{
-                  position: 'absolute',
-                  top: '50%',
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  backgroundColor: 'rgba(0,0,0,0.7)',
-                  color: 'white',
-                  padding: '10px 15px',
-                  borderRadius: '5px',
-                  fontSize: '14px'
+    // Get layout style - default to singleFullPage if not specified
+    const layoutStyle = album.layout || 'singleFullPage';
+    
+    // Generate pages based on layout
+    switch(layoutStyle) {
+      case 'twoPerPage':
+        // Two photos side by side on each page
+        for (let i = 0; i < photos.length; i += 2) {
+          const leftPhoto = photos[i];
+          const rightPhoto = i + 1 < photos.length ? photos[i + 1] : null;
+          
+          pages.push(
+            <Page
+              key={`duo-page-${i}`}
+              backgroundColor={album.backgroundColor}
+              fontFamily={album.fontFamily}
+              content={
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  display: 'flex', 
+                  justifyContent: 'space-between',
+                  padding: '10px',
+                  position: 'relative'
                 }}>
-                  This photo is not available in shared view
+                  {/* Left photo */}
+                  <div style={{ 
+                    width: '48%', 
+                    height: '85%', 
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    <img
+                      src={leftPhoto.imageData}
+                      alt={`Album photo ${i + 1}`}
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        objectFit: 'contain',
+                        boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                        border: '8px solid white',
+                      }}
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                      }}
+                    />
+                    {leftPhoto.isUploaded && (
+                      <div style={{
+                        position: 'absolute',
+                        top: '50%',
+                        left: '25%',
+                        transform: 'translate(-50%, -50%)',
+                        backgroundColor: 'rgba(0,0,0,0.7)',
+                        color: 'white',
+                        padding: '8px 12px',
+                        borderRadius: '4px',
+                        fontSize: '12px'
+                      }}>
+                        Photo unavailable
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Right photo (if exists) */}
+                  {rightPhoto && (
+                    <div style={{ 
+                      width: '48%', 
+                      height: '85%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <img
+                        src={rightPhoto.imageData}
+                        alt={`Album photo ${i + 2}`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                          border: '8px solid white',
+                        }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                        }}
+                      />
+                      {rightPhoto.isUploaded && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '50%',
+                          right: '25%',
+                          transform: 'translate(50%, -50%)',
+                          backgroundColor: 'rgba(0,0,0,0.7)',
+                          color: 'white',
+                          padding: '8px 12px',
+                          borderRadius: '4px',
+                          fontSize: '12px'
+                        }}>
+                          Photo unavailable
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '10px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#555',
+                    fontSize: '14px'
+                  }}>
+                    Page {Math.floor(i / 2) + 1}
+                  </div>
                 </div>
-              )}
-              <div style={{
-                position: 'absolute',
-                bottom: '15px',
-                left: '0',
-                right: '0',
-                textAlign: 'center',
-                color: '#555',
-                fontSize: '14px',
-                padding: '5px'
-              }}>
-                Page {index + 1} of {photos.length}
-              </div>
-            </div>
-          }
-        />
-      );
-    });
+              }
+            />
+          );
+        }
+        break;
+        
+      case 'threePerPage':
+        // One large photo with two smaller ones
+        for (let i = 0; i < photos.length; i += 3) {
+          const mainPhoto = photos[i];
+          const smallPhoto1 = i + 1 < photos.length ? photos[i + 1] : null;
+          const smallPhoto2 = i + 2 < photos.length ? photos[i + 2] : null;
+          
+          pages.push(
+            <Page
+              key={`trio-page-${i}`}
+              backgroundColor={album.backgroundColor}
+              fontFamily={album.fontFamily}
+              content={
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  display: 'flex',
+                  position: 'relative',
+                  padding: '10px'
+                }}>
+                  {/* Main photo (left) */}
+                  <div style={{ 
+                    width: '60%', 
+                    height: '85%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '5px',
+                    position: 'relative'
+                  }}>
+                    <img
+                      src={mainPhoto.imageData}
+                      alt={`Album photo ${i + 1}`}
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        objectFit: 'contain',
+                        boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                        border: '8px solid white',
+                      }}
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                      }}
+                    />
+                    {mainPhoto.isUploaded && (
+                      <div style={{
+                        position: 'absolute',
+                        top: '50%',
+                        left: '50%',
+                        transform: 'translate(-50%, -50%)',
+                        backgroundColor: 'rgba(0,0,0,0.7)',
+                        color: 'white',
+                        padding: '8px 12px',
+                        borderRadius: '4px',
+                        fontSize: '12px'
+                      }}>
+                        Photo unavailable
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Right column with two smaller photos */}
+                  <div style={{ 
+                    width: '40%', 
+                    height: '85%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '5px'
+                  }}>
+                    {/* Top small photo */}
+                    {smallPhoto1 && (
+                      <div style={{ 
+                        height: '48%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        position: 'relative'
+                      }}>
+                        <img
+                          src={smallPhoto1.imageData}
+                          alt={`Album photo ${i + 2}`}
+                          style={{
+                            maxWidth: '100%',
+                            maxHeight: '100%',
+                            objectFit: 'contain',
+                            boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                            border: '5px solid white',
+                          }}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                          }}
+                        />
+                        {smallPhoto1.isUploaded && (
+                          <div style={{
+                            position: 'absolute',
+                            top: '50%',
+                            left: '50%',
+                            transform: 'translate(-50%, -50%)',
+                            backgroundColor: 'rgba(0,0,0,0.7)',
+                            color: 'white',
+                            padding: '6px 10px',
+                            borderRadius: '4px',
+                            fontSize: '10px'
+                          }}>
+                            Photo unavailable
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    {/* Bottom small photo */}
+                    {smallPhoto2 && (
+                      <div style={{ 
+                        height: '48%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        position: 'relative'
+                      }}>
+                        <img
+                          src={smallPhoto2.imageData}
+                          alt={`Album photo ${i + 3}`}
+                          style={{
+                            maxWidth: '100%',
+                            maxHeight: '100%',
+                            objectFit: 'contain',
+                            boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                            border: '5px solid white',
+                          }}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                          }}
+                        />
+                        {smallPhoto2.isUploaded && (
+                          <div style={{
+                            position: 'absolute',
+                            top: '50%',
+                            left: '50%',
+                            transform: 'translate(-50%, -50%)',
+                            backgroundColor: 'rgba(0,0,0,0.7)',
+                            color: 'white',
+                            padding: '6px 10px',
+                            borderRadius: '4px',
+                            fontSize: '10px'
+                          }}>
+                            Photo unavailable
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '10px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#555',
+                    fontSize: '14px'
+                  }}>
+                    Page {Math.floor(i / 3) + 1}
+                  </div>
+                </div>
+              }
+            />
+          );
+        }
+        break;
+        
+      case 'collage':
+        // Collage style with 4 photos per page in a dynamic arrangement
+        for (let i = 0; i < photos.length; i += 4) {
+          const photo1 = photos[i];
+          const photo2 = i + 1 < photos.length ? photos[i + 1] : null;
+          const photo3 = i + 2 < photos.length ? photos[i + 2] : null;
+          const photo4 = i + 3 < photos.length ? photos[i + 3] : null;
+          
+          pages.push(
+            <Page
+              key={`collage-page-${i}`}
+              backgroundColor={album.backgroundColor}
+              fontFamily={album.fontFamily}
+              content={
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  position: 'relative',
+                  padding: '15px'
+                }}>
+                  {/* Top left photo */}
+                  {photo1 && (
+                    <div style={{ 
+                      position: 'absolute',
+                      top: '15px',
+                      left: '15px',
+                      width: '45%',
+                      height: '40%'
+                    }}>
+                      <img
+                        src={photo1.imageData}
+                        alt={`Album photo ${i + 1}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                          transform: 'rotate(-2deg)',
+                        }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                        }}
+                      />
+                      {photo1.isUploaded && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '50%',
+                          left: '50%',
+                          transform: 'translate(-50%, -50%) rotate(2deg)',
+                          backgroundColor: 'rgba(0,0,0,0.7)',
+                          color: 'white',
+                          padding: '6px 10px',
+                          borderRadius: '4px',
+                          fontSize: '10px'
+                        }}>
+                          Unavailable
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Top right photo */}
+                  {photo2 && (
+                    <div style={{ 
+                      position: 'absolute',
+                      top: '25px',
+                      right: '15px',
+                      width: '48%',
+                      height: '45%'
+                    }}>
+                      <img
+                        src={photo2.imageData}
+                        alt={`Album photo ${i + 2}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                          transform: 'rotate(1deg)',
+                        }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                        }}
+                      />
+                      {photo2.isUploaded && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '50%',
+                          left: '50%',
+                          transform: 'translate(-50%, -50%) rotate(-1deg)',
+                          backgroundColor: 'rgba(0,0,0,0.7)',
+                          color: 'white',
+                          padding: '6px 10px',
+                          borderRadius: '4px',
+                          fontSize: '10px'
+                        }}>
+                          Unavailable
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Bottom left photo */}
+                  {photo3 && (
+                    <div style={{ 
+                      position: 'absolute',
+                      bottom: '25px',
+                      left: '20px',
+                      width: '40%',
+                      height: '35%'
+                    }}>
+                      <img
+                        src={photo3.imageData}
+                        alt={`Album photo ${i + 3}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                          transform: 'rotate(2deg)',
+                        }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                        }}
+                      />
+                      {photo3.isUploaded && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '50%',
+                          left: '50%',
+                          transform: 'translate(-50%, -50%) rotate(-2deg)',
+                          backgroundColor: 'rgba(0,0,0,0.7)',
+                          color: 'white',
+                          padding: '6px 10px',
+                          borderRadius: '4px',
+                          fontSize: '10px'
+                        }}>
+                          Unavailable
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Bottom right photo */}
+                  {photo4 && (
+                    <div style={{ 
+                      position: 'absolute',
+                      bottom: '15px',
+                      right: '15px',
+                      width: '50%',
+                      height: '38%'
+                    }}>
+                      <img
+                        src={photo4.imageData}
+                        alt={`Album photo ${i + 4}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                          transform: 'rotate(-1deg)',
+                        }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                        }}
+                      />
+                      {photo4.isUploaded && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '50%',
+                          left: '50%',
+                          transform: 'translate(-50%, -50%) rotate(1deg)',
+                          backgroundColor: 'rgba(0,0,0,0.7)',
+                          color: 'white',
+                          padding: '6px 10px',
+                          borderRadius: '4px',
+                          fontSize: '10px'
+                        }}>
+                          Unavailable
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '8px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#777',
+                    fontSize: '14px'
+                  }}>
+                    Page {Math.floor(i / 4) + 1}
+                  </div>
+                </div>
+              }
+            />
+          );
+        }
+        break;
+        
+      case 'singleFullPage':
+      default:
+        // Default: One photo per page
+        photos.forEach((photo, index) => {
+          if (!photo.imageData) return; // Skip photos with no image data
+          
+          pages.push(
+            <Page
+              key={`photo-${photo.id}`}
+              backgroundColor={album.backgroundColor}
+              fontFamily={album.fontFamily}
+              content={
+                <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+                  <img
+                    src={photo.imageData}
+                    alt={`Album photo ${index + 1}`}
+                    style={{
+                      maxWidth: '100%',
+                      maxHeight: '85%',
+                      objectFit: 'contain',
+                      boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
+                      border: '10px solid white',
+                    }}
+                    onError={(e) => {
+                      // Handle image loading errors
+                      (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                    }}
+                  />
+                  {photo.isUploaded && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      backgroundColor: 'rgba(0,0,0,0.7)',
+                      color: 'white',
+                      padding: '10px 15px',
+                      borderRadius: '5px',
+                      fontSize: '14px'
+                    }}>
+                      This photo is not available in shared view
+                    </div>
+                  )}
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '15px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#555',
+                    fontSize: '14px',
+                    padding: '5px'
+                  }}>
+                    Page {index + 1} of {photos.length}
+                  </div>
+                </div>
+              }
+            />
+          );
+        });
+    }
     
     return pages;
   };

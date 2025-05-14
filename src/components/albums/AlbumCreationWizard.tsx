@@ -24,6 +24,7 @@ export interface AlbumSettings {
   backgroundColor: string;
   fontFamily: string;
   coverTitle: string;
+  layout: string;
   photos: Array<{
     id: string; // Post ID
     imageData: string; // Base64 image data
@@ -43,6 +44,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({ events }) => 
     backgroundColor: '#ffffff',
     fontFamily: 'Arial',
     coverTitle: '',
+    layout: 'singleFullPage',
     photos: []
   });
   const [isSaving, setIsSaving] = useState(false);
@@ -92,6 +94,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({ events }) => 
         backgroundColor: albumSettings.backgroundColor,
         fontFamily: albumSettings.fontFamily,
         coverTitle: albumSettings.coverTitle,
+        layout: albumSettings.layout,
         // Only store IDs for posts that come from the database
         photoRefs: albumSettings.photos
           .filter(photo => !photo.id.startsWith('uploaded_'))

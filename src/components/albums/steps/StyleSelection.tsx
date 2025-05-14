@@ -59,6 +59,62 @@ const albumStyles = [
   }
 ];
 
+// Define album layout options
+const layoutOptions = [
+  {
+    id: 'singleFullPage',
+    name: 'Single Full Page',
+    description: 'Each photo takes up a full page',
+    preview: '🖼️',
+    icon: (
+      <div style={{ width: '100%', height: '80px', background: '#ddd', margin: '0 auto' }}>
+        <div style={{ width: '90%', height: '70px', background: '#999', margin: '5px auto' }}></div>
+      </div>
+    )
+  },
+  {
+    id: 'twoPerPage',
+    name: 'Two Per Page',
+    description: 'Two photos side by side on each page',
+    preview: '🖼️🖼️',
+    icon: (
+      <div style={{ width: '100%', height: '80px', background: '#ddd', margin: '0 auto', display: 'flex' }}>
+        <div style={{ width: '45%', height: '70px', background: '#999', margin: '5px auto' }}></div>
+        <div style={{ width: '45%', height: '70px', background: '#999', margin: '5px auto' }}></div>
+      </div>
+    )
+  },
+  {
+    id: 'threePerPage',
+    name: 'Three Per Page',
+    description: 'One large photo with two smaller ones',
+    preview: '🖼️🖼️🖼️',
+    icon: (
+      <div style={{ width: '100%', height: '80px', background: '#ddd', margin: '0 auto', display: 'flex' }}>
+        <div style={{ width: '60%', height: '70px', background: '#999', margin: '5px 2px' }}></div>
+        <div style={{ width: '38%', height: '70px', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ height: '33px', background: '#999', margin: '5px 2px' }}></div>
+          <div style={{ height: '33px', background: '#999', margin: '5px 2px' }}></div>
+        </div>
+      </div>
+    )
+  },
+  {
+    id: 'collage',
+    name: 'Collage',
+    description: 'Multiple photos arranged in a collage style',
+    preview: '🖼️🖼️🖼️🖼️',
+    icon: (
+      <div style={{ width: '100%', height: '80px', background: '#ddd', margin: '0 auto', position: 'relative' }}>
+        <div style={{ width: '40%', height: '35px', background: '#999', position: 'absolute', top: '5px', left: '5px' }}></div>
+        <div style={{ width: '50%', height: '40px', background: '#999', position: 'absolute', top: '5px', right: '5px' }}></div>
+        <div style={{ width: '30%', height: '30px', background: '#999', position: 'absolute', bottom: '5px', left: '5px' }}></div>
+        <div style={{ width: '60%', height: '25px', background: '#999', position: 'absolute', bottom: '5px', right: '5px' }}></div>
+      </div>
+    )
+  }
+];
+
 // Font options
 const fontOptions = [
   { value: 'Arial, sans-serif', label: 'Arial' },
@@ -81,6 +137,13 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
         fontFamily: selectedStyle.fontFamily
       });
     }
+  };
+
+  // Handle layout selection
+  const handleLayoutSelection = (layoutId: string) => {
+    updateSettings({
+      layout: layoutId
+    });
   };
 
   // Handle cover title change
@@ -127,6 +190,21 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
       borderColor: '#4caf50',
       boxShadow: '0 0 0 2px rgba(76, 175, 80, 0.5)'
     },
+    layoutCard: {
+      border: '1px solid #e0e0e0',
+      borderRadius: '8px',
+      padding: '15px',
+      cursor: 'pointer',
+      transition: 'all 0.2s ease',
+      height: '150px',
+      display: 'flex',
+      flexDirection: 'column' as const,
+      justifyContent: 'space-between'
+    },
+    selectedLayoutCard: {
+      borderColor: '#4caf50',
+      boxShadow: '0 0 0 2px rgba(76, 175, 80, 0.5)'
+    },
     stylePreview: {
       fontSize: '48px',
       textAlign: 'center' as const,
@@ -140,6 +218,14 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
     styleDescription: {
       fontSize: '14px',
       color: '#666'
+    },
+    layoutTitle: {
+      fontSize: '18px',
+      fontWeight: 'bold' as const,
+      marginTop: '30px',
+      marginBottom: '15px',
+      borderBottom: '1px solid #eee',
+      paddingBottom: '10px'
     },
     advancedSection: {
       marginTop: '30px',
@@ -201,6 +287,31 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
             <div>
               <div style={styles.styleName}>{style.name}</div>
               <div style={styles.styleDescription}>{style.description}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Layout options */}
+      <div style={styles.layoutTitle}>Choose Photo Layout</div>
+      <p>Select how your photos will be arranged in the album.</p>
+
+      <div style={styles.grid}>
+        {layoutOptions.map((layout) => (
+          <div
+            key={layout.id}
+            style={{
+              ...styles.layoutCard,
+              ...(albumSettings.layout === layout.id ? styles.selectedLayoutCard : {})
+            }}
+            onClick={() => handleLayoutSelection(layout.id)}
+          >
+            <div style={{ height: '80px', margin: '0 auto' }}>
+              {layout.icon}
+            </div>
+            <div>
+              <div style={styles.styleName}>{layout.name}</div>
+              <div style={styles.styleDescription}>{layout.description}</div>
             </div>
           </div>
         ))}

@@ -99,32 +99,194 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
       // Title on cover page
       const title = albumSettings.coverTitle || eventName;
       pdf.text(title, width / 2, height / 2, { align: 'center' });
+      pdf.setFontSize(14);
+      pdf.text(`Created on ${new Date().toLocaleDateString()}`, width / 2, height / 2 + 15, { align: 'center' });
       
-      // Add photos on subsequent pages
-      albumSettings.photos.forEach((photo, index) => {
-        // Add a new page for each photo (except the first one)
-        if (index > 0) {
-          pdf.addPage();
-          pdf.setFillColor(albumSettings.backgroundColor.replace('#', ''));
-          pdf.rect(0, 0, width, height, 'F');
-        } else {
-          pdf.addPage();
-          pdf.setFillColor(albumSettings.backgroundColor.replace('#', ''));
-          pdf.rect(0, 0, width, height, 'F');
-        }
-        
-        // Add image
-        const imgWidth = width * 0.8; // 80% of page width
-        const imgHeight = height * 0.8; // 80% of page height
-        pdf.addImage(
-          photo.imageData,
-          'JPEG',
-          width / 2 - imgWidth / 2,
-          height / 2 - imgHeight / 2,
-          imgWidth,
-          imgHeight
-        );
-      });
+      // Handle different layout styles for the PDF
+      const photos = [...albumSettings.photos];
+      
+      switch(albumSettings.layout) {
+        case 'twoPerPage':
+          // Two photos side by side on each page
+          for (let i = 0; i < photos.length; i += 2) {
+            pdf.addPage();
+            pdf.setFillColor(albumSettings.backgroundColor.replace('#', ''));
+            pdf.rect(0, 0, width, height, 'F');
+            
+            // Left photo
+            const leftPhoto = photos[i];
+            const imgWidth1 = width * 0.4; // 40% of page width
+            const imgHeight1 = height * 0.8; // 80% of page height
+            pdf.addImage(
+              leftPhoto.imageData,
+              'JPEG',
+              width * 0.1, // 10% margin from left
+              height / 2 - imgHeight1 / 2,
+              imgWidth1,
+              imgHeight1
+            );
+            
+            // Right photo if available
+            if (i + 1 < photos.length) {
+              const rightPhoto = photos[i + 1];
+              const imgWidth2 = width * 0.4; // 40% of page width
+              const imgHeight2 = height * 0.8; // 80% of page height
+              pdf.addImage(
+                rightPhoto.imageData,
+                'JPEG',
+                width * 0.5, // 50% from left side
+                height / 2 - imgHeight2 / 2,
+                imgWidth2,
+                imgHeight2
+              );
+            }
+            
+            // Page number
+            pdf.setFontSize(10);
+            pdf.text(`Page ${Math.floor(i / 2) + 1}`, width / 2, height - 10, { align: 'center' });
+          }
+          break;
+          
+        case 'threePerPage':
+          // One large photo with two smaller ones
+          for (let i = 0; i < photos.length; i += 3) {
+            pdf.addPage();
+            pdf.setFillColor(albumSettings.backgroundColor.replace('#', ''));
+            pdf.rect(0, 0, width, height, 'F');
+            
+            // Main photo (left)
+            const mainPhoto = photos[i];
+            const mainWidth = width * 0.5; // 50% of page width
+            const mainHeight = height * 0.8; // 80% of page height
+            pdf.addImage(
+              mainPhoto.imageData,
+              'JPEG',
+              width * 0.05, // 5% margin from left
+              height / 2 - mainHeight / 2,
+              mainWidth,
+              mainHeight
+            );
+            
+            // First small photo if available
+            if (i + 1 < photos.length) {
+              const smallPhoto1 = photos[i + 1];
+              const smallWidth1 = width * 0.35; // 35% of page width
+              const smallHeight1 = height * 0.35; // 35% of page height
+              pdf.addImage(
+                smallPhoto1.imageData,
+                'JPEG',
+                width * 0.6, // 60% from left side
+                height * 0.2, // 20% from top
+                smallWidth1,
+                smallHeight1
+              );
+            }
+            
+            // Second small photo if available
+            if (i + 2 < photos.length) {
+              const smallPhoto2 = photos[i + 2];
+              const smallWidth2 = width * 0.35; // 35% of page width
+              const smallHeight2 = height * 0.35; // 35% of page height
+              pdf.addImage(
+                smallPhoto2.imageData,
+                'JPEG',
+                width * 0.6, // 60% from left side
+                height * 0.6, // 60% from top
+                smallWidth2,
+                smallHeight2
+              );
+            }
+            
+            // Page number
+            pdf.setFontSize(10);
+            pdf.text(`Page ${Math.floor(i / 3) + 1}`, width / 2, height - 10, { align: 'center' });
+          }
+          break;
+          
+        case 'collage':
+          // Collage style with 4 photos per page
+          for (let i = 0; i < photos.length; i += 4) {
+            pdf.addPage();
+            pdf.setFillColor(albumSettings.backgroundColor.replace('#', ''));
+            pdf.rect(0, 0, width, height, 'F');
+            
+            // Add photos in collage style
+            if (i < photos.length) {
+              pdf.addImage(
+                photos[i].imageData,
+                'JPEG',
+                width * 0.1,
+                height * 0.15,
+                width * 0.35,
+                height * 0.3
+              );
+            }
+            
+            if (i + 1 < photos.length) {
+              pdf.addImage(
+                photos[i + 1].imageData,
+                'JPEG',
+                width * 0.55,
+                height * 0.2,
+                width * 0.35,
+                height * 0.35
+              );
+            }
+            
+            if (i + 2 < photos.length) {
+              pdf.addImage(
+                photos[i + 2].imageData,
+                'JPEG',
+                width * 0.15,
+                height * 0.55,
+                width * 0.3,
+                height * 0.3
+              );
+            }
+            
+            if (i + 3 < photos.length) {
+              pdf.addImage(
+                photos[i + 3].imageData,
+                'JPEG',
+                width * 0.5,
+                height * 0.6,
+                width * 0.4,
+                height * 0.25
+              );
+            }
+            
+            // Page number
+            pdf.setFontSize(10);
+            pdf.text(`Page ${Math.floor(i / 4) + 1}`, width / 2, height - 10, { align: 'center' });
+          }
+          break;
+          
+        case 'singleFullPage':
+        default:
+          // Default: One photo per page (original implementation)
+          albumSettings.photos.forEach((photo, index) => {
+            // Add a new page for each photo
+            pdf.addPage();
+            pdf.setFillColor(albumSettings.backgroundColor.replace('#', ''));
+            pdf.rect(0, 0, width, height, 'F');
+            
+            // Add image
+            const imgWidth = width * 0.8; // 80% of page width
+            const imgHeight = height * 0.8; // 80% of page height
+            pdf.addImage(
+              photo.imageData,
+              'JPEG',
+              width / 2 - imgWidth / 2,
+              height / 2 - imgHeight / 2,
+              imgWidth,
+              imgHeight
+            );
+            
+            // Page number
+            pdf.setFontSize(10);
+            pdf.text(`Page ${index + 1} of ${albumSettings.photos.length}`, width / 2, height - 10, { align: 'center' });
+          });
+      }
       
       // Save the PDF
       pdf.save(`${title.replace(/\s+/g, '_')}_album.pdf`);
@@ -161,6 +323,7 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
           backgroundColor: albumSettings.backgroundColor,
           fontFamily: albumSettings.fontFamily,
           coverTitle: albumSettings.coverTitle,
+          layout: albumSettings.layout, // Include layout for photo arrangement
           photoRefs: albumSettings.photos.map(photo => ({
             id: photo.id,
             // Don't save the full image data to Firestore, just indicate if it's an uploaded photo
@@ -254,44 +417,424 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
       />
     );
     
-    // Photo pages
-    albumSettings.photos.forEach((photo, index) => {
-      pages.push(
-        <Page
-          key={`photo-${photo.id}`}
-          number={index + 1}
-          backgroundColor={albumSettings.backgroundColor}
-          fontFamily={albumSettings.fontFamily}
-          content={
-            <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-              <img
-                src={photo.imageData}
-                alt={`Album photo ${index + 1}`}
-                style={{
-                  maxWidth: '100%',
-                  maxHeight: '85%',
-                  objectFit: 'contain',
-                  boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
-                  border: '10px solid white',
-                }}
-              />
-              <div style={{
-                position: 'absolute',
-                bottom: '15px',
-                left: '0',
-                right: '0',
-                textAlign: 'center',
-                color: '#555',
-                fontSize: '14px',
-                padding: '5px'
-              }}>
-                Page {index + 1} of {albumSettings.photos.length}
-              </div>
-            </div>
-          }
-        />
-      );
-    });
+    // Generate photo pages based on selected layout
+    const photos = [...albumSettings.photos];
+    
+    switch(albumSettings.layout) {
+      case 'singleFullPage':
+        // One photo per page (default)
+        photos.forEach((photo, index) => {
+          pages.push(
+            <Page
+              key={`photo-${photo.id}`}
+              number={index + 1}
+              backgroundColor={albumSettings.backgroundColor}
+              fontFamily={albumSettings.fontFamily}
+              content={
+                <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+                  <img
+                    src={photo.imageData}
+                    alt={`Album photo ${index + 1}`}
+                    style={{
+                      maxWidth: '100%',
+                      maxHeight: '85%',
+                      objectFit: 'contain',
+                      boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
+                      border: '10px solid white',
+                    }}
+                  />
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '15px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#555',
+                    fontSize: '14px',
+                    padding: '5px'
+                  }}>
+                    Page {index + 1} of {albumSettings.photos.length}
+                  </div>
+                </div>
+              }
+            />
+          );
+        });
+        break;
+        
+      case 'twoPerPage':
+        // Two photos side by side on each page
+        for (let i = 0; i < photos.length; i += 2) {
+          const leftPhoto = photos[i];
+          const rightPhoto = i + 1 < photos.length ? photos[i + 1] : null;
+          
+          pages.push(
+            <Page
+              key={`duo-page-${i}`}
+              number={Math.floor(i / 2) + 1}
+              backgroundColor={albumSettings.backgroundColor}
+              fontFamily={albumSettings.fontFamily}
+              content={
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  display: 'flex', 
+                  justifyContent: 'space-between',
+                  padding: '10px',
+                  position: 'relative'
+                }}>
+                  {/* Left photo */}
+                  <div style={{ 
+                    width: '48%', 
+                    height: '85%', 
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    <img
+                      src={leftPhoto.imageData}
+                      alt={`Album photo ${i + 1}`}
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        objectFit: 'contain',
+                        boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                        border: '8px solid white',
+                      }}
+                    />
+                  </div>
+                  
+                  {/* Right photo (if exists) */}
+                  {rightPhoto && (
+                    <div style={{ 
+                      width: '48%', 
+                      height: '85%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <img
+                        src={rightPhoto.imageData}
+                        alt={`Album photo ${i + 2}`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                          border: '8px solid white',
+                        }}
+                      />
+                    </div>
+                  )}
+                  
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '10px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#555',
+                    fontSize: '14px'
+                  }}>
+                    Page {Math.floor(i / 2) + 1}
+                  </div>
+                </div>
+              }
+            />
+          );
+        }
+        break;
+        
+      case 'threePerPage':
+        // One large photo with two smaller ones
+        for (let i = 0; i < photos.length; i += 3) {
+          const mainPhoto = photos[i];
+          const smallPhoto1 = i + 1 < photos.length ? photos[i + 1] : null;
+          const smallPhoto2 = i + 2 < photos.length ? photos[i + 2] : null;
+          
+          pages.push(
+            <Page
+              key={`trio-page-${i}`}
+              number={Math.floor(i / 3) + 1}
+              backgroundColor={albumSettings.backgroundColor}
+              fontFamily={albumSettings.fontFamily}
+              content={
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  display: 'flex',
+                  position: 'relative',
+                  padding: '10px'
+                }}>
+                  {/* Main photo (left) */}
+                  <div style={{ 
+                    width: '60%', 
+                    height: '85%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '5px'
+                  }}>
+                    <img
+                      src={mainPhoto.imageData}
+                      alt={`Album photo ${i + 1}`}
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        objectFit: 'contain',
+                        boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                        border: '8px solid white',
+                      }}
+                    />
+                  </div>
+                  
+                  {/* Right column with two smaller photos */}
+                  <div style={{ 
+                    width: '40%', 
+                    height: '85%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '5px'
+                  }}>
+                    {/* Top small photo */}
+                    {smallPhoto1 && (
+                      <div style={{ 
+                        height: '48%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}>
+                        <img
+                          src={smallPhoto1.imageData}
+                          alt={`Album photo ${i + 2}`}
+                          style={{
+                            maxWidth: '100%',
+                            maxHeight: '100%',
+                            objectFit: 'contain',
+                            boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                            border: '5px solid white',
+                          }}
+                        />
+                      </div>
+                    )}
+                    
+                    {/* Bottom small photo */}
+                    {smallPhoto2 && (
+                      <div style={{ 
+                        height: '48%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}>
+                        <img
+                          src={smallPhoto2.imageData}
+                          alt={`Album photo ${i + 3}`}
+                          style={{
+                            maxWidth: '100%',
+                            maxHeight: '100%',
+                            objectFit: 'contain',
+                            boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                            border: '5px solid white',
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '10px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#555',
+                    fontSize: '14px'
+                  }}>
+                    Page {Math.floor(i / 3) + 1}
+                  </div>
+                </div>
+              }
+            />
+          );
+        }
+        break;
+        
+      case 'collage':
+        // Collage style with 4 photos per page in a dynamic arrangement
+        for (let i = 0; i < photos.length; i += 4) {
+          const photo1 = photos[i];
+          const photo2 = i + 1 < photos.length ? photos[i + 1] : null;
+          const photo3 = i + 2 < photos.length ? photos[i + 2] : null;
+          const photo4 = i + 3 < photos.length ? photos[i + 3] : null;
+          
+          pages.push(
+            <Page
+              key={`collage-page-${i}`}
+              number={Math.floor(i / 4) + 1}
+              backgroundColor={albumSettings.backgroundColor}
+              fontFamily={albumSettings.fontFamily}
+              content={
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  position: 'relative',
+                  padding: '15px'
+                }}>
+                  {/* Top left photo */}
+                  {photo1 && (
+                    <div style={{ 
+                      position: 'absolute',
+                      top: '15px',
+                      left: '15px',
+                      width: '45%',
+                      height: '40%'
+                    }}>
+                      <img
+                        src={photo1.imageData}
+                        alt={`Album photo ${i + 1}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                          transform: 'rotate(-2deg)',
+                        }}
+                      />
+                    </div>
+                  )}
+                  
+                  {/* Top right photo */}
+                  {photo2 && (
+                    <div style={{ 
+                      position: 'absolute',
+                      top: '25px',
+                      right: '15px',
+                      width: '48%',
+                      height: '45%'
+                    }}>
+                      <img
+                        src={photo2.imageData}
+                        alt={`Album photo ${i + 2}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                          transform: 'rotate(1deg)',
+                        }}
+                      />
+                    </div>
+                  )}
+                  
+                  {/* Bottom left photo */}
+                  {photo3 && (
+                    <div style={{ 
+                      position: 'absolute',
+                      bottom: '25px',
+                      left: '20px',
+                      width: '40%',
+                      height: '35%'
+                    }}>
+                      <img
+                        src={photo3.imageData}
+                        alt={`Album photo ${i + 3}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                          transform: 'rotate(2deg)',
+                        }}
+                      />
+                    </div>
+                  )}
+                  
+                  {/* Bottom right photo */}
+                  {photo4 && (
+                    <div style={{ 
+                      position: 'absolute',
+                      bottom: '15px',
+                      right: '15px',
+                      width: '50%',
+                      height: '38%'
+                    }}>
+                      <img
+                        src={photo4.imageData}
+                        alt={`Album photo ${i + 4}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                          transform: 'rotate(-1deg)',
+                        }}
+                      />
+                    </div>
+                  )}
+                  
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '8px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#777',
+                    fontSize: '14px'
+                  }}>
+                    Page {Math.floor(i / 4) + 1}
+                  </div>
+                </div>
+              }
+            />
+          );
+        }
+        break;
+        
+      default:
+        // Fallback to singleFullPage layout
+        photos.forEach((photo, index) => {
+          pages.push(
+            <Page
+              key={`photo-${photo.id}`}
+              number={index + 1}
+              backgroundColor={albumSettings.backgroundColor}
+              fontFamily={albumSettings.fontFamily}
+              content={
+                <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+                  <img
+                    src={photo.imageData}
+                    alt={`Album photo ${index + 1}`}
+                    style={{
+                      maxWidth: '100%',
+                      maxHeight: '85%',
+                      objectFit: 'contain',
+                      boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
+                      border: '10px solid white',
+                    }}
+                  />
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '15px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#555',
+                    fontSize: '14px',
+                    padding: '5px'
+                  }}>
+                    Page {index + 1} of {albumSettings.photos.length}
+                  </div>
+                </div>
+              }
+            />
+          );
+        });
+    }
     
     return pages;
   };
