@@ -27,7 +27,10 @@ interface PageProps {
 }
 
 // Page component for the flip book
-const Page: React.FC<PageProps> = React.forwardRef(({ content, backgroundColor, fontFamily }, ref: any) => {
+const Page: React.FC<PageProps> = React.forwardRef(({ content, backgroundColor, fontFamily, number }, ref: any) => {
+  // Determine if this is the cover page
+  const isCover = number === 0;
+  
   return (
     <div
       ref={ref}
@@ -373,6 +376,14 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
   const generatePages = () => {
     const pages = [];
     
+    // Find the event name
+    const eventName = events.find(e => e.id === albumSettings.eventId)?.name || 'Event Album';
+    
+    // Get the selected style properties for the cover
+    const coverBackground = albumSettings.coverTexture || `linear-gradient(45deg, ${albumSettings.backgroundColor}, ${albumSettings.backgroundColor})`;
+    const coverBorder = albumSettings.coverBorder || '1px solid #ddd';
+    const coverShadow = albumSettings.coverShadow || '0 4px 8px rgba(0,0,0,0.1)';
+    
     // Cover page
     pages.push(
       <Page
@@ -381,14 +392,23 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
         backgroundColor={albumSettings.backgroundColor}
         fontFamily={albumSettings.fontFamily}
         content={
-          <div style={{ 
-            textAlign: 'center',
-            width: '100%',
-            padding: '20px', 
-            backgroundImage: 'linear-gradient(rgba(255,255,255,0.7), rgba(255,255,255,0))', 
-            borderRadius: '5px',
-            position: 'relative'
-          }}>
+          <div 
+            style={{ 
+              textAlign: 'center',
+              width: '100%',
+              height: '100%',
+              padding: '20px', 
+              background: coverBackground,
+              border: coverBorder,
+              borderRadius: '5px',
+              boxShadow: coverShadow,
+              position: 'relative',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center'
+            }}
+          >
             <h1 style={{ 
               fontSize: '32px', 
               marginBottom: '20px',

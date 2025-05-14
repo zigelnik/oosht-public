@@ -30,6 +30,9 @@ interface Album {
   createdAt: any;
   eventName: string;
   layout?: string; // Add layout property for different photo arrangements
+  coverTexture?: string; // For the cover texture/background
+  coverBorder?: string;  // For the cover border style
+  coverShadow?: string;  // For the cover shadow effect
 }
 
 // Page component for the flip book
@@ -107,6 +110,9 @@ const SharedAlbumPage = () => {
                 eventName: parsedData.eventName,
                 createdAt: parsedData.createdAt,
                 layout: parsedData.layout,
+                coverTexture: parsedData.coverTexture,
+                coverBorder: parsedData.coverBorder,
+                coverShadow: parsedData.coverShadow,
               });
               setPhotos(parsedData.photos || []);
               setUsingFallback(true);
@@ -200,6 +206,11 @@ const SharedAlbumPage = () => {
 
     const pages = [];
     
+    // Get the cover style properties
+    const coverBackground = album.coverTexture || `linear-gradient(45deg, ${album.backgroundColor}, ${album.backgroundColor})`;
+    const coverBorder = album.coverBorder || '1px solid #ddd';
+    const coverShadow = album.coverShadow || '0 4px 8px rgba(0,0,0,0.1)';
+    
     // Cover page
     pages.push(
       <Page
@@ -207,14 +218,23 @@ const SharedAlbumPage = () => {
         backgroundColor={album.backgroundColor}
         fontFamily={album.fontFamily}
         content={
-          <div style={{ 
-            textAlign: 'center',
-            width: '100%',
-            padding: '20px', 
-            backgroundImage: 'linear-gradient(rgba(255,255,255,0.7), rgba(255,255,255,0))', 
-            borderRadius: '5px',
-            position: 'relative'
-          }}>
+          <div 
+            style={{ 
+              textAlign: 'center',
+              width: '100%',
+              height: '100%',
+              padding: '20px', 
+              background: coverBackground,
+              border: coverBorder,
+              borderRadius: '5px',
+              boxShadow: coverShadow,
+              position: 'relative',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center'
+            }}
+          >
             <h1 style={{ 
               fontSize: '32px', 
               marginBottom: '20px',

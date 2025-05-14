@@ -7,55 +7,117 @@ interface StyleSelectionProps {
   updateSettings: (settings: Partial<AlbumSettings>) => void;
 }
 
-// Define album style templates
+// Define album cover style templates
 const albumStyles = [
   {
     id: 'modern',
     name: 'Modern',
-    description: 'Clean lines and minimalist design',
+    description: 'Clean, minimalist hard cover with sleek finish',
     background: '#ffffff',
     fontFamily: 'Arial, sans-serif',
+    coverTexture: 'linear-gradient(45deg, #f5f5f5, #ffffff)',
+    coverBorder: '1px solid #e0e0e0',
+    coverShadow: '0 4px 8px rgba(0,0,0,0.1)',
     preview: '📘'
   },
   {
     id: 'vintage',
-    name: 'Vintage',
-    description: 'Classic retro feel with muted colors',
+    name: 'Vintage Leather',
+    description: 'Classic leather-bound look with aged patina',
     background: '#f8f4e3',
-    fontFamily: 'Georgia, serif',
+    fontFamily: 'Georgia, serif', 
+    coverTexture: 'url(https://www.transparenttextures.com/patterns/leather.png), linear-gradient(45deg, #8B4513, #A0522D)',
+    coverBorder: '1px solid #8B4513',
+    coverShadow: '0 6px 10px rgba(0,0,0,0.3)',
     preview: '📔'
   },
   {
     id: 'elegant',
-    name: 'Elegant',
-    description: 'Sophisticated design with refined elements',
+    name: 'Elegant Linen',
+    description: 'Sophisticated linen-textured cover with gold accents',
     background: '#f0f0f0',
     fontFamily: 'Garamond, serif',
+    coverTexture: 'url(https://www.transparenttextures.com/patterns/linen.png), linear-gradient(45deg, #f5f5f0, #e8e8e0)',
+    coverBorder: '1px solid #ddd',
+    coverShadow: '0 4px 8px rgba(0,0,0,0.1)',
     preview: '📕'
   },
   {
+    id: 'wedding',
+    name: 'Wedding Album',
+    description: 'Luxurious cream cover with subtle floral pattern',
+    background: '#fffaf0',
+    fontFamily: 'Baskerville, serif',
+    coverTexture: 'url(https://www.transparenttextures.com/patterns/clean-gray-paper.png), linear-gradient(45deg, #fffaf0, #fff5e6)',
+    coverBorder: '1px solid #ffe0b3',
+    coverShadow: '0 8px 16px rgba(0,0,0,0.1)',
+    preview: '🤍'
+  },
+  {
     id: 'colorful',
-    name: 'Colorful',
-    description: 'Vibrant and playful design with bold colors',
+    name: 'Colorful Canvas',
+    description: 'Vibrant canvas cover with playful colors',
     background: '#e3f2fd',
     fontFamily: 'Verdana, sans-serif',
+    coverTexture: 'url(https://www.transparenttextures.com/patterns/fabric.png), linear-gradient(135deg, #e3f2fd, #bbdefb, #90caf9)',
+    coverBorder: '1px solid #64b5f6',
+    coverShadow: '0 6px 12px rgba(25,118,210,0.2)',
     preview: '📙'
   },
   {
     id: 'minimalist',
-    name: 'Minimalist',
-    description: 'Simple, clean design with lots of white space',
+    name: 'Minimalist White',
+    description: 'Clean white hard cover with subtle texture',
     background: '#ffffff',
     fontFamily: 'Helvetica, sans-serif',
+    coverTexture: 'url(https://www.transparenttextures.com/patterns/white-paper.png), linear-gradient(45deg, #ffffff, #fafafa)',
+    coverBorder: '1px solid #f0f0f0',
+    coverShadow: '0 4px 6px rgba(0,0,0,0.05)',
     preview: '📓'
   },
   {
     id: 'rustic',
-    name: 'Rustic',
-    description: 'Natural, earthy tones with textured elements',
+    name: 'Rustic Wood',
+    description: 'Natural wood-grain textured cover',
     background: '#e6d7c3',
     fontFamily: 'Courier New, monospace',
+    coverTexture: 'url(https://www.transparenttextures.com/patterns/wood.png), linear-gradient(45deg, #e6d7c3, #d4b995)',
+    coverBorder: '1px solid #c9aa88',
+    coverShadow: '0 6px 10px rgba(0,0,0,0.2)',
     preview: '📗'
+  },
+  {
+    id: 'velvet',
+    name: 'Velvet Touch',
+    description: 'Soft velvet-textured cover with rich color',
+    background: '#6a0dad',
+    fontFamily: 'Times New Roman, serif',
+    coverTexture: 'url(https://www.transparenttextures.com/patterns/low-contrast-linen.png), linear-gradient(45deg, #6a0dad, #8a2be2)',
+    coverBorder: '1px solid #5a039d',
+    coverShadow: '0 8px 16px rgba(106,13,173,0.3)',
+    preview: '💜'
+  },
+  {
+    id: 'metallic',
+    name: 'Metallic Foil',
+    description: 'Shimmering metallic finish with modern appeal',
+    background: '#e0e0e0',
+    fontFamily: 'Roboto, sans-serif',
+    coverTexture: 'url(https://www.transparenttextures.com/patterns/brushed-alum.png), linear-gradient(45deg, #e0e0e0, #bbbbbb, #e0e0e0)',
+    coverBorder: '1px solid #bbbbbb',
+    coverShadow: '0 6px 12px rgba(0,0,0,0.15)',
+    preview: '✨'
+  },
+  {
+    id: 'fabric',
+    name: 'Fabric Bound',
+    description: 'Textured fabric cover with stitched binding',
+    background: '#b3e5fc',
+    fontFamily: 'Calibri, sans-serif',
+    coverTexture: 'url(https://www.transparenttextures.com/patterns/binding-light.png), linear-gradient(45deg, #b3e5fc, #81d4fa)',
+    coverBorder: '1px solid #4fc3f7',
+    coverShadow: '0 4px 8px rgba(3,155,229,0.2)',
+    preview: '📘'
   }
 ];
 
@@ -122,7 +184,11 @@ const fontOptions = [
   { value: 'Times New Roman, serif', label: 'Times New Roman' },
   { value: 'Georgia, serif', label: 'Georgia' },
   { value: 'Verdana, sans-serif', label: 'Verdana' },
-  { value: 'Courier New, monospace', label: 'Courier New' }
+  { value: 'Courier New, monospace', label: 'Courier New' },
+  { value: 'Garamond, serif', label: 'Garamond' },
+  { value: 'Baskerville, serif', label: 'Baskerville' },
+  { value: 'Palatino, serif', label: 'Palatino' },
+  { value: 'Calibri, sans-serif', label: 'Calibri' }
 ];
 
 const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSettings }) => {
@@ -134,7 +200,10 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
       updateSettings({
         style: styleId,
         backgroundColor: selectedStyle.background,
-        fontFamily: selectedStyle.fontFamily
+        fontFamily: selectedStyle.fontFamily,
+        coverTexture: selectedStyle.coverTexture,
+        coverBorder: selectedStyle.coverBorder,
+        coverShadow: selectedStyle.coverShadow
       });
     }
   };
@@ -161,6 +230,9 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
     updateSettings({ fontFamily: e.target.value });
   };
 
+  // Get the selected style
+  const selectedStyle = albumStyles.find(style => style.id === albumSettings.style) || albumStyles[0];
+
   // Styles
   const styles = {
     container: {
@@ -171,7 +243,7 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
     },
     grid: {
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+      gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
       gap: '20px',
       marginBottom: '30px'
     },
@@ -180,15 +252,38 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
       borderRadius: '8px',
       padding: '15px',
       cursor: 'pointer',
-      transition: 'all 0.2s ease',
-      height: '180px',
+      transition: 'all 0.3s ease',
+      height: '200px',
       display: 'flex',
       flexDirection: 'column' as const,
-      justifyContent: 'space-between'
+      justifyContent: 'space-between',
+      position: 'relative' as const,
+      overflow: 'hidden'
     },
     selectedStyleCard: {
       borderColor: '#4caf50',
       boxShadow: '0 0 0 2px rgba(76, 175, 80, 0.5)'
+    },
+    coverPreview: {
+      width: '100%',
+      height: '120px',
+      borderRadius: '5px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: '#333',
+      fontSize: '20px',
+      fontWeight: 'bold' as const,
+      position: 'relative' as const,
+      boxShadow: '0 4px 8px rgba(0,0,0,0.2)',
+      marginBottom: '10px',
+      perspective: '1000px',
+      transformStyle: 'preserve-3d' as const
+    },
+    coverContent: {
+      textAlign: 'center' as const,
+      width: '100%',
+      padding: '10px'
     },
     layoutCard: {
       border: '1px solid #e0e0e0',
@@ -261,14 +356,34 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
       width: '50px',
       height: '30px',
       cursor: 'pointer'
+    },
+    previewSection: {
+      marginTop: '30px',
+      padding: '20px',
+      backgroundColor: '#f0f0f0',
+      borderRadius: '8px',
+      boxShadow: 'inset 0 0 5px rgba(0,0,0,0.1)'
+    },
+    albumPreview: {
+      width: '300px',
+      height: '200px',
+      margin: '0 auto',
+      perspective: '1000px',
+      position: 'relative' as const
+    },
+    coverPreviewTitle: {
+      fontSize: '22px',
+      marginBottom: '10px',
+      fontWeight: 'bold' as const,
+      textAlign: 'center' as const
     }
   };
 
   return (
     <div style={styles.container}>
       <div style={styles.header}>
-        <h3>Choose Album Style</h3>
-        <p>Select a style template for your album and customize its appearance.</p>
+        <h3>Choose Album Cover Style</h3>
+        <p>Select a cover material and style for your album that will be applied to the entire flipbook.</p>
       </div>
 
       {/* Style templates */}
@@ -278,12 +393,22 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
             key={style.id}
             style={{
               ...styles.styleCard,
-              ...(albumSettings.style === style.id ? styles.selectedStyleCard : {}),
-              backgroundColor: style.background
+              ...(albumSettings.style === style.id ? styles.selectedStyleCard : {})
             }}
             onClick={() => handleStyleSelection(style.id)}
           >
-            <div style={styles.stylePreview}>{style.preview}</div>
+            <div 
+              style={{
+                ...styles.coverPreview,
+                background: style.coverTexture,
+                border: style.coverBorder,
+                boxShadow: style.coverShadow
+              }}
+            >
+              <div style={styles.coverContent}>
+                Album
+              </div>
+            </div>
             <div>
               <div style={styles.styleName}>{style.name}</div>
               <div style={styles.styleDescription}>{style.description}</div>
@@ -294,7 +419,7 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
 
       {/* Layout options */}
       <div style={styles.layoutTitle}>Choose Photo Layout</div>
-      <p>Select how your photos will be arranged in the album.</p>
+      <p>Select how your photos will be arranged inside the album.</p>
 
       <div style={styles.grid}>
         {layoutOptions.map((layout) => (
@@ -319,7 +444,7 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
 
       {/* Advanced customization */}
       <div style={styles.advancedSection}>
-        <h4>Advanced Customization</h4>
+        <h4>Cover Customization</h4>
         
         <div style={styles.formGroup}>
           <label style={styles.label} htmlFor="coverTitle">Cover Title</label>
@@ -334,7 +459,7 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
         </div>
         
         <div style={styles.formGroup}>
-          <label style={styles.label} htmlFor="fontFamily">Font</label>
+          <label style={styles.label} htmlFor="fontFamily">Cover Font</label>
           <select
             id="fontFamily"
             style={styles.select}
@@ -349,7 +474,7 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
         
         <div style={styles.formGroup}>
           <label style={styles.label} htmlFor="backgroundColor">
-            Background Color
+            Page Background Color
             <input
               id="backgroundColor"
               type="color"
@@ -358,6 +483,39 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
               style={styles.colorInput}
             />
           </label>
+          <div style={{ fontSize: '12px', color: '#666', marginTop: '5px' }}>
+            This sets the background color of the inner pages of your album.
+          </div>
+        </div>
+      </div>
+      
+      {/* Cover preview */}
+      <div style={styles.previewSection}>
+        <div style={styles.coverPreviewTitle}>Cover Preview</div>
+        <div style={styles.albumPreview}>
+          <div 
+            style={{
+              width: '100%',
+              height: '100%',
+              borderRadius: '8px',
+              background: selectedStyle.coverTexture,
+              border: selectedStyle.coverBorder,
+              boxShadow: selectedStyle.coverShadow,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: albumSettings.fontFamily
+            }}
+          >
+            <div style={{ padding: '20px', textAlign: 'center' as const }}>
+              <h2 style={{ margin: '0 0 10px 0', fontSize: '24px' }}>
+                {albumSettings.coverTitle || 'My Album'}
+              </h2>
+              <div style={{ fontSize: '16px' }}>
+                {new Date().getFullYear()}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

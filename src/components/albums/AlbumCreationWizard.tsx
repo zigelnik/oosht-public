@@ -25,6 +25,9 @@ export interface AlbumSettings {
   fontFamily: string;
   coverTitle: string;
   layout: string;
+  coverTexture?: string;  // For the cover texture/background
+  coverBorder?: string;   // For the cover border style
+  coverShadow?: string;   // For the cover shadow effect
   photos: Array<{
     id: string; // Post ID
     imageData: string; // Base64 image data
@@ -45,6 +48,9 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({ events }) => 
     fontFamily: 'Arial',
     coverTitle: '',
     layout: 'singleFullPage',
+    coverTexture: 'linear-gradient(45deg, #f5f5f5, #ffffff)',
+    coverBorder: '1px solid #e0e0e0',
+    coverShadow: '0 4px 8px rgba(0,0,0,0.1)',
     photos: []
   });
   const [isSaving, setIsSaving] = useState(false);
@@ -95,6 +101,9 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({ events }) => 
         fontFamily: albumSettings.fontFamily,
         coverTitle: albumSettings.coverTitle,
         layout: albumSettings.layout,
+        coverTexture: albumSettings.coverTexture,
+        coverBorder: albumSettings.coverBorder,
+        coverShadow: albumSettings.coverShadow,
         // Only store IDs for posts that come from the database
         photoRefs: albumSettings.photos
           .filter(photo => !photo.id.startsWith('uploaded_'))
