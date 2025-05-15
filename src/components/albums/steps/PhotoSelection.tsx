@@ -60,7 +60,8 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
         
         setEventPhotos(photos);
         
-        // If we have existing photo references in albumSettings, merge them
+        // If we have existing photo references in albumSettings, don't auto-select photos
+        // This keeps the user's selections when in edit mode
         if (albumSettings.photos.length === 0 && photos.length > 0) {
           // If no photos are selected yet, automatically select first 5 photos (or all if less than 5)
           const initialPhotos = photos.slice(0, Math.min(5, photos.length)).map(photo => ({

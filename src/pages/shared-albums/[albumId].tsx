@@ -94,12 +94,14 @@ const SharedAlbumPage = () => {
       try {
         setLoading(true);
         setError(null);
+        console.log('Fetching shared album with ID:', albumId);
 
         // First try: Check localStorage for fallback data
         if (typeof window !== 'undefined') {
           const fallbackData = localStorage.getItem(`temp_album_${albumId}`);
           if (fallbackData) {
             try {
+              console.log('Found fallback data in localStorage');
               const parsedData = JSON.parse(fallbackData);
               setAlbum({
                 eventId: parsedData.eventId,
@@ -126,62 +128,76 @@ const SharedAlbumPage = () => {
 
         // Try Firestore if fallback didn't work
         try {
-          // Get the album data
+          console.log('Attempting to fetch from public_albums collection');
+          // Get the album data from public_albums collection
           const albumDoc = await getDoc(doc(db, 'public_albums', albumId as string));
           
           if (!albumDoc.exists()) {
-            setError('Album not found');
+            console.error('Album not found in public_albums collection');
+            setError('Shared album not found. The link may be invalid or the album has been removed.');
             setLoading(false);
             return;
           }
 
           const albumData = albumDoc.data() as Album;
+          console.log('Found album:', albumData);
           setAlbum(albumData);
 
           // Fetch photos based on photoRefs
           const fetchedPhotos: Photo[] = [];
           
+          // Debug info
+          console.log('PhotoRefs:', albumData.photoRefs || []);
+          
           // Process each photo reference
-          for (const photoRef of albumData.photoRefs || []) {
-            if (photoRef.isUploaded) {
-              // For uploaded photos, we should show a placeholder
-              fetchedPhotos.push({
-                id: photoRef.id,
-                // Use a placeholder image
-                imageData: 'https://via.placeholder.com/400x300?text=Photo+Not+Available',
-                isUploaded: true
-              });
-            } else {
-              // For photos from posts collection, fetch the data
-              try {
-                const postDoc = await getDoc(doc(db, 'posts', photoRef.id));
-                if (postDoc.exists()) {
-                  const postData = postDoc.data();
+          if (albumData.photoRefs && albumData.photoRefs.length > 0) {
+            for (const photoRef of albumData.photoRefs) {
+              console.log('Processing photo ref:', photoRef);
+              
+              if (photoRef.isUploaded) {
+                // For uploaded photos, we should show a placeholder
+                fetchedPhotos.push({
+                  id: photoRef.id,
+                  // Use a placeholder image
+                  imageData: 'https://via.placeholder.com/400x300?text=Photo+Not+Available',
+                  isUploaded: true
+                });
+              } else {
+                // For photos from posts collection, fetch the data
+                try {
+                  const postDoc = await getDoc(doc(db, 'posts', photoRef.id));
+                  if (postDoc.exists()) {
+                    const postData = postDoc.data();
+                    fetchedPhotos.push({
+                      id: photoRef.id,
+                      imageData: postData.imageData,
+                      isUploaded: false
+                    });
+                  } else {
+                    // Post doesn't exist, add placeholder
+                    console.log('Post not found, using placeholder');
+                    fetchedPhotos.push({
+                      id: photoRef.id,
+                      imageData: 'https://via.placeholder.com/400x300?text=Photo+Unavailable',
+                      isUploaded: true
+                    });
+                  }
+                } catch (err) {
+                  console.error(`Error fetching photo ${photoRef.id}:`, err);
+                  // Add a placeholder for the failed photo
                   fetchedPhotos.push({
                     id: photoRef.id,
-                    imageData: postData.imageData,
-                    isUploaded: false
-                  });
-                } else {
-                  // Post doesn't exist, add placeholder
-                  fetchedPhotos.push({
-                    id: photoRef.id,
-                    imageData: 'https://via.placeholder.com/400x300?text=Photo+Unavailable',
+                    imageData: 'https://via.placeholder.com/400x300?text=Photo+Error',
                     isUploaded: true
                   });
                 }
-              } catch (err) {
-                console.error(`Error fetching photo ${photoRef.id}:`, err);
-                // Add a placeholder for the failed photo
-                fetchedPhotos.push({
-                  id: photoRef.id,
-                  imageData: 'https://via.placeholder.com/400x300?text=Photo+Error',
-                  isUploaded: true
-                });
               }
             }
+          } else {
+            console.warn('No photoRefs found in album data');
           }
 
+          console.log('Fetched photos:', fetchedPhotos.length);
           // Ensure we always have at least the album data even if no photos load
           setPhotos(fetchedPhotos);
           setLoading(false);
@@ -192,7 +208,7 @@ const SharedAlbumPage = () => {
         }
       } catch (err) {
         console.error('Error fetching album:', err);
-        setError('Failed to load the album');
+        setError('Failed to load the album. Please check the URL and try again.');
         setLoading(false);
       }
     };

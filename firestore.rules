@@ -63,6 +63,31 @@ service cloud.firestore {
                                )
                               );
     }
+    
+    // Rules for the 'albums' collection
+    match /albums/{albumId} {
+      // Allow read if the user is the owner of the album or an admin
+      allow read: if request.auth != null && 
+                    (isAdmin() || resource.data.ownerId == request.auth.uid);
+      
+      // Allow creation if the user is authenticated
+      allow create: if request.auth != null;
+      
+      // Allow full updates only for draft albums or by admins
+      allow update: if request.auth != null &&
+                      (isAdmin() || 
+                      (resource.data.ownerId == request.auth.uid && (
+                        // For draft albums, allow full updates
+                        (resource.data.status == 'draft' || !('status' in resource.data)) ||
+                        // For published albums, only allow status update
+                        (resource.data.status == 'published' && 
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'lastUpdated']))
+                      )));
+      
+      // Allow delete if user is owner or admin
+      allow delete: if request.auth != null &&
+                      (isAdmin() || resource.data.ownerId == request.auth.uid);
+    }
 
     // Rules for public_albums collection
     match /public_albums/{albumId} {
