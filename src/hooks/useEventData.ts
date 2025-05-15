@@ -36,8 +36,13 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
 
   // Generate liveFeedUrl using a function to ensure it's available server-side
   const getLiveFeedUrl = () => {
-    if (typeof window !== 'undefined' && id) {
-      return `${window.location.origin}/live/${id}`;
+    if (id) {
+      // Use the environment variable for the base URL if available, or fallback to window.location.origin
+      const baseUrl = typeof process !== 'undefined' && process.env.NEXT_PUBLIC_BASE_URL
+        ? process.env.NEXT_PUBLIC_BASE_URL
+        : typeof window !== 'undefined' ? window.location.origin : '';
+        
+      return `${baseUrl}/live/${id}`;
     }
     return '';
   };

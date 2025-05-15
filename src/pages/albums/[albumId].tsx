@@ -409,7 +409,8 @@ const AlbumDetailsPage = () => {
       // Check if we already created a shared version
       if (album.sharedId) {
         // Use existing shared ID
-        const shareUrl = `${window.location.origin}/shared-albums/${album.sharedId}`;
+        const baseUrl = getBaseUrl();
+        const shareUrl = `${baseUrl}/shared-albums/${album.sharedId}`;
         setShareableLink(shareUrl);
         setIsGeneratingShareLink(false);
         return;
@@ -448,8 +449,9 @@ const AlbumDetailsPage = () => {
         sharedId: docRef.id
       });
       
-      // Generate shareable link
-      const shareUrl = `${window.location.origin}/shared-albums/${docRef.id}`;
+      // Generate shareable link using the proper base URL
+      const baseUrl = getBaseUrl();
+      const shareUrl = `${baseUrl}/shared-albums/${docRef.id}`;
       setShareableLink(shareUrl);
       
     } catch (error) {
@@ -458,6 +460,21 @@ const AlbumDetailsPage = () => {
     } finally {
       setIsGeneratingShareLink(false);
     }
+  };
+  
+  // Get base URL for generating links - prioritizes environment variable
+  const getBaseUrl = () => {
+    if (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_BASE_URL) {
+      return process.env.NEXT_PUBLIC_BASE_URL;
+    }
+    
+    if (typeof window !== 'undefined') {
+      // For production, use deployed domain
+      return window.location.origin;
+    }
+    
+    // Default fallback (should rarely be used)
+    return '';
   };
   
   const handleCopyShareLink = () => {
