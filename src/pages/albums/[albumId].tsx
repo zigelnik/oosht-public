@@ -29,7 +29,6 @@ interface Album {
     photos: Array<{
       id: string;
       position: string;
-      isUploaded: boolean;
     }>;
   }>;
   ownerId: string;
@@ -230,14 +229,9 @@ const AlbumDetailsPage = () => {
           try {
             let imageData;
             
-            if (photo.isUploaded) {
-              // For uploaded photos, use a placeholder
-              imageData = createPlaceholder();
-            } else {
-              // Fetch from posts collection
-              const photoDoc = await getDoc(doc(db, 'posts', photo.id));
-              imageData = photoDoc.exists() ? photoDoc.data().imageData : createPlaceholder();
-            }
+            // All photos are from posts collection, no more uploaded photos
+            const photoDoc = await getDoc(doc(db, 'posts', photo.id));
+            imageData = photoDoc.exists() ? photoDoc.data().imageData : createPlaceholder();
             
             photoData.push({
               id: photo.id,
@@ -432,8 +426,7 @@ const AlbumDetailsPage = () => {
         // Convert the album pages structure to photoRefs format expected by shared album
         photoRefs: album.pages.flatMap(page => 
           page.photos.map(photo => ({
-            id: photo.id,
-            isUploaded: photo.isUploaded || false
+            id: photo.id
           }))
         ),
         originalAlbumId: album.id,

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AlbumSettings } from '../AlbumCreationWizard';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
@@ -26,7 +26,6 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
   const [eventPhotos, setEventPhotos] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch photos for the selected event
   useEffect(() => {
@@ -104,36 +103,6 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
     }
   };
 
-  // Handle file upload (for additional photos)
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    
-    const newPhotos = [...albumSettings.photos];
-    
-    // Convert selected files to data URLs
-    Array.from(files).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target && typeof event.target.result === 'string') {
-          // Create a unique ID for uploaded photos
-          const uniqueId = `uploaded_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-          newPhotos.push({
-            id: uniqueId, 
-            imageData: event.target.result
-          });
-          updateSettings({ photos: newPhotos });
-        }
-      };
-      reader.readAsDataURL(file);
-    });
-    
-    // Clear the input
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
   // Handle photo selection in album
   const handlePhotoClick = (index: number) => {
     setSelectedPhotoIndex(index);
@@ -192,16 +161,6 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
       alignItems: 'center',
       marginBottom: '20px'
     },
-    uploadButton: {
-      padding: '10px 16px',
-      backgroundColor: '#4caf50',
-      color: 'white',
-      border: 'none',
-      borderRadius: '4px',
-      cursor: 'pointer',
-      marginRight: '10px',
-      fontWeight: 'bold' as const
-    },
     deleteButton: {
       padding: '10px 16px',
       backgroundColor: '#f44336',
@@ -212,9 +171,6 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
       fontWeight: 'bold' as const,
       opacity: selectedPhotoIndex === null ? 0.5 : 1,
       pointerEvents: selectedPhotoIndex === null ? 'none' as const : 'auto' as const
-    },
-    hiddenInput: {
-      display: 'none'
     },
     photosGrid: {
       display: 'grid',
@@ -296,7 +252,7 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
     <div style={styles.container}>
       <div style={styles.header}>
         <h3>Select and Arrange Photos</h3>
-        <p>Choose photos from your event "{eventName}" or upload your own.</p>
+        <p>Choose photos from your event "{eventName}" live feed gallery.</p>
       </div>
 
       {/* Event Photos Section */}
@@ -308,7 +264,7 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
         <div style={styles.emptyState}>{error}</div>
       ) : eventPhotos.length === 0 ? (
         <div style={styles.emptyState}>
-          <p>No photos found for this event. You can upload your own photos below.</p>
+          <p>No photos found for this event. Photos from the live feed gallery will appear here.</p>
         </div>
       ) : (
         <div style={styles.photosGrid}>
@@ -334,42 +290,24 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
         </div>
       )}
 
-      {/* Upload Additional Photos */}
-      <div style={styles.sectionTitle}>Additional Photos</div>
-      
-      <div style={styles.uploadSection}>
-        <button 
-          style={styles.uploadButton}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          Upload Additional Photos
-        </button>
-        <input 
-          type="file" 
-          ref={fileInputRef}
-          style={styles.hiddenInput}
-          onChange={handleFileChange}
-          accept="image/*"
-          multiple
-        />
-        
-        <button 
-          style={styles.deleteButton}
-          onClick={handleDeletePhoto}
-        >
-          Remove Selected
-        </button>
-      </div>
-
       {/* Selected Photos for Album */}
       <div style={styles.sectionTitle}>Photos in Your Album ({albumSettings.photos.length})</div>
 
       {albumSettings.photos.length === 0 ? (
         <div style={styles.emptyState}>
-          <p>No photos selected yet. Choose from event photos or upload your own.</p>
+          <p>No photos selected yet. Choose from the event photos gallery above.</p>
         </div>
       ) : (
         <>
+          <div style={styles.uploadSection}>
+            <button 
+              style={styles.deleteButton}
+              onClick={handleDeletePhoto}
+            >
+              Remove Selected
+            </button>
+          </div>
+          
           <div style={styles.photosGrid}>
             {albumSettings.photos.map((photo, index) => (
               <div

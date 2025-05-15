@@ -16,7 +16,6 @@ const HTMLFlipBook = dynamic(
 interface Photo {
   id: string;
   imageData?: string;
-  isUploaded?: boolean;
 }
 
 interface Album {
@@ -154,43 +153,30 @@ const SharedAlbumPage = () => {
             for (const photoRef of albumData.photoRefs) {
               console.log('Processing photo ref:', photoRef);
               
-              if (photoRef.isUploaded) {
-                // For uploaded photos, we should show a placeholder
-                fetchedPhotos.push({
-                  id: photoRef.id,
-                  // Use a placeholder image
-                  imageData: 'https://via.placeholder.com/400x300?text=Photo+Not+Available',
-                  isUploaded: true
-                });
-              } else {
-                // For photos from posts collection, fetch the data
-                try {
-                  const postDoc = await getDoc(doc(db, 'posts', photoRef.id));
-                  if (postDoc.exists()) {
-                    const postData = postDoc.data();
-                    fetchedPhotos.push({
-                      id: photoRef.id,
-                      imageData: postData.imageData,
-                      isUploaded: false
-                    });
-                  } else {
-                    // Post doesn't exist, add placeholder
-                    console.log('Post not found, using placeholder');
-                    fetchedPhotos.push({
-                      id: photoRef.id,
-                      imageData: 'https://via.placeholder.com/400x300?text=Photo+Unavailable',
-                      isUploaded: true
-                    });
-                  }
-                } catch (err) {
-                  console.error(`Error fetching photo ${photoRef.id}:`, err);
-                  // Add a placeholder for the failed photo
+              // All photos are from posts collection
+              try {
+                const postDoc = await getDoc(doc(db, 'posts', photoRef.id));
+                if (postDoc.exists()) {
+                  const postData = postDoc.data();
                   fetchedPhotos.push({
                     id: photoRef.id,
-                    imageData: 'https://via.placeholder.com/400x300?text=Photo+Error',
-                    isUploaded: true
+                    imageData: postData.imageData
+                  });
+                } else {
+                  // Post doesn't exist, add placeholder
+                  console.log('Post not found, using placeholder');
+                  fetchedPhotos.push({
+                    id: photoRef.id,
+                    imageData: 'https://via.placeholder.com/400x300?text=Photo+Unavailable'
                   });
                 }
+              } catch (err) {
+                console.error(`Error fetching photo ${photoRef.id}:`, err);
+                // Add a placeholder for the failed photo
+                fetchedPhotos.push({
+                  id: photoRef.id,
+                  imageData: 'https://via.placeholder.com/400x300?text=Photo+Error'
+                });
               }
             }
           } else {
@@ -335,21 +321,6 @@ const SharedAlbumPage = () => {
                         (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
                       }}
                     />
-                    {leftPhoto.isUploaded && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '50%',
-                        left: '25%',
-                        transform: 'translate(-50%, -50%)',
-                        backgroundColor: 'rgba(0,0,0,0.7)',
-                        color: 'white',
-                        padding: '8px 12px',
-                        borderRadius: '4px',
-                        fontSize: '12px'
-                      }}>
-                        Photo unavailable
-                      </div>
-                    )}
                   </div>
                   
                   {/* Right photo (if exists) */}
@@ -375,21 +346,6 @@ const SharedAlbumPage = () => {
                           (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
                         }}
                       />
-                      {rightPhoto.isUploaded && (
-                        <div style={{
-                          position: 'absolute',
-                          top: '50%',
-                          right: '25%',
-                          transform: 'translate(50%, -50%)',
-                          backgroundColor: 'rgba(0,0,0,0.7)',
-                          color: 'white',
-                          padding: '8px 12px',
-                          borderRadius: '4px',
-                          fontSize: '12px'
-                        }}>
-                          Photo unavailable
-                        </div>
-                      )}
                     </div>
                   )}
                   
@@ -455,21 +411,6 @@ const SharedAlbumPage = () => {
                         (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
                       }}
                     />
-                    {mainPhoto.isUploaded && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '50%',
-                        left: '50%',
-                        transform: 'translate(-50%, -50%)',
-                        backgroundColor: 'rgba(0,0,0,0.7)',
-                        color: 'white',
-                        padding: '8px 12px',
-                        borderRadius: '4px',
-                        fontSize: '12px'
-                      }}>
-                        Photo unavailable
-                      </div>
-                    )}
                   </div>
                   
                   {/* Right column with two smaller photos */}
@@ -504,21 +445,6 @@ const SharedAlbumPage = () => {
                             (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
                           }}
                         />
-                        {smallPhoto1.isUploaded && (
-                          <div style={{
-                            position: 'absolute',
-                            top: '50%',
-                            left: '50%',
-                            transform: 'translate(-50%, -50%)',
-                            backgroundColor: 'rgba(0,0,0,0.7)',
-                            color: 'white',
-                            padding: '6px 10px',
-                            borderRadius: '4px',
-                            fontSize: '10px'
-                          }}>
-                            Photo unavailable
-                          </div>
-                        )}
                       </div>
                     )}
                     
@@ -545,21 +471,6 @@ const SharedAlbumPage = () => {
                             (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
                           }}
                         />
-                        {smallPhoto2.isUploaded && (
-                          <div style={{
-                            position: 'absolute',
-                            top: '50%',
-                            left: '50%',
-                            transform: 'translate(-50%, -50%)',
-                            backgroundColor: 'rgba(0,0,0,0.7)',
-                            color: 'white',
-                            padding: '6px 10px',
-                            borderRadius: '4px',
-                            fontSize: '10px'
-                          }}>
-                            Photo unavailable
-                          </div>
-                        )}
                       </div>
                     )}
                   </div>
@@ -626,21 +537,6 @@ const SharedAlbumPage = () => {
                           (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
                         }}
                       />
-                      {photo1.isUploaded && (
-                        <div style={{
-                          position: 'absolute',
-                          top: '50%',
-                          left: '50%',
-                          transform: 'translate(-50%, -50%) rotate(2deg)',
-                          backgroundColor: 'rgba(0,0,0,0.7)',
-                          color: 'white',
-                          padding: '6px 10px',
-                          borderRadius: '4px',
-                          fontSize: '10px'
-                        }}>
-                          Unavailable
-                        </div>
-                      )}
                     </div>
                   )}
                   
@@ -668,21 +564,6 @@ const SharedAlbumPage = () => {
                           (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
                         }}
                       />
-                      {photo2.isUploaded && (
-                        <div style={{
-                          position: 'absolute',
-                          top: '50%',
-                          left: '50%',
-                          transform: 'translate(-50%, -50%) rotate(-1deg)',
-                          backgroundColor: 'rgba(0,0,0,0.7)',
-                          color: 'white',
-                          padding: '6px 10px',
-                          borderRadius: '4px',
-                          fontSize: '10px'
-                        }}>
-                          Unavailable
-                        </div>
-                      )}
                     </div>
                   )}
                   
@@ -710,21 +591,6 @@ const SharedAlbumPage = () => {
                           (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
                         }}
                       />
-                      {photo3.isUploaded && (
-                        <div style={{
-                          position: 'absolute',
-                          top: '50%',
-                          left: '50%',
-                          transform: 'translate(-50%, -50%) rotate(-2deg)',
-                          backgroundColor: 'rgba(0,0,0,0.7)',
-                          color: 'white',
-                          padding: '6px 10px',
-                          borderRadius: '4px',
-                          fontSize: '10px'
-                        }}>
-                          Unavailable
-                        </div>
-                      )}
                     </div>
                   )}
                   
@@ -752,21 +618,6 @@ const SharedAlbumPage = () => {
                           (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
                         }}
                       />
-                      {photo4.isUploaded && (
-                        <div style={{
-                          position: 'absolute',
-                          top: '50%',
-                          left: '50%',
-                          transform: 'translate(-50%, -50%) rotate(1deg)',
-                          backgroundColor: 'rgba(0,0,0,0.7)',
-                          color: 'white',
-                          padding: '6px 10px',
-                          borderRadius: '4px',
-                          fontSize: '10px'
-                        }}>
-                          Unavailable
-                        </div>
-                      )}
                     </div>
                   )}
                   
@@ -816,21 +667,6 @@ const SharedAlbumPage = () => {
                       (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
                     }}
                   />
-                  {photo.isUploaded && (
-                    <div style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      backgroundColor: 'rgba(0,0,0,0.7)',
-                      color: 'white',
-                      padding: '10px 15px',
-                      borderRadius: '5px',
-                      fontSize: '14px'
-                    }}>
-                      This photo is not available in shared view
-                    </div>
-                  )}
                   <div style={{
                     position: 'absolute',
                     bottom: '15px',

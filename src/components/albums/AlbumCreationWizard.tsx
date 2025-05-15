@@ -92,47 +92,36 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
 
       // Create an array of promises for fetching photos
       const photoPromises = [];
-      const uploadedPhotos = [];
 
-      // Process regular post photos and uploaded photos separately
+      // Process photos - only fetch from posts collection
       for (const photoId of photoIds) {
-        if (photoId.startsWith('uploaded_')) {
-          // For uploaded photos, we may not have access to the original data
-          // Use a transparent pixel as placeholder
-          uploadedPhotos.push({
-            id: photoId,
-            imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' // Transparent pixel
-          });
-        } else {
-          // For regular photos, fetch from posts collection
-          photoPromises.push(
-            getDoc(doc(db, 'posts', photoId)).then(docSnap => {
-              if (docSnap.exists()) {
-                const data = docSnap.data();
-                return {
-                  id: photoId,
-                  imageData: data.imageData || ''
-                };
-              }
-              return null;
-            })
-          );
-        }
+        // For regular photos, fetch from posts collection
+        photoPromises.push(
+          getDoc(doc(db, 'posts', photoId)).then(docSnap => {
+            if (docSnap.exists()) {
+              const data = docSnap.data();
+              return {
+                id: photoId,
+                imageData: data.imageData || ''
+              };
+            }
+            return null;
+          })
+        );
       }
 
       // Resolve all photo promises
       const fetchedPhotos = await Promise.all(photoPromises);
       
-      // Filter out any null values and combine with uploaded photos
+      // Filter out any null values
       const validPhotos = fetchedPhotos.filter(photo => photo !== null);
-      const allPhotos = [...validPhotos, ...uploadedPhotos];
 
       // Order photos according to the pages structure
       const orderedPhotos: any[] = [];
       albumData.pages.forEach((page: any) => {
         if (page.photos && Array.isArray(page.photos)) {
           page.photos.forEach((pagePhoto: any) => {
-            const matchingPhoto = allPhotos.find(p => p.id === pagePhoto.id);
+            const matchingPhoto = validPhotos.find(p => p.id === pagePhoto.id);
             if (matchingPhoto) {
               orderedPhotos.push(matchingPhoto);
             }
@@ -236,8 +225,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
             if (i < photos.length) {
               pagePhotos.push({
                 id: photos[i].id,
-                position: 'left',
-                isUploaded: photos[i].id.startsWith('uploaded_')
+                position: 'left'
               });
             }
             
@@ -245,8 +233,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
             if (i + 1 < photos.length) {
               pagePhotos.push({
                 id: photos[i + 1].id,
-                position: 'right',
-                isUploaded: photos[i + 1].id.startsWith('uploaded_')
+                position: 'right'
               });
             }
             
@@ -266,8 +253,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
             if (i < photos.length) {
               pagePhotos.push({
                 id: photos[i].id,
-                position: 'main',
-                isUploaded: photos[i].id.startsWith('uploaded_')
+                position: 'main'
               });
             }
             
@@ -275,8 +261,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
             if (i + 1 < photos.length) {
               pagePhotos.push({
                 id: photos[i + 1].id,
-                position: 'topRight',
-                isUploaded: photos[i + 1].id.startsWith('uploaded_')
+                position: 'topRight'
               });
             }
             
@@ -284,8 +269,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
             if (i + 2 < photos.length) {
               pagePhotos.push({
                 id: photos[i + 2].id,
-                position: 'bottomRight',
-                isUploaded: photos[i + 2].id.startsWith('uploaded_')
+                position: 'bottomRight'
               });
             }
             
@@ -306,8 +290,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
               if (i + j < photos.length) {
                 pagePhotos.push({
                   id: photos[i + j].id,
-                  position: positions[j],
-                  isUploaded: photos[i + j].id.startsWith('uploaded_')
+                  position: positions[j]
                 });
               }
             }
@@ -327,8 +310,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
               pageNumber: index + 1,
               photos: [{
                 id: photo.id,
-                position: 'center',
-                isUploaded: photo.id.startsWith('uploaded_')
+                position: 'center'
               }]
             });
           });
@@ -356,8 +338,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
         exportUrls: {
           pdf: '', // To be populated when PDF is generated
           flipbook: '' // To be populated when shared flipbook is created
-        },
-        uploadedPhotoCount: albumSettings.photos.filter(photo => photo.id.startsWith('uploaded_')).length
+        }
       };
       
       let docRef;
