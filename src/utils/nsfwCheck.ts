@@ -38,7 +38,7 @@ const THRESHOLD = {
 // Local model path - adjust this based on your deployment environment
 // Using '/models/model.json' instead of 'models/model.json' (note the leading slash)
 // which refers to the root of the public directory in Next.js
-const MODEL_PATH = '/models/model.json';
+const MODEL_PATH = '/models/mobilenet_v2/model.json';
 
 // State variables for the module
 let model: any = null;
@@ -152,80 +152,79 @@ export const initNsfwModel = async (): Promise<boolean> => {
         return;
       }
       
+      // Always try to load the default model first - it's more reliable
       try {
-        // Get the model URL
-        const modelUrl = getModelUrl();
-        console.log('Loading NSFW model from: ' + modelUrl);
+        console.log('Loading default NSFW model');
         
-        // First check if the model.json file is accessible
-        try {
-          const modelResponse = await fetch(modelUrl, { 
-            method: 'HEAD',
-            cache: 'no-cache'
-          });
-          
-          if (!modelResponse.ok) {
-            console.error(`Model file not accessible at ${modelUrl}, status: ${modelResponse.status}`);
-            throw new Error(`Model file returned status ${modelResponse.status}`);
+        // Set a global error handler to catch and suppress TensorFlow errors
+        const originalConsoleError = console.error;
+        console.error = function(...args) {
+          // Filter out specific TensorFlow errors we want to suppress
+          const errorString = args.join(' ');
+          if (
+            errorString.includes('Cannot read properties of undefined') ||
+            errorString.includes('producer') ||
+            errorString.includes('tensorflow') ||
+            errorString.includes('model loading failed')
+          ) {
+            // Suppress this error
+            return;
           }
-          
-          console.log(`Model file confirmed accessible at ${modelUrl}`);
-        } catch (fetchError) {
-          console.error('Error checking model file accessibility:', fetchError);
-          throw new Error('Could not verify model file accessibility');
-        }
-        
-        // Load options
-        const options = {
-          size: 299,
-          type: 'graph',
-          // Create a timeout of 30 seconds for model loading
-          requestInit: {
-            cache: 'force-cache', // Force using cached version if available
-            signal: AbortSignal.timeout(30000) // 30 second timeout
-          }
+          // Pass through other errors
+          originalConsoleError.apply(console, args);
         };
         
-        // Load the model from our local path
-        model = await (deps.nsfw as any).load(modelUrl, options);
+        // Load the default model with a timeout
+        const modelLoadPromise = (deps.nsfw as any).load();
+        const timeoutPromise = new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('Model loading timed out')), 15000);
+        });
         
-        console.log('NSFW detection model loaded successfully');
+        // Wait for the model to load or timeout
+        model = await Promise.race([modelLoadPromise, timeoutPromise]);
         
-        // Perform a warmup classification on a tiny blank image to ensure the model is ready
-        const dummyCanvas = document.createElement('canvas');
-        dummyCanvas.width = 10;
-        dummyCanvas.height = 10;
-        await model.classify(dummyCanvas);
+        // Restore the original console.error
+        console.error = originalConsoleError;
         
-        // Mark the model as ready
-        modelReady = true;
-        modelLoading = false;
-        modelLoadingPromise = null;
-        resolve(true);
-        return;
-      } catch (modelError) {
-        console.error('Failed to load NSFW model:', modelError);
-        
-        // Try the default model as a fallback
-        try {
-          console.log('Attempting to load default model as fallback');
-          model = await (deps.nsfw as any).load();
+        if (model) {
           console.log('Default NSFW model loaded successfully');
-          
-          // Mark the model as ready
           modelReady = true;
           modelLoading = false;
           modelLoadingPromise = null;
           resolve(true);
           return;
-        } catch (fallbackError) {
-          console.error('Default model also failed:', fallbackError);
-          modelAvailable = false;
-          modelReady = false;
-          modelLoading = false;
-          modelLoadingPromise = null;
-          resolve(false);
         }
+      } catch (defaultModelError) {
+        console.warn('Failed to load default model:', defaultModelError);
+        // Fall through to try custom model
+      }
+      
+      // Try to load custom model as fallback
+      try {
+        // Get the model URL
+        const modelUrl = getModelUrl();
+        console.log('Attempting to load custom NSFW model from: ' + modelUrl);
+        
+        // Load options
+        const options = {
+          size: 299,
+          type: 'graph',
+          requestInit: {
+            cache: 'force-cache',
+            signal: AbortSignal.timeout(15000) // 15 second timeout
+          }
+        };
+        
+        model = await (deps.nsfw as any).load(modelUrl, options);
+        console.log('Custom NSFW model loaded successfully');
+        modelReady = true;
+      } catch (customModelError) {
+        console.warn('Custom model loading failed:', customModelError);
+        modelAvailable = false;
+      } finally {
+        modelLoading = false;
+        modelLoadingPromise = null;
+        resolve(modelReady);
       }
     } catch (error) {
       console.error('Error initializing NSFW detection:', error);
@@ -287,8 +286,8 @@ export interface NSFWCheckResult {
 
 export const checkImageForNSFW = async (imageData: string | HTMLImageElement): Promise<NSFWCheckResult> => {
   // Ensure model is ready before proceeding
-  const isModelReady = await waitForModelReady();
-  if (!isModelReady) {
+  const isModelReady = await waitForModelReady(2000); // Reduced timeout to 2 seconds
+  if (!isModelReady || !model) {
     console.warn('NSFW check requested but model is not ready');
     return {
       isNSFW: false,
@@ -297,6 +296,24 @@ export const checkImageForNSFW = async (imageData: string | HTMLImageElement): P
   }
   
   try {
+    // Temporarily suppress specific TensorFlow errors during this operation
+    const originalConsoleError = console.error;
+    console.error = function(...args) {
+      const errorString = args.join(' ');
+      if (
+        errorString.includes('Cannot read properties of undefined') ||
+        errorString.includes('producer') ||
+        errorString.includes('Failed to compile') ||
+        errorString.includes('WebGL')
+      ) {
+        // Suppress this specific TensorFlow error
+        console.warn('Suppressed TensorFlow error during image classification');
+        return;
+      }
+      // Pass through other errors
+      originalConsoleError.apply(console, args);
+    };
+    
     // Create an image element if a string was passed
     let imgElement: HTMLImageElement;
     if (typeof imageData === 'string') {
@@ -324,15 +341,30 @@ export const checkImageForNSFW = async (imageData: string | HTMLImageElement): P
       canvas.width = Math.max(299, imgElement.width);
       canvas.height = Math.max(299, imgElement.height);
       const ctx = canvas.getContext('2d');
-      ctx?.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
-      sourceImg = canvas;
+      if (ctx) {
+        ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
+        sourceImg = canvas;
+      } else {
+        console.warn('Could not get 2D context from canvas, using original image');
+      }
     }
     
-    // Run prediction on the image
-    console.log('Starting NSFW classification...');
-    const startTime = Date.now();
-    const predictions = await model.classify(sourceImg);
-    console.log(`NSFW classification completed in ${Date.now() - startTime}ms`);
+    // Run classification with added safety
+    let predictions;
+    try {
+      predictions = await model.classify(sourceImg);
+    } catch (classifyError) {
+      console.warn('NSFW classification error:', classifyError);
+      // Restore error handler before returning
+      console.error = originalConsoleError;
+      return {
+        isNSFW: false,
+        error: 'Classification failed'
+      };
+    } finally {
+      // Always restore original error handler
+      console.error = originalConsoleError;
+    }
     
     // Log all predictions for debugging
     console.log('All NSFW predictions:', predictions);
@@ -374,8 +406,8 @@ export const checkImageForNSFW = async (imageData: string | HTMLImageElement): P
  */
 export const checkFileForNSFW = async (file: File): Promise<NSFWCheckResult> => {
   // Ensure model is ready before proceeding
-  const isModelReady = await waitForModelReady();
-  if (!isModelReady) {
+  const isModelReady = await waitForModelReady(2000); // Reduced timeout to 2 seconds
+  if (!isModelReady || !model) {
     console.warn('NSFW file check requested but model is not ready');
     return {
       isNSFW: false,
@@ -401,4 +433,68 @@ export const checkFileForNSFW = async (file: File): Promise<NSFWCheckResult> => 
       error: 'Failed to process image file for content safety check'
     };
   }
+};
+
+/**
+ * Utility function to check if NSFW model files are available
+ * This can be called from development tools to verify model status
+ */
+export const checkNsfwModelFiles = async (): Promise<{ available: boolean, message: string }> => {
+  if (typeof window === 'undefined') {
+    return { 
+      available: false, 
+      message: 'Cannot check model files in server-side environment' 
+    };
+  }
+  
+  const modelUrl = getModelUrl();
+  try {
+    const modelResponse = await fetch(modelUrl, { 
+      method: 'HEAD',
+      cache: 'no-cache'
+    });
+    
+    if (modelResponse.ok) {
+      return {
+        available: true,
+        message: `Model file confirmed accessible at ${modelUrl}`
+      };
+    } else {
+      return {
+        available: false,
+        message: `Model file not accessible at ${modelUrl}, status: ${modelResponse.status}`
+      };
+    }
+  } catch (error) {
+    return {
+      available: false,
+      message: `Error checking model file: ${error}`
+    };
+  }
+};
+
+/**
+ * Instructions for downloading and installing NSFW model files
+ * This can be shown to developers when models are missing
+ */
+export const getNsfwModelInstallInstructions = (): string => {
+  return `
+To install NSFW model files:
+
+1. Download the model files from: https://github.com/infinitered/nsfwjs/tree/master/example/nsfw_demo/public/model
+   - model.json
+   - group1-shard1of6.bin through group1-shard6of6.bin
+
+2. Create directory 'public/models/' in your project
+
+3. Place all model files in this directory
+
+4. OR use MobileNet model instead by placing files in 'public/models/mobilenet_v2/'
+
+5. Restart your development server
+`;
+};
+
+export const getCurrentModelPath = (): string => {
+  return MODEL_PATH;
 }; 

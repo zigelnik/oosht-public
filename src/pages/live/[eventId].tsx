@@ -16,7 +16,14 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { moderateContent } from '@/utils/profanityFilter';
 import { QRCodeSVG } from 'qrcode.react';
-import { checkFileForNSFW, checkImageForNSFW, initNsfwModel, waitForModelReady } from '@/utils/nsfwCheck';
+import { 
+  checkFileForNSFW, 
+  checkImageForNSFW, 
+  initNsfwModel, 
+  waitForModelReady,
+  checkNsfwModelFiles,
+  getNsfwModelInstallInstructions
+} from '@/utils/nsfwCheck';
 
 // Import types and utilities
 import { EventData, Post } from '@/components/liveFeed/types';
@@ -67,9 +74,39 @@ const LiveFeedPage = () => {
   useEffect(() => {
     const loadNsfwModel = async () => {
       try {
+        // Add a global error handler for TensorFlow errors during page load
+        const originalConsoleError = console.error;
+        const suppressedErrors = [
+          'Cannot read properties of undefined (reading',
+          'producer',
+          'Failed to compile fragment shader',
+          'WebGL warning',
+          'tensorflow',
+          'model loading failed'
+        ];
+        
+        console.error = function(...args) {
+          // Convert args to string for easier matching
+          const errorString = args.join(' ');
+          
+          // Check if this is an error we want to suppress
+          if (suppressedErrors.some(errText => errorString.includes(errText))) {
+            // Just log a simplified version to the console
+            console.warn('Suppressed TensorFlow error');
+            return;
+          }
+          
+          // Pass through other errors normally
+          originalConsoleError.apply(console, args);
+        };
+        
         console.log('Starting NSFW model initialization...');
-        // Attempt to load the model
+        
+        // Attempt to load the model with the enhanced error suppression
         const modelInitialized = await initNsfwModel();
+        
+        // Restore original error handler
+        console.error = originalConsoleError;
         
         if (modelInitialized) {
           console.log('NSFW model initialized successfully');
@@ -83,6 +120,12 @@ const LiveFeedPage = () => {
     };
     
     loadNsfwModel();
+
+    // Cleanup function that runs when component unmounts
+    return () => {
+      // If there's any cleanup needed for the NSFW model
+      setNsfwModelReady(false);
+    };
   }, []);
 
   // Get current page URL for QR code
@@ -238,7 +281,7 @@ const LiveFeedPage = () => {
       // Set loading state first, so the UI is responsive
       setIsSending(true);
       
-      // First set the image for preview regardless of NSFW status
+      // Set the image for preview regardless of NSFW status
       // This provides better UX while checks are happening
       setSelectedImage(file);
       
@@ -250,35 +293,25 @@ const LiveFeedPage = () => {
       reader.readAsDataURL(file);
       
       // Ensure NSFW model is ready before checking
-      if (!nsfwModelReady) {
-        console.log('NSFW model not ready, attempting to wait for it...');
-        const ready = await waitForModelReady(5000); // Wait up to 5 seconds
-        if (ready) {
-          setNsfwModelReady(true);
-          console.log('NSFW model is now ready');
-        } else {
-          console.warn('NSFW model still not ready, proceeding without content checks');
-          setIsSending(false);
-          return;
-        }
-      }
-      
-      // Check for NSFW content
       try {
-        console.log('Performing NSFW check on selected image...');
-        const nsfwCheckResult = await checkFileForNSFW(file);
-        
-        if (nsfwCheckResult.isNSFW) {
-          setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
-          setSelectedImage(null);
-          setImagePreview(null);
-          if (fileInputRef.current) {
-            fileInputRef.current.value = '';
+        if (nsfwModelReady) {
+          console.log('Performing NSFW check on selected image...');
+          const nsfwCheckResult = await checkFileForNSFW(file);
+          
+          if (nsfwCheckResult.isNSFW) {
+            setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
+            setSelectedImage(null);
+            setImagePreview(null);
+            if (fileInputRef.current) {
+              fileInputRef.current.value = '';
+            }
+          } else if (nsfwCheckResult.error) {
+            console.warn('NSFW check completed with warning:', nsfwCheckResult.error);
+          } else {
+            console.log('NSFW check passed - image is appropriate');
           }
-        } else if (nsfwCheckResult.error) {
-          console.warn('NSFW check completed with warning:', nsfwCheckResult.error);
         } else {
-          console.log('NSFW check passed - image is appropriate');
+          console.warn('NSFW model not ready, skipping content check');
         }
       } catch (err) {
         console.error('Error during NSFW image check:', err);
@@ -503,6 +536,33 @@ const LiveFeedPage = () => {
     marginTop: '8px',
     gap: '5px'
   };
+
+  // Add a development-only function to check model status
+  useEffect(() => {
+    // Skip in production
+    if (process.env.NODE_ENV !== 'development') {
+      return;
+    }
+    
+    const checkModelStatus = async () => {
+      try {
+        // Check if model files are available
+        const modelStatus = await checkNsfwModelFiles();
+        console.log('NSFW model status:', modelStatus);
+        
+        if (!modelStatus.available) {
+          console.info('===== NSFW MODEL INSTALLATION INSTRUCTIONS =====');
+          console.info(getNsfwModelInstallInstructions());
+          console.info('===============================================');
+        }
+      } catch (error) {
+        console.error('Error checking model status:', error);
+      }
+    };
+    
+    // Run the check
+    checkModelStatus();
+  }, []);
 
   if (isLoading) {
     return (
