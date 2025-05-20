@@ -33,6 +33,7 @@ interface Album {
   coverTexture?: string; // For the cover texture/background
   coverBorder?: string;  // For the cover border style
   coverShadow?: string;  // For the cover shadow effect
+  coverImageUrl?: string; // Custom cover image URL
   designSettings: {
     color: string;
     font: string;
@@ -337,7 +338,9 @@ const SharedAlbumPage = () => {
               width: '100%',
               height: '100%',
               padding: '20px', 
-              background: `linear-gradient(45deg, ${album.designSettings?.color || album.backgroundColor || '#ffffff'}, ${album.designSettings?.color || album.backgroundColor || '#ffffff'})`,
+              background: album.coverImageUrl 
+                ? `url(${album.coverImageUrl}) center/cover no-repeat`
+                : `linear-gradient(45deg, ${album.designSettings?.color || album.backgroundColor || '#ffffff'}, ${album.designSettings?.color || album.backgroundColor || '#ffffff'})`,
               borderRadius: '5px',
               position: 'relative',
               display: 'flex',
@@ -346,28 +349,36 @@ const SharedAlbumPage = () => {
               alignItems: 'center'
             }}
           >
-            <h1 style={{ 
-              fontSize: '32px', 
-              marginBottom: '20px',
-              color: '#333',
-              textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
-            }}>
-              {album.title}
-            </h1>
-            <p style={{ 
-              fontSize: '16px',
-              fontStyle: 'italic',
-              color: '#555'
-            }}>
-              Created for {album.eventName}
-            </p>
+            {/* Title and subtitle with optional semi-transparent background */}
             <div style={{
-              marginTop: '30px',
-              fontSize: '14px',
-              color: '#777',
-              fontStyle: 'italic'
+              padding: '15px',
+              borderRadius: '5px',
+              backgroundColor: album.coverImageUrl ? 'rgba(255, 255, 255, 0.7)' : 'transparent',
+              backdropFilter: album.coverImageUrl ? 'blur(5px)' : 'none',
             }}>
-              flip page to view album
+              <h1 style={{ 
+                fontSize: '32px', 
+                marginBottom: '20px',
+                color: '#333',
+                textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
+              }}>
+                {album.title}
+              </h1>
+              <p style={{ 
+                fontSize: '16px',
+                fontStyle: 'italic',
+                color: '#555'
+              }}>
+                Created for {album.eventName}
+              </p>
+              <div style={{
+                marginTop: '30px',
+                fontSize: '14px',
+                color: '#777',
+                fontStyle: 'italic'
+              }}>
+                flip page to view album
+              </div>
             </div>
           </div>
         }

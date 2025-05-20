@@ -457,7 +457,7 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
       width: '100%',
       height: '200px',
       marginTop: '15px',
-      position: 'relative',
+      position: 'relative' as const,
       border: '1px solid #ddd',
       borderRadius: '4px',
       overflow: 'hidden'
@@ -548,16 +548,39 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
           />
           
           {coverPhotoPreview && (
-            <div style={styles.imagePreviewContainer}>
-              <img 
-                src={coverPhotoPreview} 
-                alt="Cover preview" 
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover'
+            <div>
+              <div style={styles.imagePreviewContainer}>
+                <img 
+                  src={coverPhotoPreview} 
+                  alt="Cover preview" 
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover'
+                  }}
+                />
+              </div>
+              <button
+                onClick={() => {
+                  setCoverPhotoPreview(null);
+                  updateSettings({ coverImageUrl: null });
                 }}
-              />
+                style={{
+                  backgroundColor: '#f44336',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '4px',
+                  padding: '8px 12px',
+                  marginTop: '10px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '14px'
+                }}
+              >
+                <span style={{ marginRight: '5px' }}>✕</span> Remove Custom Cover Image
+              </button>
             </div>
           )}
         </div>
@@ -589,31 +612,6 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
                 <div>
                   <div style={styles.styleName}>{style.name}</div>
                   <div style={styles.styleDescription}>{style.description}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Layout options */}
-          <div style={styles.layoutTitle}>Choose Photo Layout</div>
-          <p>Select how your photos will be arranged inside the album.</p>
-
-          <div style={styles.grid}>
-            {layoutOptions.map((layout) => (
-              <div
-                key={layout.id}
-                style={{
-                  ...styles.layoutCard,
-                  ...(albumSettings.layout === layout.id ? styles.selectedLayoutCard : {})
-                }}
-                onClick={() => handleLayoutSelection(layout.id)}
-              >
-                <div style={{ height: '80px', margin: '0 auto' }}>
-                  {layout.icon}
-                </div>
-                <div>
-                  <div style={styles.styleName}>{layout.name}</div>
-                  <div style={styles.styleDescription}>{layout.description}</div>
                 </div>
               </div>
             ))}
@@ -727,6 +725,7 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
         <div style={styles.coverPreviewTitle}>Cover Preview</div>
         <div style={styles.albumPreview}>
           <div 
+            key={`${albumSettings.coverTitle}-${albumSettings.coverSubtitle}-${albumSettings.textColor}-${coverPhotoPreview ? 'image' : 'style'}`}
             style={{
               width: '100%',
               height: '100%',
@@ -740,20 +739,21 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
               fontFamily: albumSettings.fontFamily
             }}
           >
-            {!coverPhotoPreview && (
-              <div style={{ 
-                padding: '20px', 
-                textAlign: 'center' as const,
-                color: albumSettings.textColor || '#000'
-              }}>
-                <h2 style={{ margin: '0 0 10px 0', fontSize: '24px' }}>
-                  {albumSettings.coverTitle || 'My Album'}
-                </h2>
-                <div style={{ fontSize: '16px' }}>
-                  {albumSettings.coverSubtitle || new Date().getFullYear()}
-                </div>
+            <div style={{ 
+              padding: '10px', 
+              textAlign: 'center' as const,
+              color: albumSettings.textColor || '#000',
+              backgroundColor: coverPhotoPreview ? 'rgba(255, 255, 255, 0.7)' : 'transparent',
+              backdropFilter: coverPhotoPreview ? 'blur(5px)' : 'none',
+              borderRadius: '5px',
+            }}>
+              <h2 style={{ margin: '0 0 10px 0', fontSize: '24px' }}>
+                {albumSettings.coverTitle || 'My Album'}
+              </h2>
+              <div style={{ fontSize: '16px' }}>
+                {albumSettings.coverSubtitle || new Date().getFullYear()}
               </div>
-            )}
+            </div>
           </div>
         </div>
       </div>

@@ -184,33 +184,37 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events, upda
               alignItems: 'center'
             }}
           >
-            {!albumSettings.coverImageUrl && (
-              <>
-                <h1 style={{ 
-                  fontSize: '32px', 
-                  marginBottom: '20px',
-                  color: albumSettings.textColor || '#333',
-                  textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
-                }}>
-                  {albumSettings.coverTitle || eventName}
-                </h1>
-                <p style={{ 
-                  fontSize: '16px',
-                  fontStyle: 'italic',
-                  color: albumSettings.textColor || '#555'
-                }}>
-                  {albumSettings.coverSubtitle || `Created on ${new Date().toLocaleDateString()}`}
-                </p>
-                <div style={{
-                  marginTop: '30px',
-                  fontSize: '14px',
-                  color: albumSettings.textColor ? `${albumSettings.textColor}99` : '#777',
-                  fontStyle: 'italic'
-                }}>
-                  flip page to view album
-                </div>
-              </>
-            )}
+            {/* Always show title and subtitle, regardless of cover image */}
+            <div style={{
+              padding: '15px',
+              borderRadius: '5px',
+              backgroundColor: albumSettings.coverImageUrl ? 'rgba(255, 255, 255, 0.7)' : 'transparent',
+              backdropFilter: albumSettings.coverImageUrl ? 'blur(5px)' : 'none',
+            }}>
+              <h1 style={{ 
+                fontSize: '32px', 
+                marginBottom: '20px',
+                color: albumSettings.textColor || '#333',
+                textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
+              }}>
+                {albumSettings.coverTitle || eventName}
+              </h1>
+              <p style={{ 
+                fontSize: '16px',
+                fontStyle: 'italic',
+                color: albumSettings.textColor || '#555'
+              }}>
+                {albumSettings.coverSubtitle || `Created on ${new Date().toLocaleDateString()}`}
+              </p>
+              <div style={{
+                marginTop: '30px',
+                fontSize: '14px',
+                color: albumSettings.textColor ? `${albumSettings.textColor}99` : '#777',
+                fontStyle: 'italic'
+              }}>
+                flip page to view album
+              </div>
+            </div>
           </div>
         }
       />
