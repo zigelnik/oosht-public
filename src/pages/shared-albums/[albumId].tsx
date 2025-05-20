@@ -38,6 +38,12 @@ interface Album {
     color: string;
     font: string;
     layout: string;
+    coverImageUrl?: string | null;
+    textColor?: string;
+    coverSubtitle?: string;
+    coverTexture?: string;
+    coverBorder?: string;
+    coverShadow?: string;
   };
   title: string;
   pages?: {
@@ -338,10 +344,14 @@ const SharedAlbumPage = () => {
               width: '100%',
               height: '100%',
               padding: '20px', 
-              background: album.coverImageUrl 
-                ? `url(${album.coverImageUrl}) center/cover no-repeat`
-                : `linear-gradient(45deg, ${album.designSettings?.color || album.backgroundColor || '#ffffff'}, ${album.designSettings?.color || album.backgroundColor || '#ffffff'})`,
+              background: (album.designSettings?.coverImageUrl || album.coverImageUrl)
+                ? `url(${album.designSettings?.coverImageUrl || album.coverImageUrl}) center/cover no-repeat`
+                : album.designSettings?.coverTexture || album.coverTexture 
+                  ? album.designSettings?.coverTexture || album.coverTexture
+                  : `linear-gradient(45deg, ${album.designSettings?.color || album.backgroundColor || '#ffffff'}, ${album.designSettings?.color || album.backgroundColor || '#ffffff'})`,
+              border: album.designSettings?.coverBorder || album.coverBorder || 'none',
               borderRadius: '5px',
+              boxShadow: album.designSettings?.coverShadow || album.coverShadow || 'none',
               position: 'relative',
               display: 'flex',
               flexDirection: 'column',
@@ -353,29 +363,32 @@ const SharedAlbumPage = () => {
             <div style={{
               padding: '15px',
               borderRadius: '5px',
-              backgroundColor: album.coverImageUrl ? 'rgba(255, 255, 255, 0.7)' : 'transparent',
-              backdropFilter: album.coverImageUrl ? 'blur(5px)' : 'none',
+              backgroundColor: (album.designSettings?.coverImageUrl || album.coverImageUrl) ? 'rgba(255, 255, 255, 0.7)' : 'transparent',
+              backdropFilter: (album.designSettings?.coverImageUrl || album.coverImageUrl) ? 'blur(5px)' : 'none',
             }}>
               <h1 style={{ 
                 fontSize: '32px', 
                 marginBottom: '20px',
-                color: '#333',
-                textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
+                color: album.designSettings?.textColor || '#333',
+                textShadow: '1px 1px 2px rgba(0,0,0,0.1)',
+                fontFamily: album.designSettings?.font || album.fontFamily || 'Arial, sans-serif'
               }}>
                 {album.title}
               </h1>
               <p style={{ 
                 fontSize: '16px',
                 fontStyle: 'italic',
-                color: '#555'
+                color: album.designSettings?.textColor || '#555',
+                fontFamily: album.designSettings?.font || album.fontFamily || 'Arial, sans-serif'
               }}>
-                Created for {album.eventName}
+                {album.designSettings?.coverSubtitle || `Created for ${album.eventName}`}
               </p>
               <div style={{
                 marginTop: '30px',
                 fontSize: '14px',
-                color: '#777',
-                fontStyle: 'italic'
+                color: album.designSettings?.textColor ? `${album.designSettings.textColor}99` : '#777',
+                fontStyle: 'italic',
+                fontFamily: album.designSettings?.font || album.fontFamily || 'Arial, sans-serif'
               }}>
                 flip page to view album
               </div>

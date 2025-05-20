@@ -561,6 +561,7 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
                 />
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setCoverPhotoPreview(null);
                   updateSettings({ coverImageUrl: null });
@@ -569,9 +570,9 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
                   backgroundColor: '#f44336',
                   color: 'white',
                   border: 'none',
-                  borderRadius: '4px',
                   padding: '8px 12px',
                   marginTop: '10px',
+                  borderRadius: '4px',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',

@@ -17,6 +17,7 @@ interface Album {
     coverTexture: string;
     coverBorder: string;
     coverShadow: string;
+    coverImageUrl?: string | null;
   };
   pages: Array<any>;
   eventId: string;
@@ -192,12 +193,21 @@ const SavedAlbums = () => {
               <div 
                 style={{
                   ...styles.coverPreview,
-                  background: album.designSettings.coverTexture || 'linear-gradient(45deg, #f5f5f5, #ffffff)',
+                  background: album.designSettings.coverImageUrl 
+                    ? `url(${album.designSettings.coverImageUrl}) center/cover no-repeat`
+                    : album.designSettings.coverTexture || 'linear-gradient(45deg, #f5f5f5, #ffffff)',
                   border: album.designSettings.coverBorder || '1px solid #e0e0e0',
                   boxShadow: album.designSettings.coverShadow || '0 4px 8px rgba(0,0,0,0.1)'
                 }}
               >
-                <div style={{ textAlign: 'center', fontFamily: album.designSettings.font }}>
+                <div style={{ 
+                  textAlign: 'center', 
+                  fontFamily: album.designSettings.font,
+                  padding: '10px',
+                  backgroundColor: album.designSettings.coverImageUrl ? 'rgba(255, 255, 255, 0.7)' : 'transparent',
+                  borderRadius: '5px',
+                  margin: '0 auto'
+                }}>
                   {album.title || album.eventName}
                 </div>
               </div>
