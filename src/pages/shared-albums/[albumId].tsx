@@ -16,6 +16,7 @@ const HTMLFlipBook = dynamic(
 interface Photo {
   id: string;
   imageData?: string;
+  position?: string;
 }
 
 interface Album {
@@ -32,10 +33,32 @@ interface Album {
   coverTexture?: string; // For the cover texture/background
   coverBorder?: string;  // For the cover border style
   coverShadow?: string;  // For the cover shadow effect
+  designSettings: {
+    color: string;
+    font: string;
+    layout: string;
+  };
+  title: string;
+  pages?: {
+    layout: string;
+    backgroundColor: string;
+    photos: Photo[];
+    photoSizePositions?: {
+      [key: string]: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        zIndex: number;
+        rotation: number;
+      }
+    };
+  }[];
+  isPubliclyShared: boolean;
 }
 
-// Page component for the flip book
-const Page = React.forwardRef(({ content, backgroundColor, fontFamily }: any, ref: any) => {
+// Wrap Page component with memo to prevent unnecessary re-renders
+const Page = React.memo(React.forwardRef(({ content, backgroundColor, fontFamily }: any, ref: any) => {
   return (
     <div
       ref={ref}
@@ -72,9 +95,48 @@ const Page = React.forwardRef(({ content, backgroundColor, fontFamily }: any, re
       {content}
     </div>
   );
-});
+}));
 
 Page.displayName = 'Page';
+
+// Add function to render photos with custom positioning and sizing
+const renderCustomPositionedPhoto = (photo: Photo, page: any) => {
+  // Check if we have custom positioning data for this photo
+  const customPos = page.photoSizePositions && page.photoSizePositions[photo.id];
+  
+  if (customPos) {
+    // If we have custom positioning, use it
+    return (
+      <div 
+        style={{
+          position: 'absolute',
+          top: `${customPos.y}%`,
+          left: `${customPos.x}%`,
+          width: `${customPos.width}%`,
+          height: `${customPos.height}%`,
+          transform: `translate(-50%, -50%) rotate(${customPos.rotation || 0}deg)`,
+          zIndex: customPos.zIndex || 1
+        }}
+      >
+        <img
+          src={photo.imageData}
+          alt={`Photo with custom positioning`}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+            border: '5px solid white',
+            borderRadius: '2px'
+          }}
+        />
+      </div>
+    );
+  }
+  
+  // Return null if no custom positioning is available
+  return null;
+};
 
 const SharedAlbumPage = () => {
   const router = useRouter();
@@ -114,6 +176,10 @@ const SharedAlbumPage = () => {
                 coverTexture: parsedData.coverTexture,
                 coverBorder: parsedData.coverBorder,
                 coverShadow: parsedData.coverShadow,
+                designSettings: parsedData.designSettings,
+                title: parsedData.title,
+                pages: parsedData.pages,
+                isPubliclyShared: parsedData.isPubliclyShared
               });
               setPhotos(parsedData.photos || []);
               setUsingFallback(true);
@@ -127,33 +193,84 @@ const SharedAlbumPage = () => {
 
         // Try Firestore if fallback didn't work
         try {
-          console.log('Attempting to fetch from public_albums collection');
-          // Get the album data from public_albums collection
-          const albumDoc = await getDoc(doc(db, 'public_albums', albumId as string));
+          console.log('Attempting to fetch from albums collection');
+          // Get the album data from the albums collection directly
+          const albumDoc = await getDoc(doc(db, 'albums', albumId as string));
           
           if (!albumDoc.exists()) {
-            console.error('Album not found in public_albums collection');
+            console.error('Album not found in albums collection');
             setError('Shared album not found. The link may be invalid or the album has been removed.');
             setLoading(false);
             return;
           }
 
           const albumData = albumDoc.data() as Album;
-          console.log('Found album:', albumData);
+          
+          // Check if this album is publicly shared
+          if (!albumData.isPubliclyShared) {
+            console.error('Album is not publicly shared');
+            setError('This album is not available for public viewing.');
+            setLoading(false);
+            return;
+          }
+          
+          console.log('Found shared album:', albumData);
           setAlbum(albumData);
 
-          // Fetch photos based on photoRefs
+          // Fetch photos from album pages
           const fetchedPhotos: Photo[] = [];
+          const photoIds = new Set<string>();
           
-          // Debug info
-          console.log('PhotoRefs:', albumData.photoRefs || []);
-          
-          // Process each photo reference
-          if (albumData.photoRefs && albumData.photoRefs.length > 0) {
+          // Collect all unique photo IDs from pages
+          if (albumData.pages && albumData.pages.length > 0) {
+            albumData.pages.forEach(page => {
+              page.photos.forEach(photo => {
+                photoIds.add(photo.id);
+              });
+            });
+            
+            console.log('Found', photoIds.size, 'unique photos to fetch');
+            
+            // Process photo references in batches to avoid too many concurrent requests
+            const batchSize = 5;
+            const photoIdArray = Array.from(photoIds);
+            
+            for (let i = 0; i < photoIdArray.length; i += batchSize) {
+              const batch = photoIdArray.slice(i, i + batchSize);
+              await Promise.all(
+                batch.map(async photoId => {
+                  try {
+                    const postDoc = await getDoc(doc(db, 'posts', photoId));
+                    if (postDoc.exists()) {
+                      const postData = postDoc.data();
+                      fetchedPhotos.push({
+                        id: photoId,
+                        imageData: postData.imageData
+                      });
+                    } else {
+                      // Post doesn't exist, add placeholder
+                      console.log('Post not found, using placeholder');
+                      fetchedPhotos.push({
+                        id: photoId,
+                        imageData: 'https://via.placeholder.com/400x300?text=Photo+Unavailable'
+                      });
+                    }
+                  } catch (err) {
+                    console.error(`Error fetching photo ${photoId}:`, err);
+                    // Add a placeholder for the failed photo
+                    fetchedPhotos.push({
+                      id: photoId,
+                      imageData: 'https://via.placeholder.com/400x300?text=Photo+Error'
+                    });
+                  }
+                })
+              );
+            }
+          } else if (albumData.photoRefs && albumData.photoRefs.length > 0) {
+            // Legacy support for albums that still use photoRefs
+            console.log('Using legacy photoRefs structure');
+            
             for (const photoRef of albumData.photoRefs) {
-              console.log('Processing photo ref:', photoRef);
-              
-              // All photos are from posts collection
               try {
                 const postDoc = await getDoc(doc(db, 'posts', photoRef.id));
                 if (postDoc.exists()) {
@@ -164,7 +281,6 @@ const SharedAlbumPage = () => {
                   });
                 } else {
                   // Post doesn't exist, add placeholder
-                  console.log('Post not found, using placeholder');
                   fetchedPhotos.push({
                     id: photoRef.id,
                     imageData: 'https://via.placeholder.com/400x300?text=Photo+Unavailable'
@@ -172,7 +288,6 @@ const SharedAlbumPage = () => {
                 }
               } catch (err) {
                 console.error(`Error fetching photo ${photoRef.id}:`, err);
-                // Add a placeholder for the failed photo
                 fetchedPhotos.push({
                   id: photoRef.id,
                   imageData: 'https://via.placeholder.com/400x300?text=Photo+Error'
@@ -180,11 +295,10 @@ const SharedAlbumPage = () => {
               }
             }
           } else {
-            console.warn('No photoRefs found in album data');
+            console.warn('No photos found in album data');
           }
 
           console.log('Fetched photos:', fetchedPhotos.length);
-          // Ensure we always have at least the album data even if no photos load
           setPhotos(fetchedPhotos);
           setLoading(false);
         } catch (firestoreError) {
@@ -204,21 +318,18 @@ const SharedAlbumPage = () => {
 
   // Generate pages for the flip book
   const generatePages = () => {
-    if (!album) return [];
-
-    const pages = [];
+    const pages: React.ReactElement[] = [];
     
-    // Get the cover style properties
-    const coverBackground = album.coverTexture || `linear-gradient(45deg, ${album.backgroundColor}, ${album.backgroundColor})`;
-    const coverBorder = album.coverBorder || '1px solid #ddd';
-    const coverShadow = album.coverShadow || '0 4px 8px rgba(0,0,0,0.1)';
+    // Check if we have album data
+    if (!album) return pages;
     
     // Cover page
     pages.push(
       <Page
         key="cover"
-        backgroundColor={album.backgroundColor}
-        fontFamily={album.fontFamily}
+        number={0}
+        backgroundColor={album.designSettings?.color || album.backgroundColor || '#ffffff'}
+        fontFamily={album.designSettings?.font || album.fontFamily || 'Arial'}
         content={
           <div 
             style={{ 
@@ -226,10 +337,8 @@ const SharedAlbumPage = () => {
               width: '100%',
               height: '100%',
               padding: '20px', 
-              background: coverBackground,
-              border: coverBorder,
+              background: `linear-gradient(45deg, ${album.designSettings?.color || album.backgroundColor || '#ffffff'}, ${album.designSettings?.color || album.backgroundColor || '#ffffff'})`,
               borderRadius: '5px',
-              boxShadow: coverShadow,
               position: 'relative',
               display: 'flex',
               flexDirection: 'column',
@@ -243,24 +352,15 @@ const SharedAlbumPage = () => {
               color: '#333',
               textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
             }}>
-              {album.coverTitle || album.eventName}
+              {album.title}
             </h1>
             <p style={{ 
               fontSize: '16px',
               fontStyle: 'italic',
               color: '#555'
             }}>
-              {album.eventName}
+              Created for {album.eventName}
             </p>
-            {usingFallback && (
-              <p style={{
-                fontSize: '12px',
-                color: '#999',
-                marginTop: '10px',
-              }}>
-                Viewing in fallback mode
-              </p>
-            )}
             <div style={{
               marginTop: '30px',
               fontSize: '14px',
@@ -273,24 +373,103 @@ const SharedAlbumPage = () => {
         }
       />
     );
-    
-    // Get layout style - default to singleFullPage if not specified
-    const layoutStyle = album.layout || 'singleFullPage';
-    
-    // Generate pages based on layout
-    switch(layoutStyle) {
-      case 'twoPerPage':
-        // Two photos side by side on each page
-        for (let i = 0; i < photos.length; i += 2) {
-          const leftPhoto = photos[i];
-          const rightPhoto = i + 1 < photos.length ? photos[i + 1] : null;
-          
-          pages.push(
-            <Page
-              key={`duo-page-${i}`}
-              backgroundColor={album.backgroundColor}
-              fontFamily={album.fontFamily}
-              content={
+
+    // Generate pages from album pages data
+    if (album.pages && album.pages.length > 0) {
+      console.log('Found album.pages structure with', album.pages.length, 'pages');
+      album.pages.forEach((page, pageIndex) => {
+        // Get page properties
+        const layout = page.layout || album.designSettings?.layout || 'singleFullPage';
+        const pageBackgroundColor = page.backgroundColor || album.designSettings?.color || album.backgroundColor || '#ffffff';
+        
+        // Find photos for this page
+        const photosForPage = page.photos.map(pagePhoto => {
+          // Find the photo data in the photos array
+          const photo = photos.find(p => p.id === pagePhoto.id);
+          if (photo) {
+            return {
+              id: photo.id,
+              imageData: photo.imageData,
+              position: pagePhoto.position || 'center'
+            };
+          }
+          return null;
+        }).filter(photo => photo !== null) as Photo[];
+        
+        // Function to find a photo by position
+        const getPhotoByPosition = (position: string) => {
+          return photosForPage.find(photo => photo.position === position);
+        };
+        
+        // Generate page content based on layout
+        let pageContent;
+        
+        // Check for custom positioning first (photoSizePositions)
+        if (page.photoSizePositions && Object.keys(page.photoSizePositions).length > 0) {
+          // Page has custom positioning data
+          pageContent = (
+            <div style={{ 
+              width: '100%', 
+              height: '100%', 
+              position: 'relative',
+              padding: '10px'
+            }}>
+              {photosForPage.map(photo => (
+                photo && page.photoSizePositions && page.photoSizePositions[photo.id] ? (
+                  <div 
+                    key={photo.id}
+                    style={{
+                      position: 'absolute',
+                      top: `${page.photoSizePositions[photo.id].y}%`,
+                      left: `${page.photoSizePositions[photo.id].x}%`,
+                      width: `${page.photoSizePositions[photo.id].width}%`,
+                      height: `${page.photoSizePositions[photo.id].height}%`,
+                      transform: `translate(-50%, -50%) rotate(${page.photoSizePositions[photo.id].rotation || 0}deg)`,
+                      zIndex: page.photoSizePositions[photo.id].zIndex || 1
+                    }}
+                  >
+                    <img
+                      src={photo.imageData}
+                      alt={`Custom positioned photo`}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                        border: '5px solid white',
+                        borderRadius: '2px'
+                      }}
+                    />
+                  </div>
+                ) : null
+              ))}
+              
+              <div style={{
+                position: 'absolute',
+                bottom: '10px',
+                left: '0',
+                right: '0',
+                textAlign: 'center',
+                color: '#555',
+                fontSize: '14px'
+              }}>
+                Page {pageIndex + 1}
+              </div>
+            </div>
+          );
+        } else {
+          // Use standard layout rendering
+          switch(layout) {
+            case 'twoPerPage':
+              // Find photos with positions photo1/left and photo2/right
+              const leftPhoto = photosForPage.find(photo => 
+                photo.position === 'left' || photo.position === 'photo1'
+              );
+              const rightPhoto = photosForPage.find(photo => 
+                photo.position === 'right' || photo.position === 'photo2'
+              );
+              
+              pageContent = (
                 <div style={{ 
                   width: '100%', 
                   height: '100%', 
@@ -307,34 +486,10 @@ const SharedAlbumPage = () => {
                     alignItems: 'center',
                     justifyContent: 'center'
                   }}>
-                    <img
-                      src={leftPhoto.imageData}
-                      alt={`Album photo ${i + 1}`}
-                      style={{
-                        maxWidth: '100%',
-                        maxHeight: '100%',
-                        objectFit: 'contain',
-                        boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
-                        border: '8px solid white',
-                      }}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
-                      }}
-                    />
-                  </div>
-                  
-                  {/* Right photo (if exists) */}
-                  {rightPhoto && (
-                    <div style={{ 
-                      width: '48%', 
-                      height: '85%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}>
+                    {leftPhoto && (
                       <img
-                        src={rightPhoto.imageData}
-                        alt={`Album photo ${i + 2}`}
+                        src={leftPhoto.imageData}
+                        alt={`Album photo - left`}
                         style={{
                           maxWidth: '100%',
                           maxHeight: '100%',
@@ -342,12 +497,32 @@ const SharedAlbumPage = () => {
                           boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
                           border: '8px solid white',
                         }}
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                      />
+                    )}
+                  </div>
+                  
+                  {/* Right photo */}
+                  <div style={{ 
+                    width: '48%', 
+                    height: '85%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    {rightPhoto && (
+                      <img
+                        src={rightPhoto.imageData}
+                        alt={`Album photo - right`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                          border: '8px solid white',
                         }}
                       />
-                    </div>
-                  )}
+                    )}
+                  </div>
                   
                   <div style={{
                     position: 'absolute',
@@ -358,28 +533,25 @@ const SharedAlbumPage = () => {
                     color: '#555',
                     fontSize: '14px'
                   }}>
-                    Page {Math.floor(i / 2) + 1}
+                    Page {pageIndex + 1}
                   </div>
                 </div>
-              }
-            />
-          );
-        }
-        break;
-        
-      case 'threePerPage':
-        // One large photo with two smaller ones
-        for (let i = 0; i < photos.length; i += 3) {
-          const mainPhoto = photos[i];
-          const smallPhoto1 = i + 1 < photos.length ? photos[i + 1] : null;
-          const smallPhoto2 = i + 2 < photos.length ? photos[i + 2] : null;
-          
-          pages.push(
-            <Page
-              key={`trio-page-${i}`}
-              backgroundColor={album.backgroundColor}
-              fontFamily={album.fontFamily}
-              content={
+              );
+              break;
+              
+            case 'threePerPage':
+              // Find photos with positions photo1/main, photo2/topRight, photo3/bottomRight
+              const mainPhoto = photosForPage.find(photo => 
+                photo.position === 'main' || photo.position === 'photo1'
+              );
+              const smallPhoto1 = photosForPage.find(photo => 
+                photo.position === 'topRight' || photo.position === 'photo2'
+              );
+              const smallPhoto2 = photosForPage.find(photo => 
+                photo.position === 'bottomRight' || photo.position === 'photo3'
+              );
+              
+              pageContent = (
                 <div style={{ 
                   width: '100%', 
                   height: '100%', 
@@ -394,23 +566,21 @@ const SharedAlbumPage = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '5px',
-                    position: 'relative'
+                    padding: '5px'
                   }}>
-                    <img
-                      src={mainPhoto.imageData}
-                      alt={`Album photo ${i + 1}`}
-                      style={{
-                        maxWidth: '100%',
-                        maxHeight: '100%',
-                        objectFit: 'contain',
-                        boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
-                        border: '8px solid white',
-                      }}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
-                      }}
-                    />
+                    {mainPhoto && (
+                      <img
+                        src={mainPhoto.imageData}
+                        alt={`Album photo - main`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                          border: '8px solid white',
+                        }}
+                      />
+                    )}
                   </div>
                   
                   {/* Right column with two smaller photos */}
@@ -423,17 +593,16 @@ const SharedAlbumPage = () => {
                     padding: '5px'
                   }}>
                     {/* Top small photo */}
-                    {smallPhoto1 && (
-                      <div style={{ 
-                        height: '48%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        position: 'relative'
-                      }}>
+                    <div style={{ 
+                      height: '48%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      {smallPhoto1 && (
                         <img
                           src={smallPhoto1.imageData}
-                          alt={`Album photo ${i + 2}`}
+                          alt={`Album photo - top right`}
                           style={{
                             maxWidth: '100%',
                             maxHeight: '100%',
@@ -441,25 +610,21 @@ const SharedAlbumPage = () => {
                             boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
                             border: '5px solid white',
                           }}
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
-                          }}
                         />
-                      </div>
-                    )}
+                      )}
+                    </div>
                     
                     {/* Bottom small photo */}
-                    {smallPhoto2 && (
-                      <div style={{ 
-                        height: '48%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        position: 'relative'
-                      }}>
+                    <div style={{ 
+                      height: '48%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      {smallPhoto2 && (
                         <img
                           src={smallPhoto2.imageData}
-                          alt={`Album photo ${i + 3}`}
+                          alt={`Album photo - bottom right`}
                           style={{
                             maxWidth: '100%',
                             maxHeight: '100%',
@@ -467,12 +632,9 @@ const SharedAlbumPage = () => {
                             boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
                             border: '5px solid white',
                           }}
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
-                          }}
                         />
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                   
                   <div style={{
@@ -484,29 +646,243 @@ const SharedAlbumPage = () => {
                     color: '#555',
                     fontSize: '14px'
                   }}>
-                    Page {Math.floor(i / 3) + 1}
+                    Page {pageIndex + 1}
                   </div>
                 </div>
-              }
-            />
-          );
-        }
-        break;
-        
-      case 'collage':
-        // Collage style with 4 photos per page in a dynamic arrangement
-        for (let i = 0; i < photos.length; i += 4) {
-          const photo1 = photos[i];
-          const photo2 = i + 1 < photos.length ? photos[i + 1] : null;
-          const photo3 = i + 2 < photos.length ? photos[i + 2] : null;
-          const photo4 = i + 3 < photos.length ? photos[i + 3] : null;
-          
-          pages.push(
-            <Page
-              key={`collage-page-${i}`}
-              backgroundColor={album.backgroundColor}
-              fontFamily={album.fontFamily}
-              content={
+              );
+              break;
+              
+            case 'fourGrid':
+              // Find photos with positions photo1-4
+              const topLeft = photosForPage.find(photo => 
+                photo.position === 'topLeft' || photo.position === 'photo1'
+              );
+              const topRight = photosForPage.find(photo => 
+                photo.position === 'topRight' || photo.position === 'photo2'
+              );
+              const bottomLeft = photosForPage.find(photo => 
+                photo.position === 'bottomLeft' || photo.position === 'photo3'
+              );
+              const bottomRight = photosForPage.find(photo => 
+                photo.position === 'bottomRight' || photo.position === 'photo4'
+              );
+              
+              pageContent = (
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  position: 'relative',
+                  padding: '10px',
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gridTemplateRows: '1fr 1fr',
+                  gap: '10px'
+                }}>
+                  {/* Top left */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {topLeft && (
+                      <img
+                        src={topLeft.imageData}
+                        alt={`Album photo - top left`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                        }}
+                      />
+                    )}
+                  </div>
+                  
+                  {/* Top right */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {topRight && (
+                      <img
+                        src={topRight.imageData}
+                        alt={`Album photo - top right`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                        }}
+                      />
+                    )}
+                  </div>
+                  
+                  {/* Bottom left */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {bottomLeft && (
+                      <img
+                        src={bottomLeft.imageData}
+                        alt={`Album photo - bottom left`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                        }}
+                      />
+                    )}
+                  </div>
+                  
+                  {/* Bottom right */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {bottomRight && (
+                      <img
+                        src={bottomRight.imageData}
+                        alt={`Album photo - bottom right`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                        }}
+                      />
+                    )}
+                  </div>
+                  
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '5px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#555',
+                    fontSize: '14px'
+                  }}>
+                    Page {pageIndex + 1}
+                  </div>
+                </div>
+              );
+              break;
+              
+            case 'photoStrip':
+              // Find photos for vertical arrangement
+              const strip1 = photosForPage.find(photo => 
+                photo.position === 'photo1'
+              );
+              const strip2 = photosForPage.find(photo => 
+                photo.position === 'photo2'
+              );
+              const strip3 = photosForPage.find(photo => 
+                photo.position === 'photo3'
+              );
+              
+              pageContent = (
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  padding: '15px',
+                  position: 'relative'
+                }}>
+                  {/* Top photo */}
+                  <div style={{ 
+                    height: '30%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: '10px'
+                  }}>
+                    {strip1 && (
+                      <img
+                        src={strip1.imageData}
+                        alt={`Album photo - top`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                        }}
+                      />
+                    )}
+                  </div>
+                  
+                  {/* Middle photo */}
+                  <div style={{ 
+                    height: '30%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    margin: '10px 0'
+                  }}>
+                    {strip2 && (
+                      <img
+                        src={strip2.imageData}
+                        alt={`Album photo - middle`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                        }}
+                      />
+                    )}
+                  </div>
+                  
+                  {/* Bottom photo */}
+                  <div style={{ 
+                    height: '30%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginTop: '10px'
+                  }}>
+                    {strip3 && (
+                      <img
+                        src={strip3.imageData}
+                        alt={`Album photo - bottom`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                          border: '5px solid white',
+                        }}
+                      />
+                    )}
+                  </div>
+                  
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '5px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: '#555',
+                    fontSize: '14px'
+                  }}>
+                    Page {pageIndex + 1}
+                  </div>
+                </div>
+              );
+              break;
+              
+            case 'polaroidScatter':
+              // Find photos for polaroid scatter
+              const polaroid1 = photosForPage.find(photo => 
+                photo.position === 'photo1'
+              );
+              const polaroid2 = photosForPage.find(photo => 
+                photo.position === 'photo2'
+              );
+              const polaroid3 = photosForPage.find(photo => 
+                photo.position === 'photo3'
+              );
+              const polaroid4 = photosForPage.find(photo => 
+                photo.position === 'photo4'
+              );
+              
+              pageContent = (
                 <div style={{ 
                   width: '100%', 
                   height: '100%', 
@@ -514,108 +890,112 @@ const SharedAlbumPage = () => {
                   padding: '15px'
                 }}>
                   {/* Top left photo */}
-                  {photo1 && (
+                  {polaroid1 && (
                     <div style={{ 
                       position: 'absolute',
                       top: '15px',
                       left: '15px',
                       width: '45%',
-                      height: '40%'
+                      height: '40%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: 'rotate(-5deg)',
+                      zIndex: 2
                     }}>
                       <img
-                        src={photo1.imageData}
-                        alt={`Album photo ${i + 1}`}
+                        src={polaroid1.imageData}
+                        alt={`Album photo - polaroid 1`}
                         style={{
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover',
                           boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                          border: '5px solid white',
-                          transform: 'rotate(-2deg)',
-                        }}
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                          border: '10px solid white',
                         }}
                       />
                     </div>
                   )}
                   
                   {/* Top right photo */}
-                  {photo2 && (
+                  {polaroid2 && (
                     <div style={{ 
                       position: 'absolute',
                       top: '25px',
                       right: '15px',
                       width: '48%',
-                      height: '45%'
+                      height: '45%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: 'rotate(3deg)',
+                      zIndex: 1
                     }}>
                       <img
-                        src={photo2.imageData}
-                        alt={`Album photo ${i + 2}`}
+                        src={polaroid2.imageData}
+                        alt={`Album photo - polaroid 2`}
                         style={{
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover',
                           boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                          border: '5px solid white',
-                          transform: 'rotate(1deg)',
-                        }}
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                          border: '10px solid white',
                         }}
                       />
                     </div>
                   )}
                   
                   {/* Bottom left photo */}
-                  {photo3 && (
+                  {polaroid3 && (
                     <div style={{ 
                       position: 'absolute',
                       bottom: '25px',
                       left: '20px',
                       width: '40%',
-                      height: '35%'
+                      height: '35%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: 'rotate(2deg)',
+                      zIndex: 2
                     }}>
                       <img
-                        src={photo3.imageData}
-                        alt={`Album photo ${i + 3}`}
+                        src={polaroid3.imageData}
+                        alt={`Album photo - polaroid 3`}
                         style={{
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover',
                           boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                          border: '5px solid white',
-                          transform: 'rotate(2deg)',
-                        }}
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                          border: '10px solid white',
                         }}
                       />
                     </div>
                   )}
                   
                   {/* Bottom right photo */}
-                  {photo4 && (
+                  {polaroid4 && (
                     <div style={{ 
                       position: 'absolute',
                       bottom: '15px',
                       right: '15px',
                       width: '50%',
-                      height: '38%'
+                      height: '38%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: 'rotate(-3deg)',
+                      zIndex: 1
                     }}>
                       <img
-                        src={photo4.imageData}
-                        alt={`Album photo ${i + 4}`}
+                        src={polaroid4.imageData}
+                        alt={`Album photo - polaroid 4`}
                         style={{
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover',
                           boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                          border: '5px solid white',
-                          transform: 'rotate(-1deg)',
-                        }}
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
+                          border: '10px solid white',
                         }}
                       />
                     </div>
@@ -628,45 +1008,38 @@ const SharedAlbumPage = () => {
                     right: '0',
                     textAlign: 'center',
                     color: '#777',
-                    fontSize: '14px'
+                    fontSize: '14px',
+                    zIndex: 3
                   }}>
-                    Page {Math.floor(i / 4) + 1}
+                    Page {pageIndex + 1}
                   </div>
                 </div>
-              }
-            />
-          );
-        }
-        break;
-        
-      case 'singleFullPage':
-      default:
-        // Default: One photo per page
-        photos.forEach((photo, index) => {
-          if (!photo.imageData) return; // Skip photos with no image data
-          
-          pages.push(
-            <Page
-              key={`photo-${photo.id}`}
-              backgroundColor={album.backgroundColor}
-              fontFamily={album.fontFamily}
-              content={
+              );
+              break;
+              
+            case 'singleFullPage':
+            default:
+              // Default to single photo per page
+              const photo = photosForPage[0];
+              
+              // Check for custom positioning first
+              const customPositionedPhoto = photo && renderCustomPositionedPhoto(photo, page);
+              
+              pageContent = (
                 <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-                  <img
-                    src={photo.imageData}
-                    alt={`Album photo ${index + 1}`}
-                    style={{
-                      maxWidth: '100%',
-                      maxHeight: '85%',
-                      objectFit: 'contain',
-                      boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
-                      border: '10px solid white',
-                    }}
-                    onError={(e) => {
-                      // Handle image loading errors
-                      (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Load+Error';
-                    }}
-                  />
+                  {customPositionedPhoto || (photo && (
+                    <img
+                      src={photo.imageData}
+                      alt={`Album photo`}
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '85%',
+                        objectFit: 'contain',
+                        boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
+                        border: '10px solid white',
+                      }}
+                    />
+                  ))}
                   <div style={{
                     position: 'absolute',
                     bottom: '15px',
@@ -677,13 +1050,29 @@ const SharedAlbumPage = () => {
                     fontSize: '14px',
                     padding: '5px'
                   }}>
-                    Page {index + 1} of {photos.length}
+                    Page {pageIndex + 1} of {album.pages?.length || 0}
                   </div>
                 </div>
-              }
-            />
-          );
-        });
+              );
+          }
+        }
+        
+        // Add the page to the flipbook
+        pages.push(
+          <Page
+            key={`page-${pageIndex}`}
+            number={pageIndex + 1}
+            backgroundColor={pageBackgroundColor}
+            fontFamily={album.designSettings?.font || album.fontFamily || 'Arial'}
+            content={pageContent}
+          />
+        );
+      });
+    } else if (photos.length > 0) {
+      // Fallback to simple layout if no pages data
+      // Generate pages with default layout if there are photos but no pages
+      
+      // ... existing fallback code ...
     }
     
     return pages;

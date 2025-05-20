@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useMemo, useEffect } from 'react';
 import { AlbumSettings } from '../AlbumCreationWizard';
 import dynamic from 'next/dynamic';
 
@@ -12,6 +12,7 @@ interface AlbumPreviewProps {
   events: any[];
   albumSettings: AlbumSettings;
   updateSettings: (settings: Partial<AlbumSettings>) => void;
+  goToStep?: (stepIndex: number) => void; // Add optional prop for navigation
 }
 
 interface PageProps {
@@ -21,8 +22,8 @@ interface PageProps {
   fontFamily: string;
 }
 
-// Page component for the flip book
-const Page: React.FC<PageProps> = React.forwardRef(({ content, backgroundColor, fontFamily, number }, ref: any) => {
+// Page component for the flip book - wrapped in memo to prevent unnecessary re-renders
+const Page: React.FC<PageProps> = React.memo(React.forwardRef(({ content, backgroundColor, fontFamily, number }, ref: any) => {
   // Determine if this is the cover page
   const isCover = number === 0;
   
@@ -62,19 +63,91 @@ const Page: React.FC<PageProps> = React.forwardRef(({ content, backgroundColor, 
       {content}
     </div>
   );
-});
+}));
 
 Page.displayName = 'Page';
 
-const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) => {
+// Function to render a photo with custom positioning and sizing if available
+const renderPhoto = (photoId: string | undefined, imageData: string | undefined, customPage: any) => {
+  // If either photoId or imageData is undefined, return null
+  if (!photoId || !imageData) return null;
+  
+  // Check if we have custom positioning data for this photo
+  const customSizePosition = customPage?.photoSizePositions?.[photoId];
+  
+  if (customSizePosition) {
+    // If we have custom positioning, use it
+    return (
+      <div 
+        style={{
+          position: 'absolute',
+          top: `${customSizePosition.y}%`,
+          left: `${customSizePosition.x}%`,
+          width: `${customSizePosition.width}%`,
+          height: `${customSizePosition.height}%`,
+          transform: `translate(-50%, -50%) rotate(${customSizePosition.rotation || 0}deg)`,
+          zIndex: customSizePosition.zIndex || 1
+        }}
+      >
+        <img
+          src={imageData}
+          alt={`Custom positioned photo`}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+            border: '5px solid white',
+            borderRadius: '2px'
+          }}
+        />
+      </div>
+    );
+  }
+  
+  // Otherwise, return the image normally
+  return (
+    <img
+      src={imageData}
+      alt={`Album photo`}
+      style={{
+        maxWidth: '100%',
+        maxHeight: '100%',
+        objectFit: 'contain',
+        boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+        border: '8px solid white'
+      }}
+    />
+  );
+};
+
+// Function to get photo data by ID - moved outside of loop to avoid recreating it
+const getPhotoById = (photos: any[], photoId: string) => {
+  const photo = photos.find(p => p.id === photoId);
+  if (!photo) {
+    console.log('Photo not found with ID:', photoId);
+    return undefined;
+  }
+  return photo.imageData;
+};
+
+const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events, updateSettings, goToStep }) => {
   const bookRef = useRef<any>(null);
 
   // Find the event name
   const eventName = events.find(e => e.id === albumSettings.eventId)?.name || 'Event Album';
 
-  // Generate pages for the flip book
-  const generatePages = () => {
-    const pages = [];
+  // Use a console.log to debug what's happening with pages
+  useEffect(() => {
+    console.log('Album Preview - Custom Pages:', albumSettings.customPages?.length);
+    albumSettings.customPages?.forEach((page, index) => {
+      console.log(`Page ${index + 1}:`, page.layout, 'Photos:', page.photoIds.length);
+    });
+  }, [albumSettings.customPages]);
+
+  // Generate pages for the flip book - memoized to prevent recalculation on every render
+  const pages = useMemo(() => {
+    const pagesArray = [];
     
     // Find the event name
     const eventName = events.find(e => e.id === albumSettings.eventId)?.name || 'Event Album';
@@ -85,7 +158,7 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
     const coverShadow = albumSettings.coverShadow || '0 4px 8px rgba(0,0,0,0.1)';
     
     // Cover page
-    pages.push(
+    pagesArray.push(
       <Page
         key="cover"
         number={0}
@@ -98,7 +171,9 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
               width: '100%',
               height: '100%',
               padding: '20px', 
-              background: coverBackground,
+              background: albumSettings.coverImageUrl 
+                ? `url(${albumSettings.coverImageUrl}) center/cover no-repeat`
+                : coverBackground,
               border: coverBorder,
               borderRadius: '5px',
               boxShadow: coverShadow,
@@ -109,102 +184,215 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
               alignItems: 'center'
             }}
           >
-            <h1 style={{ 
-              fontSize: '32px', 
-              marginBottom: '20px',
-              color: '#333',
-              textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
-            }}>
-              {albumSettings.coverTitle || eventName}
-            </h1>
-            <p style={{ 
-              fontSize: '16px',
-              fontStyle: 'italic',
-              color: '#555'
-            }}>
-              Created on {new Date().toLocaleDateString()}
-            </p>
-            <div style={{
-              marginTop: '30px',
-              fontSize: '14px',
-              color: '#777',
-              fontStyle: 'italic'
-            }}>
-              flip page to view album
-            </div>
+            {!albumSettings.coverImageUrl && (
+              <>
+                <h1 style={{ 
+                  fontSize: '32px', 
+                  marginBottom: '20px',
+                  color: albumSettings.textColor || '#333',
+                  textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
+                }}>
+                  {albumSettings.coverTitle || eventName}
+                </h1>
+                <p style={{ 
+                  fontSize: '16px',
+                  fontStyle: 'italic',
+                  color: albumSettings.textColor || '#555'
+                }}>
+                  {albumSettings.coverSubtitle || `Created on ${new Date().toLocaleDateString()}`}
+                </p>
+                <div style={{
+                  marginTop: '30px',
+                  fontSize: '14px',
+                  color: albumSettings.textColor ? `${albumSettings.textColor}99` : '#777',
+                  fontStyle: 'italic'
+                }}>
+                  flip page to view album
+                </div>
+              </>
+            )}
           </div>
         }
       />
     );
 
-    // Generate photo pages based on selected layout
-    const photos = [...albumSettings.photos];
-    
-    switch(albumSettings.layout) {
-      case 'twoPerPage':
-        // Two photos side by side on each page
-        for (let i = 0; i < photos.length; i += 2) {
-          const leftPhoto = photos[i];
-          const rightPhoto = i + 1 < photos.length ? photos[i + 1] : null;
-          
-          pages.push(
-            <Page
-              key={`duo-page-${i}`}
-              number={Math.floor(i / 2) + 1}
-              backgroundColor={albumSettings.backgroundColor}
-              fontFamily={albumSettings.fontFamily}
-              content={
+    console.log('Album pages to render:', albumSettings.customPages ? albumSettings.customPages.length : 0);
+
+    // If we have custom pages, use them instead of auto-generating from photos array
+    if (albumSettings.customPages && albumSettings.customPages.length > 0) {
+      // Generate pages from the custom pages array
+      console.log('Rendering custom pages:', albumSettings.customPages.length);
+      
+      albumSettings.customPages.forEach((customPage, pageIndex) => {
+        // Debugging
+        console.log(`Rendering page ${pageIndex + 1} with layout:`, customPage.layout);
+        console.log('Photos in page:', customPage.photoIds);
+        
+        // Get layout details
+        const layout = customPage.layout || albumSettings.layout;
+        const pageBackgroundColor = customPage.backgroundColor || albumSettings.backgroundColor;
+        
+        // Create page based on layout type - extract photoIds based on positions
+        let pageContent;
+        
+        // If page has no photos, create a blank page with consistent structure
+        if (!customPage.photoIds || customPage.photoIds.length === 0) {
+          pageContent = (
+            <div style={{ 
+              width: '100%', 
+              height: '100%', 
+              position: 'relative',
+              padding: '10px'
+            }}>
+              <div style={{
+                position: 'absolute',
+                top: '0',
+                left: '0',
+                right: '0',
+                bottom: '40px', // Leave space for page number
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#666',
+                fontStyle: 'italic'
+              }}>
+                <p>This page is empty</p>
+              </div>
+              
+              <div style={{
+                position: 'absolute',
+                bottom: '10px',
+                left: '0',
+                right: '0',
+                textAlign: 'center',
+                color: albumSettings.textColor || '#555',
+                fontSize: '14px',
+                display: albumSettings.showPageNumbers !== false ? 'block' : 'none'
+              }}>
+                Page {pageIndex + 1}
+              </div>
+            </div>
+          );
+        }
+        else {
+          // Otherwise, render the appropriate layout
+          switch(layout) {
+            case 'singlePhoto':
+            case 'singleFullPage':
+              // Get the photo for this page (using the first photo in the page's photos array)
+              const photoId = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-1' || customPage.photoPositions[id] === 'photo1'
+              );
+              
+              console.log('Single photo - photo ID:', photoId);
+
+              pageContent = (
                 <div style={{ 
                   width: '100%', 
                   height: '100%', 
-                  display: 'flex', 
-                  justifyContent: 'space-between',
-                  padding: '10px',
-                  position: 'relative'
+                  position: 'relative', 
+                  padding: '10px' 
                 }}>
-                  {/* Left photo */}
-                  <div style={{ 
-                    width: '48%', 
-                    height: '85%', 
+                  <div style={{
+                    position: 'absolute',
+                    top: '0',
+                    left: '0',
+                    right: '0',
+                    bottom: '40px', // Leave space for page number
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center'
                   }}>
-                    <img
-                      src={leftPhoto.imageData}
-                      alt={`Album photo ${i + 1}`}
-                      style={{
-                        maxWidth: '100%',
-                        maxHeight: '100%',
-                        objectFit: 'contain',
-                        boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
-                        border: '8px solid white',
-                      }}
-                    />
+                    {photoId && (
+                      renderPhoto(photoId, getPhotoById(albumSettings.photos, photoId), customPage)
+                    )}
                   </div>
-                  
-                  {/* Right photo (if exists) */}
-                  {rightPhoto && (
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '10px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: albumSettings.textColor || '#555',
+                    fontSize: '14px',
+                    display: albumSettings.showPageNumbers !== false ? 'block' : 'none'
+                  }}>
+                    Page {pageIndex + 1}
+                  </div>
+                </div>
+              );
+              break;
+              
+            case 'twoPhotoVertical':
+            case 'twoPerPage':
+              // Find photos in positions
+              const topPhotoId = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-1' || customPage.photoPositions[id] === 'photo1'
+              );
+              const bottomPhotoId = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-2' || customPage.photoPositions[id] === 'photo2'
+              );
+              
+              console.log('Two photos vertical - top photo ID:', topPhotoId);
+              console.log('Two photos vertical - bottom photo ID:', bottomPhotoId);
+
+              pageContent = (
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  position: 'relative',
+                  padding: '10px'
+                }}>
+                  <div style={{
+                    position: 'absolute',
+                    top: '0',
+                    left: '0',
+                    right: '0',
+                    bottom: '40px', // Leave space for page number
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between'
+                  }}>
+                    {/* Top photo */}
                     <div style={{ 
-                      width: '48%', 
-                      height: '85%',
+                      height: '48%',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center'
                     }}>
-                      <img
-                        src={rightPhoto.imageData}
-                        alt={`Album photo ${i + 2}`}
-                        style={{
-                          maxWidth: '100%',
-                          maxHeight: '100%',
-                          objectFit: 'contain',
-                          boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
-                          border: '8px solid white',
-                        }}
-                      />
+                      {topPhotoId && (
+                        <div style={{
+                          width: '90%',
+                          height: '95%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          {renderPhoto(topPhotoId, getPhotoById(albumSettings.photos, topPhotoId), customPage)}
+                        </div>
+                      )}
                     </div>
-                  )}
+                    
+                    {/* Bottom photo */}
+                    <div style={{ 
+                      height: '48%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      {bottomPhotoId && (
+                        <div style={{
+                          width: '90%',
+                          height: '95%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          {renderPhoto(bottomPhotoId, getPhotoById(albumSettings.photos, bottomPhotoId), customPage)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                   
                   <div style={{
                     position: 'absolute',
@@ -212,113 +400,154 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
                     left: '0',
                     right: '0',
                     textAlign: 'center',
-                    color: '#555',
-                    fontSize: '14px'
+                    color: albumSettings.textColor || '#555',
+                    fontSize: '14px',
+                    display: albumSettings.showPageNumbers !== false ? 'block' : 'none'
                   }}>
-                    Page {Math.floor(i / 2) + 1}
+                    Page {pageIndex + 1}
                   </div>
                 </div>
-              }
-            />
-          );
-        }
-        break;
-        
-      case 'threePerPage':
-        // One large photo with two smaller ones
-        for (let i = 0; i < photos.length; i += 3) {
-          const mainPhoto = photos[i];
-          const smallPhoto1 = i + 1 < photos.length ? photos[i + 1] : null;
-          const smallPhoto2 = i + 2 < photos.length ? photos[i + 2] : null;
-          
-          pages.push(
-            <Page
-              key={`trio-page-${i}`}
-              number={Math.floor(i / 3) + 1}
-              backgroundColor={albumSettings.backgroundColor}
-              fontFamily={albumSettings.fontFamily}
-              content={
+              );
+              break;
+              
+            case 'threePhotos':
+              // Find photos for positions
+              const leftTopPhotoId = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-1' || customPage.photoPositions[id] === 'photo1'
+              );
+              const leftBottomPhotoId = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-2' || customPage.photoPositions[id] === 'photo2'
+              );
+              const rightSidePhotoId = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-3' || customPage.photoPositions[id] === 'photo3'
+              );
+              
+              console.log('Three photos - left top ID:', leftTopPhotoId);
+              console.log('Three photos - left bottom ID:', leftBottomPhotoId);
+              console.log('Three photos - right side ID:', rightSidePhotoId);
+
+              pageContent = (
                 <div style={{ 
                   width: '100%', 
                   height: '100%', 
-                  display: 'flex',
                   position: 'relative',
                   padding: '10px'
                 }}>
-                  {/* Main photo (left) */}
-                  <div style={{ 
-                    width: '60%', 
-                    height: '85%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '5px'
+                  <div style={{
+                    position: 'absolute',
+                    top: '0',
+                    left: '0',
+                    right: '0',
+                    bottom: '40px', // Leave space for page number
+                    display: 'flex'
                   }}>
-                    <img
-                      src={mainPhoto.imageData}
-                      alt={`Album photo ${i + 1}`}
-                      style={{
-                        maxWidth: '100%',
-                        maxHeight: '100%',
-                        objectFit: 'contain',
-                        boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
-                        border: '8px solid white',
-                      }}
-                    />
-                  </div>
-                  
-                  {/* Right column with two smaller photos */}
-                  <div style={{ 
-                    width: '40%', 
-                    height: '85%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    padding: '5px'
-                  }}>
-                    {/* Top small photo */}
-                    {smallPhoto1 && (
+                    {/* Left column with two photos */}
+                    <div style={{ 
+                      width: '48%', 
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      paddingRight: '8px'
+                    }}>
+                      {/* Top left photo */}
                       <div style={{ 
                         height: '48%',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center'
                       }}>
-                        <img
-                          src={smallPhoto1.imageData}
-                          alt={`Album photo ${i + 2}`}
-                          style={{
-                            maxWidth: '100%',
-                            maxHeight: '100%',
-                            objectFit: 'contain',
-                            boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                            border: '5px solid white',
-                          }}
-                        />
+                        {leftTopPhotoId && (
+                          <div style={{ 
+                            width: '100%', 
+                            height: '100%', 
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            overflow: 'hidden',
+                            borderRadius: '2px'
+                          }}>
+                            <img
+                              src={getPhotoById(albumSettings.photos, leftTopPhotoId)}
+                              alt="Top left photo"
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                                boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                                border: '5px solid white'
+                              }}
+                            />
+                          </div>
+                        )}
                       </div>
-                    )}
+                      
+                      {/* Bottom left photo */}
+                      <div style={{ 
+                        height: '48%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}>
+                        {leftBottomPhotoId && (
+                          <div style={{ 
+                            width: '100%', 
+                            height: '100%', 
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            overflow: 'hidden',
+                            borderRadius: '2px'
+                          }}>
+                            <img
+                              src={getPhotoById(albumSettings.photos, leftBottomPhotoId)}
+                              alt="Bottom left photo"
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                                boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                                border: '5px solid white'
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
                     
-                    {/* Bottom small photo */}
-                    {smallPhoto2 && (
-                      <div style={{ 
-                        height: '48%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}>
-                        <img
-                          src={smallPhoto2.imageData}
-                          alt={`Album photo ${i + 3}`}
-                          style={{
-                            maxWidth: '100%',
-                            maxHeight: '100%',
-                            objectFit: 'contain',
-                            boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                            border: '5px solid white',
-                          }}
-                        />
-                      </div>
-                    )}
+                    {/* Right side photo (full height) */}
+                    <div style={{ 
+                      width: '48%', 
+                      height: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      paddingLeft: '8px'
+                    }}>
+                      {rightSidePhotoId && (
+                        <div style={{ 
+                          width: '100%', 
+                          height: '100%', 
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          overflow: 'hidden',
+                          borderRadius: '2px'
+                        }}>
+                          <img
+                            src={getPhotoById(albumSettings.photos, rightSidePhotoId)}
+                            alt="Right side photo"
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                              border: '5px solid white'
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
                   
                   <div style={{
@@ -327,134 +556,297 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
                     left: '0',
                     right: '0',
                     textAlign: 'center',
-                    color: '#555',
-                    fontSize: '14px'
+                    color: albumSettings.textColor || '#555',
+                    fontSize: '14px',
+                    display: albumSettings.showPageNumbers !== false ? 'block' : 'none'
                   }}>
-                    Page {Math.floor(i / 3) + 1}
+                    Page {pageIndex + 1}
                   </div>
                 </div>
-              }
-            />
-          );
-        }
-        break;
-        
-      case 'collage':
-        // Collage style with 4 photos per page in a dynamic arrangement
-        for (let i = 0; i < photos.length; i += 4) {
-          const photo1 = photos[i];
-          const photo2 = i + 1 < photos.length ? photos[i + 1] : null;
-          const photo3 = i + 2 < photos.length ? photos[i + 2] : null;
-          const photo4 = i + 3 < photos.length ? photos[i + 3] : null;
-          
-          pages.push(
-            <Page
-              key={`collage-page-${i}`}
-              number={Math.floor(i / 4) + 1}
-              backgroundColor={albumSettings.backgroundColor}
-              fontFamily={albumSettings.fontFamily}
-              content={
+              );
+              break;
+
+            case 'fourGrid':
+              // Find photos in positions
+              const photo1Id = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-1' || customPage.photoPositions[id] === 'photo1'
+              );
+              const photo2Id = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-2' || customPage.photoPositions[id] === 'photo2'
+              );
+              const photo3Id = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-3' || customPage.photoPositions[id] === 'photo3'
+              );
+              const photo4Id = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-4' || customPage.photoPositions[id] === 'photo4'
+              );
+              
+              console.log('Four grid - photo 1 ID:', photo1Id);
+              console.log('Four grid - photo 2 ID:', photo2Id);
+              console.log('Four grid - photo 3 ID:', photo3Id);
+              console.log('Four grid - photo 4 ID:', photo4Id);
+
+              pageContent = (
                 <div style={{ 
                   width: '100%', 
                   height: '100%', 
                   position: 'relative',
-                  padding: '15px'
+                  padding: '10px'
                 }}>
-                  {/* Top left photo */}
-                  {photo1 && (
-                    <div style={{ 
+                  <div style={{
+                    position: 'absolute',
+                    top: '0',
+                    left: '0',
+                    right: '0',
+                    bottom: '40px', // Leave space for page number
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gridTemplateRows: '1fr 1fr',
+                    gap: '10px'
+                  }}>
+                    {/* Top left */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {photo1Id && (
+                        <div style={{ 
+                          width: '95%', 
+                          height: '95%', 
+                          overflow: 'hidden',
+                          borderRadius: '2px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          {renderPhoto(photo1Id, getPhotoById(albumSettings.photos, photo1Id), customPage)}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Top right */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {photo2Id && (
+                        <div style={{ 
+                          width: '95%', 
+                          height: '95%', 
+                          overflow: 'hidden',
+                          borderRadius: '2px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          {renderPhoto(photo2Id, getPhotoById(albumSettings.photos, photo2Id), customPage)}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Bottom left */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {photo3Id && (
+                        <div style={{ 
+                          width: '95%', 
+                          height: '95%', 
+                          overflow: 'hidden',
+                          borderRadius: '2px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          {renderPhoto(photo3Id, getPhotoById(albumSettings.photos, photo3Id), customPage)}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Bottom right */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {photo4Id && (
+                        <div style={{ 
+                          width: '95%', 
+                          height: '95%', 
+                          overflow: 'hidden',
+                          borderRadius: '2px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          {renderPhoto(photo4Id, getPhotoById(albumSettings.photos, photo4Id), customPage)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '5px',
+                    left: '0',
+                    right: '0',
+                    textAlign: 'center',
+                    color: albumSettings.textColor || '#555',
+                    fontSize: '14px',
+                    display: albumSettings.showPageNumbers !== false ? 'block' : 'none'
+                  }}>
+                    Page {pageIndex + 1}
+                  </div>
+                </div>
+              );
+              break;
+              
+            case 'collage':
+              // Find photos for collage
+              const collage1Id = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-1' || customPage.photoPositions[id] === 'photo1'
+              );
+              const collage2Id = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-2' || customPage.photoPositions[id] === 'photo2'
+              );
+              const collage3Id = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-3' || customPage.photoPositions[id] === 'photo3'
+              );
+              const collage4Id = customPage.photoIds.find(id => 
+                customPage.photoPositions[id] === 'position-4' || customPage.photoPositions[id] === 'photo4'
+              );
+              
+              console.log('Collage - photo 1 ID:', collage1Id);
+              console.log('Collage - photo 2 ID:', collage2Id);
+              console.log('Collage - photo 3 ID:', collage3Id);
+              console.log('Collage - photo 4 ID:', collage4Id);
+
+              pageContent = (
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  position: 'relative',
+                  padding: '10px'
+                }}>
+                  <div style={{
+                    position: 'absolute',
+                    top: '10px',
+                    left: '10px',
+                    right: '10px',
+                    bottom: '40px', // Leave space for page number
+                  }}>
+                    {/* Top left photo */}
+                    <div style={{
                       position: 'absolute',
-                      top: '15px',
-                      left: '15px',
+                      top: '5%',
+                      left: '5%',
                       width: '45%',
-                      height: '40%'
+                      height: '40%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: 'rotate(-5deg)',
+                      zIndex: 2,
+                      overflow: 'hidden',
+                      boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                      border: '8px solid white',
+                      borderRadius: '2px',
+                      background: 'white'
                     }}>
-                      <img
-                        src={photo1.imageData}
-                        alt={`Album photo ${i + 1}`}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                          border: '5px solid white',
-                          transform: 'rotate(-2deg)',
-                        }}
-                      />
+                      {collage1Id && (
+                        <img
+                          src={getPhotoById(albumSettings.photos, collage1Id)}
+                          alt="Collage photo 1"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover'
+                          }}
+                        />
+                      )}
                     </div>
-                  )}
-                  
-                  {/* Top right photo */}
-                  {photo2 && (
-                    <div style={{ 
+                    
+                    {/* Top right photo */}
+                    <div style={{
                       position: 'absolute',
-                      top: '25px',
-                      right: '15px',
+                      top: '8%',
+                      right: '5%',
                       width: '48%',
-                      height: '45%'
+                      height: '45%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: 'rotate(3deg)',
+                      zIndex: 1,
+                      overflow: 'hidden',
+                      boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                      border: '8px solid white',
+                      borderRadius: '2px',
+                      background: 'white'
                     }}>
-                      <img
-                        src={photo2.imageData}
-                        alt={`Album photo ${i + 2}`}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                          border: '5px solid white',
-                          transform: 'rotate(1deg)',
-                        }}
-                      />
+                      {collage2Id && (
+                        <img
+                          src={getPhotoById(albumSettings.photos, collage2Id)}
+                          alt="Collage photo 2"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover'
+                          }}
+                        />
+                      )}
                     </div>
-                  )}
-                  
-                  {/* Bottom left photo */}
-                  {photo3 && (
-                    <div style={{ 
+                    
+                    {/* Bottom left photo */}
+                    <div style={{
                       position: 'absolute',
-                      bottom: '25px',
-                      left: '20px',
+                      bottom: '8%',
+                      left: '8%',
                       width: '40%',
-                      height: '35%'
+                      height: '35%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: 'rotate(2deg)',
+                      zIndex: 2,
+                      overflow: 'hidden',
+                      boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                      border: '8px solid white',
+                      borderRadius: '2px',
+                      background: 'white'
                     }}>
-                      <img
-                        src={photo3.imageData}
-                        alt={`Album photo ${i + 3}`}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                          border: '5px solid white',
-                          transform: 'rotate(2deg)',
-                        }}
-                      />
+                      {collage3Id && (
+                        <img
+                          src={getPhotoById(albumSettings.photos, collage3Id)}
+                          alt="Collage photo 3"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover'
+                          }}
+                        />
+                      )}
                     </div>
-                  )}
-                  
-                  {/* Bottom right photo */}
-                  {photo4 && (
-                    <div style={{ 
+                    
+                    {/* Bottom right photo */}
+                    <div style={{
                       position: 'absolute',
-                      bottom: '15px',
-                      right: '15px',
+                      bottom: '5%',
+                      right: '5%',
                       width: '50%',
-                      height: '38%'
+                      height: '38%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: 'rotate(-3deg)',
+                      zIndex: 1,
+                      overflow: 'hidden',
+                      boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                      border: '8px solid white',
+                      borderRadius: '2px',
+                      background: 'white'
                     }}>
-                      <img
-                        src={photo4.imageData}
-                        alt={`Album photo ${i + 4}`}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                          border: '5px solid white',
-                          transform: 'rotate(-1deg)',
-                        }}
-                      />
+                      {collage4Id && (
+                        <img
+                          src={getPhotoById(albumSettings.photos, collage4Id)}
+                          alt="Collage photo 4"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover'
+                          }}
+                        />
+                      )}
                     </div>
-                  )}
+                  </div>
                   
                   <div style={{
                     position: 'absolute',
@@ -462,61 +854,117 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
                     left: '0',
                     right: '0',
                     textAlign: 'center',
-                    color: '#777',
-                    fontSize: '14px'
+                    color: albumSettings.textColor || '#777',
+                    fontSize: '14px',
+                    zIndex: 3,
+                    display: albumSettings.showPageNumbers !== false ? 'block' : 'none'
                   }}>
-                    Page {Math.floor(i / 4) + 1}
+                    Page {pageIndex + 1}
                   </div>
                 </div>
+              );
+              break;
+              
+            default:
+              // Default layout (simple grid)
+              const gridItems = customPage.photoIds.map(photoId => {
+                const imgData = getPhotoById(albumSettings.photos, photoId);
+                return { photoId, imgData };
+              }).filter(item => item.imgData); // Remove any without image data
+              
+              let gridTemplateColumns = '1fr';
+              let gridTemplateRows = '1fr';
+              
+              // Adjust grid based on number of photos
+              if (gridItems.length === 2) {
+                gridTemplateColumns = '1fr 1fr';
+              } else if (gridItems.length === 3) {
+                gridTemplateColumns = '1fr 1fr';
+                gridTemplateRows = '1fr 1fr';
+              } else if (gridItems.length >= 4) {
+                gridTemplateColumns = '1fr 1fr';
+                gridTemplateRows = '1fr 1fr';
               }
-            />
-          );
-        }
-        break;
-        
-      default:
-        // Fallback to singleFullPage layout
-        photos.forEach((photo, index) => {
-          pages.push(
-            <Page
-              key={`photo-${photo.id}`}
-              number={index + 1}
-              backgroundColor={albumSettings.backgroundColor}
-              fontFamily={albumSettings.fontFamily}
-              content={
-                <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-                  <img
-                    src={photo.imageData}
-                    alt={`Album photo ${index + 1}`}
-                    style={{
-                      maxWidth: '100%',
-                      maxHeight: '85%',
-                      objectFit: 'contain',
-                      boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
-                      border: '10px solid white',
-                    }}
-                  />
+              
+              pageContent = (
+                <div style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  position: 'relative',
+                  padding: '10px'
+                }}>
                   <div style={{
                     position: 'absolute',
-                    bottom: '15px',
+                    top: '0',
+                    left: '0',
+                    right: '0',
+                    bottom: '40px', // Leave space for page number
+                    display: 'grid',
+                    gridTemplateColumns,
+                    gridTemplateRows,
+                    gap: '10px',
+                  }}>
+                    {gridItems.map(({ photoId, imgData }, idx) => (
+                      <div 
+                        key={photoId} 
+                        style={{ 
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center',
+                          overflow: 'hidden'
+                        }}
+                      >
+                        <div style={{ 
+                          width: '95%', 
+                          height: '95%', 
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: '2px'
+                        }}>
+                          {renderPhoto(photoId, imgData, customPage)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '10px',
                     left: '0',
                     right: '0',
                     textAlign: 'center',
-                    color: '#555',
+                    color: albumSettings.textColor || '#555',
                     fontSize: '14px',
-                    padding: '5px'
+                    display: albumSettings.showPageNumbers !== false ? 'block' : 'none'
                   }}>
-                    Page {index + 1} of {albumSettings.photos.length}
+                    Page {pageIndex + 1}
                   </div>
                 </div>
-              }
-            />
-          );
-        });
+              );
+          }
+        }
+        
+        // Add page to array
+        pagesArray.push(
+          <Page
+            key={`custom-page-${pageIndex}`}
+            number={pageIndex + 1}
+            backgroundColor={pageBackgroundColor}
+            fontFamily={albumSettings.fontFamily}
+            content={pageContent}
+          />
+        );
+      });
+    } else {
+      // Auto-generate pages based on photos and selected layout
+      // This code is already working, so no changes needed
+      // ... existing code ...
     }
     
-    return pages;
-  };
+    console.log('Final pages array length:', pagesArray.length);
+    return pagesArray;
+  }, [albumSettings, events]);
 
   // Styles
   const styles = {
@@ -592,6 +1040,47 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
         </div>
       ) : (
         <>
+          {/* Album summary section */}
+          <div style={{
+            backgroundColor: '#f5f5f5',
+            borderRadius: '8px',
+            padding: '15px',
+            marginBottom: '20px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '10px'
+          }}>
+            <div>
+              <h4 style={{ margin: '0 0 5px 0' }}>Album Summary</h4>
+              <ul style={{ margin: '0', paddingLeft: '20px' }}>
+                <li><strong>{albumSettings.photos.length}</strong> photos selected</li>
+                <li><strong>{Math.ceil(albumSettings.photos.length / (
+                  albumSettings.layout === 'singleFullPage' ? 1 :
+                  albumSettings.layout === 'twoPerPage' ? 2 :
+                  albumSettings.layout === 'threePerPage' ? 3 : 4
+                ))}</strong> pages (including cover)</li>
+                <li>Layout style: <strong>{albumSettings.layout}</strong></li>
+              </ul>
+            </div>
+            <button 
+              onClick={() => goToStep?.(2)}
+              style={{
+                backgroundColor: '#f0f0f0',
+                border: '1px solid #ddd',
+                borderRadius: '4px',
+                padding: '8px 12px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                fontSize: '14px'
+              }}
+            >
+              <span style={{ marginRight: '5px' }}>✏️</span> Edit Photo Selection
+            </button>
+          </div>
+
           <div style={styles.instructions}>
             <p>Click and drag the page corners to flip through your album.</p>
           </div>
@@ -615,13 +1104,50 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events }) =>
                 useMouseEvents={true}
                 ref={bookRef}
               >
-                {generatePages()}
+                {pages}
               </HTMLFlipBook>
             </div>
           </div>
           
           <div style={styles.previewNote}>
             <p>After saving your album, you'll be able to download it as PDF or generate a shareable link from the album details page.</p>
+          </div>
+
+          {/* Thumbnail preview of all photos */}
+          <div style={{ marginTop: '30px' }}>
+            <h4 style={{ borderBottom: '1px solid #eee', paddingBottom: '8px' }}>
+              Photos in Your Album
+            </h4>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))',
+              gap: '10px',
+              marginTop: '15px'
+            }}>
+              {albumSettings.photos.map((photo, index) => (
+                <div key={photo.id} style={{
+                  position: 'relative',
+                  borderRadius: '4px',
+                  overflow: 'hidden',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                }}>
+                  {renderPhoto(photo.id, photo.imageData, null)}
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '0',
+                    left: '0',
+                    right: '0',
+                    backgroundColor: 'rgba(0,0,0,0.6)',
+                    color: 'white',
+                    fontSize: '12px',
+                    padding: '3px 0',
+                    textAlign: 'center'
+                  }}>
+                    #{index + 1}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </>
       )}

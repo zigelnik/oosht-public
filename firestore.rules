@@ -63,12 +63,13 @@ service cloud.firestore {
                                )
                               );
     }
-    
+
     // Rules for the 'albums' collection
     match /albums/{albumId} {
-      // Allow read if the user is the owner of the album or an admin
+      // Allow read if the user is the owner of the album, an admin, or the album is publicly shared
       allow read: if request.auth != null && 
-                    (isAdmin() || resource.data.ownerId == request.auth.uid);
+                    (isAdmin() || resource.data.ownerId == request.auth.uid) ||
+                  resource.data.isPubliclyShared == true;
       
       // Allow creation if the user is authenticated
       allow create: if request.auth != null;
@@ -79,9 +80,11 @@ service cloud.firestore {
                       (resource.data.ownerId == request.auth.uid && (
                         // For draft albums, allow full updates
                         (resource.data.status == 'draft' || !('status' in resource.data)) ||
-                        // For published albums, only allow status update
+                        // For published albums, only allow status update or sharing-related fields
                         (resource.data.status == 'published' && 
-                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'lastUpdated']))
+                         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'lastUpdated']) ||
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['exportUrls', 'isPubliclyShared', 'lastUpdated']))
+                        )
                       )));
       
       // Allow delete if user is owner or admin

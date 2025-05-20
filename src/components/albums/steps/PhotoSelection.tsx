@@ -18,6 +18,7 @@ interface PhotoSelectionProps {
   events: any[];
   albumSettings: AlbumSettings;
   updateSettings: (settings: Partial<AlbumSettings>) => void;
+  goToStep?: (stepIndex: number) => void;
 }
 
 const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSettings, events }) => {
@@ -26,6 +27,7 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
   const [eventPhotos, setEventPhotos] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectionCount, setSelectionCount] = useState(0);
 
   // Fetch photos for the selected event
   useEffect(() => {
@@ -68,6 +70,9 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
             imageData: photo.imageData || ''
           }));
           updateSettings({ photos: initialPhotos });
+          setSelectionCount(initialPhotos.length);
+        } else {
+          setSelectionCount(albumSettings.photos.length);
         }
       } catch (err) {
         console.error('Error fetching event photos:', err);
@@ -93,6 +98,7 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
     if (isPhotoSelected(photo.id)) {
       const updatedPhotos = albumSettings.photos.filter(p => p.id !== photo.id);
       updateSettings({ photos: updatedPhotos });
+      setSelectionCount(prevCount => prevCount - 1);
     } else {
       // Otherwise add it
       const updatedPhotos = [...albumSettings.photos, {
@@ -100,6 +106,7 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
         imageData: photo.imageData
       }];
       updateSettings({ photos: updatedPhotos });
+      setSelectionCount(prevCount => prevCount + 1);
     }
   };
 
@@ -116,6 +123,7 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
     newPhotos.splice(selectedPhotoIndex, 1);
     updateSettings({ photos: newPhotos });
     setSelectedPhotoIndex(null);
+    setSelectionCount(prevCount => prevCount - 1);
   };
 
   // Handle photo reordering (drag start)
@@ -156,10 +164,24 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
     header: {
       marginBottom: '20px'
     },
+    selectionInfo: {
+      backgroundColor: '#e8f5e9',
+      padding: '15px',
+      borderRadius: '8px',
+      marginBottom: '20px',
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center'
+    },
+    selectionCount: {
+      fontWeight: 'bold' as const,
+      color: '#2e7d32'
+    },
     uploadSection: {
       display: 'flex',
       alignItems: 'center',
-      marginBottom: '20px'
+      marginBottom: '20px',
+      justifyContent: 'space-between'
     },
     deleteButton: {
       padding: '10px 16px',
@@ -174,7 +196,7 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
     },
     photosGrid: {
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+      gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
       gap: '15px',
       marginTop: '20px'
     },
@@ -184,7 +206,8 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
       overflow: 'hidden',
       position: 'relative' as const,
       cursor: 'grab',
-      backgroundColor: '#f5f5f5'
+      backgroundColor: '#f5f5f5',
+      boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
     },
     selectedPhoto: {
       border: '2px solid #4caf50'
@@ -195,11 +218,17 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
       overflow: 'hidden',
       cursor: 'pointer',
       position: 'relative' as const,
-      backgroundColor: '#f5f5f5'
+      backgroundColor: '#f5f5f5',
+      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+      transition: 'all 0.2s ease'
+    },
+    photoItemHover: {
+      transform: 'translateY(-3px)',
+      boxShadow: '0 4px 8px rgba(0,0,0,0.15)'
     },
     selectedPhotoItem: {
       border: '2px solid #4caf50',
-      boxShadow: '0 0 0 2px rgba(76, 175, 80, 0.5)'
+      boxShadow: '0 0 0 2px rgba(76, 175, 80, 0.5), 0 4px 8px rgba(0,0,0,0.15)'
     },
     photo: {
       width: '100%',
@@ -207,19 +236,46 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
       objectFit: 'cover' as const,
       display: 'block'
     },
-    checkIcon: {
+    checkboxContainer: {
       position: 'absolute' as const,
-      top: '8px',
-      right: '8px',
+      top: '10px',
+      right: '10px',
       width: '24px',
       height: '24px',
       borderRadius: '50%',
-      backgroundColor: '#4caf50',
-      color: 'white',
+      backgroundColor: '#fff',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      fontWeight: 'bold' as const
+      cursor: 'pointer',
+      boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+      border: '1px solid #ddd'
+    },
+    checkbox: {
+      width: '20px',
+      height: '20px',
+      opacity: 0,
+      position: 'absolute' as const,
+      cursor: 'pointer'
+    },
+    checkIcon: {
+      position: 'absolute' as const,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontWeight: 'bold' as const,
+      color: '#4caf50',
+      fontSize: '16px'
+    },
+    photoInfo: {
+      padding: '8px',
+      fontSize: '12px',
+      color: '#666',
+      backgroundColor: 'rgba(255,255,255,0.9)',
+      position: 'absolute' as const,
+      bottom: '0',
+      left: '0',
+      right: '0'
     },
     dragInstructions: {
       marginTop: '15px',
@@ -228,12 +284,18 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
       fontStyle: 'italic'
     },
     sectionTitle: {
-      fontSize: '16px',
+      fontSize: '18px',
       fontWeight: 'bold' as const,
       marginTop: '30px',
       marginBottom: '15px',
       borderBottom: '1px solid #eee',
-      paddingBottom: '8px'
+      paddingBottom: '8px',
+      display: 'flex',
+      alignItems: 'center'
+    },
+    sectionIcon: {
+      marginRight: '10px',
+      color: '#4caf50'
     },
     emptyState: {
       textAlign: 'center' as const,
@@ -245,18 +307,66 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
     loadingState: {
       textAlign: 'center' as const,
       padding: '20px'
+    },
+    sortOptions: {
+      marginLeft: 'auto',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '10px'
+    },
+    sortSelect: {
+      padding: '5px 10px',
+      borderRadius: '4px',
+      border: '1px solid #ddd'
     }
   };
 
   return (
     <div style={styles.container}>
       <div style={styles.header}>
-        <h3>Select and Arrange Photos</h3>
+        <h3>Select Photos for Your Album</h3>
         <p>Choose photos from your event "{eventName}" live feed gallery.</p>
       </div>
 
-      {/* Event Photos Section */}
-      <div style={styles.sectionTitle}>Event Photos</div>
+      {/* Selection info bar */}
+      <div style={styles.selectionInfo}>
+        <div>
+          <span style={styles.selectionCount}>{selectionCount} photos</span> selected for your album
+        </div>
+        {selectionCount > 0 && (
+          <button 
+            onClick={() => {
+              updateSettings({ photos: [] });
+              setSelectionCount(0);
+            }}
+            style={{
+              padding: '5px 10px',
+              backgroundColor: '#f5f5f5',
+              border: '1px solid #ddd',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }}
+          >
+            Clear Selection
+          </button>
+        )}
+      </div>
+      
+      {/* Event Photos Grid Section */}
+      <div style={styles.sectionTitle}>
+        <span style={styles.sectionIcon}>📷</span> Available Event Photos
+        <div style={styles.sortOptions}>
+          <label htmlFor="sortPhotos">Sort by:</label>
+          <select 
+            id="sortPhotos" 
+            style={styles.sortSelect}
+            defaultValue="newest"
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+          </select>
+        </div>
+      </div>
       
       {isLoading ? (
         <div style={styles.loadingState}>Loading event photos...</div>
@@ -268,37 +378,54 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
         </div>
       ) : (
         <div style={styles.photosGrid}>
-          {eventPhotos.map((photo) => (
-            <div
-              key={photo.id}
-              style={{
-                ...styles.photoItem,
-                ...(isPhotoSelected(photo.id) ? styles.selectedPhotoItem : {})
-              }}
-              onClick={() => handlePhotoSelect(photo)}
-            >
-              <img 
-                src={photo.imageData} 
-                alt={`Photo by ${photo.guestName}`}
-                style={styles.photo}
-              />
-              {isPhotoSelected(photo.id) && (
-                <div style={styles.checkIcon}>✓</div>
-              )}
-            </div>
-          ))}
+          {eventPhotos.map((photo) => {
+            const isSelected = isPhotoSelected(photo.id);
+            return (
+              <div
+                key={photo.id}
+                style={{
+                  ...styles.photoItem,
+                  ...(isSelected ? styles.selectedPhotoItem : {})
+                }}
+                onClick={() => handlePhotoSelect(photo)}
+              >
+                <img 
+                  src={photo.imageData} 
+                  alt={`Photo by ${photo.guestName}`}
+                  style={styles.photo}
+                />
+                
+                {/* Checkbox overlay */}
+                <div style={styles.checkboxContainer}>
+                  <input 
+                    type="checkbox" 
+                    checked={isSelected}
+                    onChange={() => handlePhotoSelect(photo)}
+                    style={styles.checkbox}
+                  />
+                  {isSelected && (
+                    <span style={styles.checkIcon}>✓</span>
+                  )}
+                </div>
+                
+                <div style={styles.photoInfo}>
+                  By: {photo.guestName || 'Anonymous'}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
       {/* Selected Photos for Album */}
-      <div style={styles.sectionTitle}>Photos in Your Album ({albumSettings.photos.length})</div>
-
-      {albumSettings.photos.length === 0 ? (
-        <div style={styles.emptyState}>
-          <p>No photos selected yet. Choose from the event photos gallery above.</p>
-        </div>
-      ) : (
+      {selectionCount > 0 && (
         <>
+          <div style={styles.sectionTitle}>
+            <span style={styles.sectionIcon}>📚</span> Arrange Your Selected Photos
+          </div>
+
+          <p>Drag and drop to reorder how photos will appear in your album:</p>
+          
           <div style={styles.uploadSection}>
             <button 
               style={styles.deleteButton}
@@ -327,6 +454,18 @@ const PhotoSelection: React.FC<PhotoSelectionProps> = ({ albumSettings, updateSe
                   alt={`Album photo ${index + 1}`} 
                   style={styles.photo}
                 />
+                <div style={{
+                  position: 'absolute',
+                  bottom: '10px',
+                  left: '10px',
+                  backgroundColor: 'rgba(0,0,0,0.7)',
+                  color: 'white',
+                  padding: '4px 8px',
+                  borderRadius: '12px',
+                  fontSize: '12px'
+                }}>
+                  #{index + 1}
+                </div>
               </div>
             ))}
           </div>
