@@ -5,8 +5,10 @@ import { useAuth } from '@/hooks/useAuth';
 import EventSelection from './steps/EventSelection';
 import StyleSelection from './steps/StyleSelection';
 import PhotoSelection from './steps/PhotoSelection';
+import PageCustomization from './steps/PageCustomization';
 import AlbumPreview from './steps/AlbumPreview';
 import { useRouter } from 'next/router';
+import { v4 as uuidv4 } from 'uuid';
 
 // Types
 interface Event {
@@ -19,20 +21,45 @@ interface Event {
   createdAt: any;
 }
 
+// Define the interface for a custom page
+export interface AlbumPage {
+  id: string;
+  layout: string; // The layout for this specific page
+  photoIds: string[]; // Array of photo IDs in this page
+  photoPositions: { [key: string]: string }; // Map of photo ID to position
+  photoSizePositions?: { 
+    [key: string]: {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      zIndex: number;
+      rotation: number;
+    } 
+  }; // Map of photo ID to size and position data
+  backgroundColor?: string; // Optional custom background color
+  borderStyle?: string; // Optional custom border style
+}
+
 export interface AlbumSettings {
   eventId: string;
   style: string;
   backgroundColor: string;
   fontFamily: string;
   coverTitle: string;
-  layout: string;
+  layout: string; // Default layout for pages
   coverTexture?: string;  // For the cover texture/background
   coverBorder?: string;   // For the cover border style
   coverShadow?: string;   // For the cover shadow effect
+  coverSubtitle?: string; // Subtitle for the cover
+  textColor?: string;     // Text color for the album
+  showPageNumbers?: boolean; // Whether to show page numbers
+  coverImageUrl?: string | null; // URL for custom cover image
   photos: Array<{
     id: string; // Post ID
     imageData: string; // Base64 image data
   }>;
+  customPages: AlbumPage[]; // The custom pages created by the user
 }
 
 interface AlbumCreationWizardProps {
@@ -61,7 +88,12 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
     coverTexture: 'linear-gradient(45deg, #f5f5f5, #ffffff)',
     coverBorder: '1px solid #e0e0e0',
     coverShadow: '0 4px 8px rgba(0,0,0,0.1)',
-    photos: []
+    coverSubtitle: '',
+    textColor: '#000000',
+    showPageNumbers: true,
+    coverImageUrl: null,
+    photos: [],
+    customPages: []
   });
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -92,47 +124,36 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
 
       // Create an array of promises for fetching photos
       const photoPromises = [];
-      const uploadedPhotos = [];
 
-      // Process regular post photos and uploaded photos separately
+      // Process photos - only fetch from posts collection
       for (const photoId of photoIds) {
-        if (photoId.startsWith('uploaded_')) {
-          // For uploaded photos, we may not have access to the original data
-          // Use a transparent pixel as placeholder
-          uploadedPhotos.push({
-            id: photoId,
-            imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' // Transparent pixel
-          });
-        } else {
-          // For regular photos, fetch from posts collection
-          photoPromises.push(
-            getDoc(doc(db, 'posts', photoId)).then(docSnap => {
-              if (docSnap.exists()) {
-                const data = docSnap.data();
-                return {
-                  id: photoId,
-                  imageData: data.imageData || ''
-                };
-              }
-              return null;
-            })
-          );
-        }
+        // For regular photos, fetch from posts collection
+        photoPromises.push(
+          getDoc(doc(db, 'posts', photoId)).then(docSnap => {
+            if (docSnap.exists()) {
+              const data = docSnap.data();
+              return {
+                id: photoId,
+                imageData: data.imageData || ''
+              };
+            }
+            return null;
+          })
+        );
       }
 
       // Resolve all photo promises
       const fetchedPhotos = await Promise.all(photoPromises);
       
-      // Filter out any null values and combine with uploaded photos
+      // Filter out any null values
       const validPhotos = fetchedPhotos.filter(photo => photo !== null);
-      const allPhotos = [...validPhotos, ...uploadedPhotos];
 
       // Order photos according to the pages structure
       const orderedPhotos: any[] = [];
       albumData.pages.forEach((page: any) => {
         if (page.photos && Array.isArray(page.photos)) {
           page.photos.forEach((pagePhoto: any) => {
-            const matchingPhoto = allPhotos.find(p => p.id === pagePhoto.id);
+            const matchingPhoto = validPhotos.find(p => p.id === pagePhoto.id);
             if (matchingPhoto) {
               orderedPhotos.push(matchingPhoto);
             }
@@ -166,8 +187,13 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
         coverTexture: existingAlbum.designSettings?.coverTexture || 'linear-gradient(45deg, #f5f5f5, #ffffff)',
         coverBorder: existingAlbum.designSettings?.coverBorder || '1px solid #e0e0e0',
         coverShadow: existingAlbum.designSettings?.coverShadow || '0 4px 8px rgba(0,0,0,0.1)',
+        coverSubtitle: existingAlbum.designSettings?.coverSubtitle || '',
+        textColor: existingAlbum.designSettings?.textColor || '#000000',
+        showPageNumbers: existingAlbum.designSettings?.showPageNumbers ?? true,
+        coverImageUrl: existingAlbum.designSettings?.coverImageUrl || null,
         // Photos will be loaded separately
-        photos: [] 
+        photos: [], 
+        customPages: []
       };
 
       setAlbumSettings(prevSettings => ({
@@ -187,6 +213,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
     { title: 'Select Event', component: EventSelection },
     { title: 'Choose Style', component: StyleSelection },
     { title: 'Select Photos', component: PhotoSelection },
+    { title: 'Customize Pages', component: PageCustomization },
     { title: 'Finalize Album', component: AlbumPreview }
   ];
 
@@ -207,6 +234,13 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
     }
   };
 
+  // Create a function to update steps directly
+  const goToStep = (stepIndex: number) => {
+    if (stepIndex >= 0 && stepIndex < steps.length) {
+      setCurrentStep(stepIndex);
+    }
+  };
+
   const updateSettings = (newSettings: Partial<AlbumSettings>) => {
     setAlbumSettings({ ...albumSettings, ...newSettings });
   };
@@ -222,116 +256,171 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
       // Get the event name for the album
       const eventName = events.find(e => e.id === albumSettings.eventId)?.name || '';
       
-      // Organize photos by pages based on layout
-      const pagesData = [];
-      const photos = [...albumSettings.photos];
+      // Prepare the data for the pages
+      let pagesData = [];
       
-      switch(albumSettings.layout) {
-        case 'twoPerPage':
-          // Two photos per page
-          for (let i = 0; i < photos.length; i += 2) {
-            const pagePhotos = [];
-            
-            // First photo
-            if (i < photos.length) {
-              pagePhotos.push({
-                id: photos[i].id,
-                position: 'left',
-                isUploaded: photos[i].id.startsWith('uploaded_')
-              });
+      // If we have custom pages, use them directly
+      if (albumSettings.customPages && albumSettings.customPages.length > 0) {
+        // Map custom pages to the database format and ensure no undefined values
+        pagesData = albumSettings.customPages.map((customPage, index) => {
+          // Create a sanitized version of photoSizePositions with no undefined values
+          const sanitizedPhotoSizePositions: {
+            [key: string]: {
+              x: number;
+              y: number;
+              width: number;
+              height: number;
+              rotation: number;
+              zIndex: number;
             }
-            
-            // Second photo
-            if (i + 1 < photos.length) {
-              pagePhotos.push({
-                id: photos[i + 1].id,
-                position: 'right',
-                isUploaded: photos[i + 1].id.startsWith('uploaded_')
-              });
-            }
-            
-            pagesData.push({
-              pageNumber: Math.floor(i / 2) + 1,
-              photos: pagePhotos
+          } = {};
+          
+          // Only include photoSizePositions if it exists
+          if (customPage.photoSizePositions) {
+            // For each photo ID in photoSizePositions
+            Object.keys(customPage.photoSizePositions).forEach(photoId => {
+              const posData = customPage.photoSizePositions?.[photoId];
+              if (posData) {
+                // Ensure all required properties exist and have default values if undefined
+                sanitizedPhotoSizePositions[photoId] = {
+                  x: posData.x || 50,
+                  y: posData.y || 50,
+                  width: posData.width || 80,
+                  height: posData.height || 80,
+                  rotation: posData.rotation || 0,
+                  zIndex: posData.zIndex || 1
+                };
+              }
             });
           }
-          break;
           
-        case 'threePerPage':
-          // One large photo with two smaller ones
-          for (let i = 0; i < photos.length; i += 3) {
-            const pagePhotos = [];
-            
-            // Main photo
-            if (i < photos.length) {
-              pagePhotos.push({
-                id: photos[i].id,
-                position: 'main',
-                isUploaded: photos[i].id.startsWith('uploaded_')
-              });
-            }
-            
-            // First small photo
-            if (i + 1 < photos.length) {
-              pagePhotos.push({
-                id: photos[i + 1].id,
-                position: 'topRight',
-                isUploaded: photos[i + 1].id.startsWith('uploaded_')
-              });
-            }
-            
-            // Second small photo
-            if (i + 2 < photos.length) {
-              pagePhotos.push({
-                id: photos[i + 2].id,
-                position: 'bottomRight',
-                isUploaded: photos[i + 2].id.startsWith('uploaded_')
-              });
-            }
-            
-            pagesData.push({
-              pageNumber: Math.floor(i / 3) + 1,
-              photos: pagePhotos
-            });
-          }
-          break;
-          
-        case 'collage':
-          // Four photos per page in collage style
-          for (let i = 0; i < photos.length; i += 4) {
-            const pagePhotos = [];
-            const positions = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
-            
-            for (let j = 0; j < 4; j++) {
-              if (i + j < photos.length) {
+          return {
+            pageNumber: index + 1,
+            id: customPage.id,
+            layout: customPage.layout,
+            backgroundColor: customPage.backgroundColor || albumSettings.backgroundColor,
+            borderStyle: customPage.borderStyle || null, // Ensure no undefined values
+            // Convert the photos from our working format to the database format
+            photos: customPage.photoIds.map(photoId => ({
+              id: photoId,
+              position: customPage.photoPositions[photoId] || 'center'
+            })),
+            // Use sanitized photo size positions
+            photoSizePositions: Object.keys(sanitizedPhotoSizePositions).length > 0 ? sanitizedPhotoSizePositions : null
+          };
+        });
+      } else {
+        // Fallback to organizing photos based on layout if no custom pages exist
+        const photos = [...albumSettings.photos];
+        
+        switch(albumSettings.layout) {
+          case 'twoPerPage':
+            // Two photos per page
+            for (let i = 0; i < photos.length; i += 2) {
+              const pagePhotos = [];
+              
+              // First photo
+              if (i < photos.length) {
                 pagePhotos.push({
-                  id: photos[i + j].id,
-                  position: positions[j],
-                  isUploaded: photos[i + j].id.startsWith('uploaded_')
+                  id: photos[i].id,
+                  position: 'left'
                 });
               }
+              
+              // Second photo
+              if (i + 1 < photos.length) {
+                pagePhotos.push({
+                  id: photos[i + 1].id,
+                  position: 'right'
+                });
+              }
+              
+              pagesData.push({
+                pageNumber: Math.floor(i / 2) + 1,
+                id: uuidv4(),
+                layout: albumSettings.layout,
+                photos: pagePhotos
+              });
             }
+            break;
             
-            pagesData.push({
-              pageNumber: Math.floor(i / 4) + 1,
-              photos: pagePhotos
+          case 'threePerPage':
+            // One large photo with two smaller ones
+            for (let i = 0; i < photos.length; i += 3) {
+              const pagePhotos = [];
+              
+              // Main photo
+              if (i < photos.length) {
+                pagePhotos.push({
+                  id: photos[i].id,
+                  position: 'main'
+                });
+              }
+              
+              // First small photo
+              if (i + 1 < photos.length) {
+                pagePhotos.push({
+                  id: photos[i + 1].id,
+                  position: 'topRight'
+                });
+              }
+              
+              // Second small photo
+              if (i + 2 < photos.length) {
+                pagePhotos.push({
+                  id: photos[i + 2].id,
+                  position: 'bottomRight'
+                });
+              }
+              
+              pagesData.push({
+                pageNumber: Math.floor(i / 3) + 1,
+                id: uuidv4(),
+                layout: albumSettings.layout,
+                photos: pagePhotos
+              });
+            }
+            break;
+            
+          case 'collage':
+            // Four photos per page in collage style
+            for (let i = 0; i < photos.length; i += 4) {
+              const pagePhotos = [];
+              const positions = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
+              
+              for (let j = 0; j < 4; j++) {
+                if (i + j < photos.length) {
+                  pagePhotos.push({
+                    id: photos[i + j].id,
+                    position: positions[j]
+                  });
+                }
+              }
+              
+              pagesData.push({
+                pageNumber: Math.floor(i / 4) + 1,
+                id: uuidv4(),
+                layout: albumSettings.layout,
+                photos: pagePhotos
+              });
+            }
+            break;
+            
+          case 'singleFullPage':
+          default:
+            // One photo per page
+            photos.forEach((photo, index) => {
+              pagesData.push({
+                pageNumber: index + 1,
+                id: uuidv4(),
+                layout: albumSettings.layout,
+                photos: [{
+                  id: photo.id,
+                  position: 'center'
+                }]
+              });
             });
-          }
-          break;
-          
-        case 'singleFullPage':
-        default:
-          // One photo per page
-          photos.forEach((photo, index) => {
-            pagesData.push({
-              pageNumber: index + 1,
-              photos: [{
-                id: photo.id,
-                position: 'center',
-                isUploaded: photo.id.startsWith('uploaded_')
-              }]
-            });
-          });
+        }
       }
       
       // Create a structured album object for Firestore
@@ -350,14 +439,17 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
           color: albumSettings.backgroundColor,
           coverTexture: albumSettings.coverTexture,
           coverBorder: albumSettings.coverBorder,
-          coverShadow: albumSettings.coverShadow
+          coverShadow: albumSettings.coverShadow,
+          coverSubtitle: albumSettings.coverSubtitle,
+          textColor: albumSettings.textColor,
+          showPageNumbers: albumSettings.showPageNumbers,
+          coverImageUrl: albumSettings.coverImageUrl
         },
         pages: pagesData,
         exportUrls: {
           pdf: '', // To be populated when PDF is generated
           flipbook: '' // To be populated when shared flipbook is created
-        },
-        uploadedPhotoCount: albumSettings.photos.filter(photo => photo.id.startsWith('uploaded_')).length
+        }
       };
       
       let docRef;
@@ -593,6 +685,40 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
     <div style={wizardStyles.container}>
       <div style={wizardStyles.header}>
         <h2>{editMode ? 'Edit Album' : 'Create Photo Album'}</h2>
+        
+        {/* Photo selection indicator */}
+        {albumSettings.photos.length > 0 && (
+          <div style={{
+            backgroundColor: '#e8f5e9',
+            padding: '8px 15px',
+            borderRadius: '20px',
+            marginTop: '10px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            fontSize: '14px'
+          }}>
+            <span style={{ marginRight: '10px', fontWeight: 'bold' }}>
+              {albumSettings.photos.length} photos selected
+            </span>
+            {currentStep > 0 && (
+              <button 
+                onClick={() => setCurrentStep(2)} 
+                style={{
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  color: '#2e7d32',
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                  padding: '0',
+                  fontSize: '14px'
+                }}
+              >
+                Edit selection
+              </button>
+            )}
+          </div>
+        )}
+        
         {renderProgressSteps()}
       </div>
       
@@ -602,6 +728,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
             events={events}
             albumSettings={albumSettings}
             updateSettings={updateSettings}
+            goToStep={goToStep}
           />
         ) : (
           <div style={wizardStyles.publishOptions}>

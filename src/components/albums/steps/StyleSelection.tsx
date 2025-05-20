@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AlbumSettings } from '../AlbumCreationWizard';
+import Image from 'next/image';
 
 interface StyleSelectionProps {
   events: any[];
   albumSettings: AlbumSettings;
   updateSettings: (settings: Partial<AlbumSettings>) => void;
+  goToStep?: (stepIndex: number) => void;
 }
 
 // Define album cover style templates
@@ -191,7 +193,10 @@ const fontOptions = [
   { value: 'Calibri, sans-serif', label: 'Calibri' }
 ];
 
-const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSettings }) => {
+const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSettings, events }) => {
+  const [showCoverImageUploader, setShowCoverImageUploader] = useState(false);
+  const [coverPhotoPreview, setCoverPhotoPreview] = useState<string | null>(albumSettings.coverImageUrl || null);
+  
   // Handle style selection
   const handleStyleSelection = (styleId: string) => {
     const selectedStyle = albumStyles.find(style => style.id === styleId);
@@ -219,6 +224,16 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
   const handleCoverTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     updateSettings({ coverTitle: e.target.value });
   };
+  
+  // Handle cover subtitle change
+  const handleCoverSubtitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    updateSettings({ coverSubtitle: e.target.value });
+  };
+
+  // Handle text color change
+  const handleTextColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    updateSettings({ textColor: e.target.value });
+  };
 
   // Handle background color change
   const handleBackgroundColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -229,6 +244,38 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
   const handleFontChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     updateSettings({ fontFamily: e.target.value });
   };
+  
+  // Handle show page numbers toggle
+  const handleShowPageNumbersChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    updateSettings({ showPageNumbers: e.target.checked });
+  };
+
+  // Handle cover image file upload
+  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const imageUrl = reader.result as string;
+      setCoverPhotoPreview(imageUrl);
+      updateSettings({ coverImageUrl: imageUrl });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Toggle the cover image uploader
+  const toggleCoverImageUploader = () => {
+    setShowCoverImageUploader(!showCoverImageUploader);
+    if (!showCoverImageUploader && coverPhotoPreview) {
+      // If toggling off and we had a preview, clear it and the setting
+      setCoverPhotoPreview(null);
+      updateSettings({ coverImageUrl: null });
+    }
+  };
+  
+  // Get the event name for the cover title placeholder
+  const eventName = events.find(e => e.id === albumSettings.eventId)?.name || 'Event Album';
 
   // Get the selected style
   const selectedStyle = albumStyles.find(style => style.id === albumSettings.style) || albumStyles[0];
@@ -376,75 +423,206 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
       marginBottom: '10px',
       fontWeight: 'bold' as const,
       textAlign: 'center' as const
+    },
+    tabContainer: {
+      display: 'flex',
+      marginBottom: '20px',
+      borderBottom: '1px solid #ddd'
+    },
+    tab: {
+      padding: '10px 20px',
+      cursor: 'pointer',
+      backgroundColor: '#f5f5f5',
+      borderTopLeftRadius: '8px',
+      borderTopRightRadius: '8px',
+      marginRight: '5px',
+      border: '1px solid #ddd',
+      borderBottom: 'none'
+    },
+    activeTab: {
+      backgroundColor: '#fff',
+      borderBottom: '1px solid white',
+      marginBottom: '-1px',
+      fontWeight: 'bold'
+    },
+    fileInput: {
+      width: '100%',
+      padding: '10px',
+      border: '1px dashed #ccc',
+      borderRadius: '4px',
+      marginTop: '10px',
+      cursor: 'pointer'
+    },
+    imagePreviewContainer: {
+      width: '100%',
+      height: '200px',
+      marginTop: '15px',
+      position: 'relative' as const,
+      border: '1px solid #ddd',
+      borderRadius: '4px',
+      overflow: 'hidden'
+    },
+    switchContainer: {
+      display: 'flex',
+      alignItems: 'center',
+      marginBottom: '15px'
+    },
+    switch: {
+      position: 'relative' as const,
+      display: 'inline-block',
+      width: '40px',
+      height: '20px',
+      marginRight: '10px'
+    },
+    switchInput: {
+      opacity: 0,
+      width: 0,
+      height: 0
+    },
+    switchSlider: {
+      position: 'absolute' as const,
+      cursor: 'pointer',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: '#ccc',
+      transition: '0.4s',
+      borderRadius: '34px'
+    },
+    switchSliderChecked: {
+      backgroundColor: '#2196F3'
+    },
+    switchSliderBefore: {
+      position: 'absolute' as const,
+      content: '""',
+      height: '16px',
+      width: '16px',
+      left: '2px',
+      bottom: '2px',
+      backgroundColor: 'white',
+      transition: '0.4s',
+      borderRadius: '50%'
+    },
+    switchSliderCheckedBefore: {
+      transform: 'translateX(20px)'
     }
   };
 
   return (
     <div style={styles.container}>
       <div style={styles.header}>
-        <h3>Choose Album Cover Style</h3>
-        <p>Select a cover material and style for your album that will be applied to the entire flipbook.</p>
+        <h3>Album Style Setup</h3>
+        <p>Customize the appearance of your album cover and pages</p>
       </div>
 
-      {/* Style templates */}
-      <div style={styles.grid}>
-        {albumStyles.map((style) => (
-          <div
-            key={style.id}
-            style={{
-              ...styles.styleCard,
-              ...(albumSettings.style === style.id ? styles.selectedStyleCard : {})
-            }}
-            onClick={() => handleStyleSelection(style.id)}
-          >
-            <div 
-              style={{
-                ...styles.coverPreview,
-                background: style.coverTexture,
-                border: style.coverBorder,
-                boxShadow: style.coverShadow
-              }}
-            >
-              <div style={styles.coverContent}>
-                Album
+      <div style={styles.tabContainer}>
+        <div 
+          style={{ 
+            ...styles.tab, 
+            ...(showCoverImageUploader ? {} : styles.activeTab) 
+          }}
+          onClick={() => setShowCoverImageUploader(false)}
+        >
+          Cover Style
+        </div>
+        <div 
+          style={{ 
+            ...styles.tab, 
+            ...(showCoverImageUploader ? styles.activeTab : {}) 
+          }}
+          onClick={() => setShowCoverImageUploader(true)}
+        >
+          Custom Cover Image
+        </div>
+      </div>
+
+      {showCoverImageUploader ? (
+        <div>
+          <p>Upload a custom image for your album cover</p>
+          <input 
+            type="file" 
+            accept="image/*" 
+            onChange={handleCoverImageChange}
+            style={styles.fileInput}
+          />
+          
+          {coverPhotoPreview && (
+            <div>
+              <div style={styles.imagePreviewContainer}>
+                <img 
+                  src={coverPhotoPreview} 
+                  alt="Cover preview" 
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover'
+                  }}
+                />
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCoverPhotoPreview(null);
+                  updateSettings({ coverImageUrl: null });
+                }}
+                style={{
+                  backgroundColor: '#f44336',
+                  color: 'white',
+                  border: 'none',
+                  padding: '8px 12px',
+                  marginTop: '10px',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '14px'
+                }}
+              >
+                <span style={{ marginRight: '5px' }}>✕</span> Remove Custom Cover Image
+              </button>
             </div>
-            <div>
-              <div style={styles.styleName}>{style.name}</div>
-              <div style={styles.styleDescription}>{style.description}</div>
-            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* Style templates */}
+          <div style={styles.grid}>
+            {albumStyles.map((style) => (
+              <div
+                key={style.id}
+                style={{
+                  ...styles.styleCard,
+                  ...(albumSettings.style === style.id ? styles.selectedStyleCard : {})
+                }}
+                onClick={() => handleStyleSelection(style.id)}
+              >
+                <div 
+                  style={{
+                    ...styles.coverPreview,
+                    background: style.coverTexture,
+                    border: style.coverBorder,
+                    boxShadow: style.coverShadow
+                  }}
+                >
+                  <div style={styles.coverContent}>
+                    Album
+                  </div>
+                </div>
+                <div>
+                  <div style={styles.styleName}>{style.name}</div>
+                  <div style={styles.styleDescription}>{style.description}</div>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
 
-      {/* Layout options */}
-      <div style={styles.layoutTitle}>Choose Photo Layout</div>
-      <p>Select how your photos will be arranged inside the album.</p>
-
-      <div style={styles.grid}>
-        {layoutOptions.map((layout) => (
-          <div
-            key={layout.id}
-            style={{
-              ...styles.layoutCard,
-              ...(albumSettings.layout === layout.id ? styles.selectedLayoutCard : {})
-            }}
-            onClick={() => handleLayoutSelection(layout.id)}
-          >
-            <div style={{ height: '80px', margin: '0 auto' }}>
-              {layout.icon}
-            </div>
-            <div>
-              <div style={styles.styleName}>{layout.name}</div>
-              <div style={styles.styleDescription}>{layout.description}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Advanced customization */}
+      {/* Cover customization */}
       <div style={styles.advancedSection}>
-        <h4>Cover Customization</h4>
+        <h4>Cover Settings</h4>
         
         <div style={styles.formGroup}>
           <label style={styles.label} htmlFor="coverTitle">Cover Title</label>
@@ -452,9 +630,21 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
             id="coverTitle"
             type="text"
             style={styles.input}
-            value={albumSettings.coverTitle}
+            value={albumSettings.coverTitle || ''}
             onChange={handleCoverTitleChange}
-            placeholder="Enter album title for the cover"
+            placeholder={`Enter album title (default: ${eventName})`}
+          />
+        </div>
+        
+        <div style={styles.formGroup}>
+          <label style={styles.label} htmlFor="coverSubtitle">Cover Subtitle</label>
+          <input
+            id="coverSubtitle"
+            type="text"
+            style={styles.input}
+            value={albumSettings.coverSubtitle || ''}
+            onChange={handleCoverSubtitleChange}
+            placeholder="Memories from (optional)"
           />
         </div>
         
@@ -463,7 +653,7 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
           <select
             id="fontFamily"
             style={styles.select}
-            value={albumSettings.fontFamily}
+            value={albumSettings.fontFamily || ''}
             onChange={handleFontChange}
           >
             {fontOptions.map((font) => (
@@ -473,12 +663,33 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
         </div>
         
         <div style={styles.formGroup}>
+          <label style={styles.label} htmlFor="textColor">
+            Text Color
+            <input
+              id="textColor"
+              type="color"
+              value={albumSettings.textColor || '#000000'}
+              onChange={handleTextColorChange}
+              style={styles.colorInput}
+            />
+          </label>
+          <div style={{ fontSize: '12px', color: '#666', marginTop: '5px' }}>
+            This sets the color of text on your album pages and cover.
+          </div>
+        </div>
+      </div>
+      
+      {/* Design Settings */}
+      <div style={styles.advancedSection}>
+        <h4>Design Settings</h4>
+        
+        <div style={styles.formGroup}>
           <label style={styles.label} htmlFor="backgroundColor">
             Page Background Color
             <input
               id="backgroundColor"
               type="color"
-              value={albumSettings.backgroundColor}
+              value={albumSettings.backgroundColor || '#ffffff'}
               onChange={handleBackgroundColorChange}
               style={styles.colorInput}
             />
@@ -487,6 +698,27 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
             This sets the background color of the inner pages of your album.
           </div>
         </div>
+
+        <div style={styles.switchContainer}>
+          <label style={styles.switch}>
+            <input
+              type="checkbox"
+              checked={albumSettings.showPageNumbers ?? true}
+              onChange={handleShowPageNumbersChange}
+              style={styles.switchInput}
+            />
+            <span style={{
+              ...styles.switchSlider,
+              ...(albumSettings.showPageNumbers ? styles.switchSliderChecked : {})
+            }}>
+              <span style={{
+                ...styles.switchSliderBefore,
+                ...(albumSettings.showPageNumbers ? styles.switchSliderCheckedBefore : {})
+              }}></span>
+            </span>
+          </label>
+          <div>Show page numbers</div>
+        </div>
       </div>
       
       {/* Cover preview */}
@@ -494,11 +726,12 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
         <div style={styles.coverPreviewTitle}>Cover Preview</div>
         <div style={styles.albumPreview}>
           <div 
+            key={`${albumSettings.coverTitle}-${albumSettings.coverSubtitle}-${albumSettings.textColor}-${coverPhotoPreview ? 'image' : 'style'}`}
             style={{
               width: '100%',
               height: '100%',
               borderRadius: '8px',
-              background: selectedStyle.coverTexture,
+              background: coverPhotoPreview ? `url(${coverPhotoPreview}) center/cover no-repeat` : selectedStyle.coverTexture,
               border: selectedStyle.coverBorder,
               boxShadow: selectedStyle.coverShadow,
               display: 'flex',
@@ -507,12 +740,19 @@ const StyleSelection: React.FC<StyleSelectionProps> = ({ albumSettings, updateSe
               fontFamily: albumSettings.fontFamily
             }}
           >
-            <div style={{ padding: '20px', textAlign: 'center' as const }}>
+            <div style={{ 
+              padding: '10px', 
+              textAlign: 'center' as const,
+              color: albumSettings.textColor || '#000',
+              backgroundColor: coverPhotoPreview ? 'rgba(255, 255, 255, 0.7)' : 'transparent',
+              backdropFilter: coverPhotoPreview ? 'blur(5px)' : 'none',
+              borderRadius: '5px',
+            }}>
               <h2 style={{ margin: '0 0 10px 0', fontSize: '24px' }}>
                 {albumSettings.coverTitle || 'My Album'}
               </h2>
               <div style={{ fontSize: '16px' }}>
-                {new Date().getFullYear()}
+                {albumSettings.coverSubtitle || new Date().getFullYear()}
               </div>
             </div>
           </div>

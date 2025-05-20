@@ -5,6 +5,7 @@ interface EventSelectionProps {
   events: any[];
   albumSettings: AlbumSettings;
   updateSettings: (settings: Partial<AlbumSettings>) => void;
+  goToStep?: (stepIndex: number) => void;
 }
 
 const EventSelection: React.FC<EventSelectionProps> = ({ events, albumSettings, updateSettings }) => {

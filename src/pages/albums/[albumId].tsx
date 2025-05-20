@@ -20,20 +20,39 @@ interface Album {
     layout: string;
     font: string;
     color: string;
-    coverTexture: string;
-    coverBorder: string;
-    coverShadow: string;
+    coverTexture?: string;
+    coverBorder?: string;
+    coverShadow?: string;
+    coverImageUrl?: string;
   };
   pages: Array<{
+    id?: string;
     pageNumber: number;
     photos: Array<{
       id: string;
       position: string;
-      isUploaded: boolean;
     }>;
+    layout?: string;
+    backgroundColor?: string;
+    borderStyle?: string;
+    photoSizePositions?: {
+      [key: string]: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        rotation: number;
+        zIndex: number;
+      }
+    };
   }>;
+  exportUrls?: {
+    pdf?: string;
+    flipbook?: string;
+  };
   ownerId: string;
   sharedId?: string;
+  isPubliclyShared?: boolean;
 }
 
 const AlbumDetailsPage = () => {
@@ -167,12 +186,155 @@ const AlbumDetailsPage = () => {
     }
   };
 
+  // Helper function to preload images - will be used before PDF generation
+  const preloadImages = async (photoIds: string[]) => {
+    // Create batches of 5 images to avoid overloading
+    const batchSize = 5;
+    const preloadedImages: { [key: string]: string } = {};
+    
+    for (let i = 0; i < photoIds.length; i += batchSize) {
+      const batch = photoIds.slice(i, i + batchSize);
+      await Promise.all(
+        batch.map(async (photoId) => {
+          try {
+            const photoDoc = await getDoc(doc(db, 'posts', photoId));
+            if (photoDoc.exists()) {
+              preloadedImages[photoId] = photoDoc.data().imageData;
+            }
+          } catch (err) {
+            console.error(`Error preloading image ${photoId}:`, err);
+          }
+        })
+      );
+    }
+    
+    return preloadedImages;
+  };
+
+  // Helper function to add an image to PDF with custom positioning and rotation
+  const addImageToPDFWithCustomPosition = (pdf: any, img: HTMLImageElement, page: any, photoId: string, 
+    baseX: number, baseY: number, baseWidth: number, baseHeight: number) => {
+    
+    const imgWidth = img.width;
+    const imgHeight = img.height;
+    
+    // Check if we have custom positioning data for this photo
+    const customPos = page.photoSizePositions && page.photoSizePositions[photoId];
+    
+    if (customPos) {
+      // If we have custom positioning data, use it to position and size the image
+      const width = pdf.internal.pageSize.getWidth();
+      const height = pdf.internal.pageSize.getHeight();
+      
+      // Calculate position based on percentages
+      const x = (customPos.x / 100) * width;
+      const y = (customPos.y / 100) * height;
+      
+      // Calculate size based on percentages
+      const photoWidth = (customPos.width / 100) * width;
+      const photoHeight = (customPos.height / 100) * height;
+      
+      // Calculate the aspect ratio
+      const ratio = Math.min(photoWidth / imgWidth, photoHeight / imgHeight);
+      
+      // Calculate new dimensions maintaining aspect ratio
+      const newWidth = imgWidth * ratio;
+      const newHeight = imgHeight * ratio;
+      
+      // Center image at the specified position - this is for the custom position case
+      // We need x,y values for the center calculation
+      const centerX = x - (newWidth / 2);
+      const centerY = y - (newHeight / 2);
+      
+      // Handle rotation if specified
+      if (customPos.rotation && customPos.rotation !== 0) {
+        try {
+          // Attempt to use the standard approach if available
+          if (typeof pdf.save === 'function' && 
+              typeof pdf.rotate === 'function' && 
+              typeof pdf.restore === 'function') {
+            
+            // Convert degrees to radians
+            const rotationRadians = (customPos.rotation * Math.PI) / 180;
+            
+            // Save state, translate, rotate, draw, restore
+            pdf.save();
+            
+            // Manually use transformation commands in a safer way
+            // Move to the point where we want to center the image
+            pdf.moveTo(x, y);
+            
+            // Apply rotation and draw the image
+            pdf.rotate(rotationRadians * 57.2958); // Convert back to degrees for jsPDF
+            pdf.addImage(img, 'JPEG', -newWidth/2, -newHeight/2, newWidth, newHeight);
+            
+            // Restore the state
+            pdf.restore();
+          } else {
+            // Alternative fallback - No rotation, but correct position
+            console.warn("Rotation not supported in this jsPDF version - skipping rotation");
+            pdf.addImage(img, 'JPEG', centerX, centerY, newWidth, newHeight);
+          }
+        } catch (error) {
+          // Last resort fallback if rotation causes errors
+          console.error("Error applying rotation in PDF:", error);
+          pdf.addImage(img, 'JPEG', centerX, centerY, newWidth, newHeight);
+        }
+      } else {
+        // Add image without rotation
+        pdf.addImage(img, 'JPEG', centerX, centerY, newWidth, newHeight);
+      }
+    } else {
+      // Default positioning (original behavior)
+      // Calculate the aspect ratio
+      const ratio = Math.min(baseWidth / imgWidth, baseHeight / imgHeight);
+      
+      // Calculate new dimensions maintaining aspect ratio
+      const newWidth = imgWidth * ratio;
+      const newHeight = imgHeight * ratio;
+      
+      // Center image in the allocated space
+      const centerX = baseX + (baseWidth - newWidth) / 2;
+      const centerY = baseY + (baseHeight - newHeight) / 2;
+      
+      // Add image to PDF
+      pdf.addImage(img, 'JPEG', centerX, centerY, newWidth, newHeight);
+    }
+  };
+
   const handleGeneratePDF = async () => {
     if (!album) return;
     
     setIsGeneratingPdf(true);
     try {
+      // Set up progress indication
+      const statusElement = document.createElement('div');
+      statusElement.style.position = 'fixed';
+      statusElement.style.top = '50%';
+      statusElement.style.left = '50%';
+      statusElement.style.transform = 'translate(-50%, -50%)';
+      statusElement.style.background = 'white';
+      statusElement.style.padding = '20px';
+      statusElement.style.borderRadius = '8px';
+      statusElement.style.boxShadow = '0 4px 8px rgba(0,0,0,0.2)';
+      statusElement.style.zIndex = '1000';
+      statusElement.innerText = 'Preparing images...';
+      document.body.appendChild(statusElement);
+      
+      // Extract all photo IDs that will be needed
+      const photoIds = new Set<string>();
+      album.pages.forEach(page => {
+        page.photos.forEach(photo => {
+          photoIds.add(photo.id);
+        });
+      });
+      
+      // Preload all images to avoid doing it page by page
+      statusElement.innerText = `Loading ${photoIds.size} images...`;
+      const preloadedImages = await preloadImages(Array.from(photoIds));
+      
       // Create new PDF document
+      statusElement.innerText = 'Generating PDF...';
       const pdf = new jsPDF('landscape', 'mm', 'a4');
       const width = pdf.internal.pageSize.getWidth();
       const height = pdf.internal.pageSize.getHeight();
@@ -180,222 +342,359 @@ const AlbumDetailsPage = () => {
       // Add cover page
       pdf.setFillColor(album.designSettings.color.replace('#', ''));
       pdf.rect(0, 0, width, height, 'F');
+      
+      // Check if there's a custom cover image
+      if (album.designSettings.coverImageUrl) {
+        statusElement.innerText = 'Loading cover image...';
+        try {
+          // Load the cover image
+          const coverImg = await loadImageFromBase64(album.designSettings.coverImageUrl);
+          
+          // Calculate the aspect ratio to fit the image to the page
+          const imgRatio = Math.min(width / coverImg.width, height / coverImg.height);
+          const imgWidth = coverImg.width * imgRatio;
+          const imgHeight = coverImg.height * imgRatio;
+          
+          // Center the image on the page
+          const imgX = (width - imgWidth) / 2;
+          const imgY = (height - imgHeight) / 2;
+          
+          // Add the cover image
+          pdf.addImage(coverImg, 'JPEG', imgX, imgY, imgWidth, imgHeight);
+          
+          // Add a semi-transparent overlay for text readability
+          try {
+            // Create a white rectangle with partial transparency
+            // Using hex string format which is more widely supported
+            pdf.setFillColor('#ffffff'); // White color
+            pdf.roundedRect(width / 2 - 70, height / 2 - 25, 140, 60, 5, 5, 'F');
+          } catch (overlayError) {
+            console.warn("Overlay not supported", overlayError);
+          }
+        } catch (error) {
+          console.error('Error loading cover image:', error);
+          // Continue with default cover if there was an error
+        }
+      }
+      
+      // Add title and subtitle
       pdf.setTextColor(0, 0, 0); // Black text
       pdf.setFont(album.designSettings.font.split(',')[0] || 'helvetica');
       pdf.setFontSize(30);
-      
-      // Title on cover page
       pdf.text(album.title, width / 2, height / 2, { align: 'center' });
       pdf.setFontSize(14);
       pdf.text(`Created for ${album.eventName}`, width / 2, height / 2 + 15, { align: 'center' });
       
-      // Add pages based on album layout
-      const pagesData = album.pages || [];
-      
-      // Helper function to create a placeholder image
-      const createPlaceholder = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 400;
-        canvas.height = 300;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.fillStyle = "#f0f0f0";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.fillStyle = "#999999";
-          ctx.font = "20px Arial";
-          ctx.textAlign = "center";
-          ctx.fillText("Photo Placeholder", canvas.width/2, canvas.height/2);
-        }
-        return canvas.toDataURL('image/jpeg');
+      // Function to get cached image data or use placeholder
+      const getImageData = (photoId: string) => {
+        return preloadedImages[photoId] || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
       };
       
-      // Process each page
-      for (const page of pagesData) {
-        const photos = page.photos || [];
-        if (photos.length === 0) continue;
+      // For each page in the album - with progress updates
+      for (let i = 0; i < album.pages.length; i++) {
+        statusElement.innerText = `Generating page ${i + 1} of ${album.pages.length}...`;
         
-        // Add a new page
+        const page = album.pages[i];
         pdf.addPage();
-        pdf.setFillColor(album.designSettings.color.replace('#', ''));
-        pdf.rect(0, 0, width, height, 'F');
         
-        // Add page number
-        pdf.setFontSize(10);
-        pdf.text(`Page ${page.pageNumber} of ${pagesData.length}`, width / 2, height - 10, { align: 'center' });
+        // Set page background if specified
+        if (page.backgroundColor) {
+          pdf.setFillColor(page.backgroundColor.replace('#', ''));
+          pdf.rect(0, 0, width, height, 'F');
+        }
         
-        // Fetch photo data for this page
-        const photoData = [];
+        // Get layout details
+        const layout = page.layout || album.designSettings.layout;
         
-        for (const photo of photos) {
-          try {
-            let imageData;
-            
-            if (photo.isUploaded) {
-              // For uploaded photos, use a placeholder
-              imageData = createPlaceholder();
-            } else {
-              // Fetch from posts collection
-              const photoDoc = await getDoc(doc(db, 'posts', photo.id));
-              imageData = photoDoc.exists() ? photoDoc.data().imageData : createPlaceholder();
+        // Check if the page has custom photo positioning
+        if (page.photoSizePositions && Object.keys(page.photoSizePositions).length > 0) {
+          statusElement.innerText = `Processing custom layout for page ${i + 1}...`;
+          
+          // Get all photos that need to be placed with custom positioning
+          const photoIds = Object.keys(page.photoSizePositions);
+          
+          // Create an array to track which photos have been processed
+          const processedPhotos = new Set<string>();
+          
+          // Load all images first in parallel
+          const imagePromises = photoIds.map(async (photoId) => {
+            try {
+              const photo = page.photos.find(p => p.id === photoId);
+              if (photo) {
+                return {
+                  photoId,
+                  img: await loadImageFromBase64(getImageData(photoId))
+                };
+              }
+              return null;
+            } catch (error) {
+              console.error(`Error loading custom image ${photoId}:`, error);
+              return null;
             }
-            
-            photoData.push({
-              id: photo.id,
-              position: photo.position,
-              imageData: imageData
-            });
-          } catch (error) {
-            console.error(`Error fetching photo ${photo.id}:`, error);
-            photoData.push({
-              id: photo.id,
-              position: photo.position,
-              imageData: createPlaceholder()
-            });
+          });
+          
+          // Wait for all images to load
+          const loadedImages = (await Promise.all(imagePromises)).filter(result => result !== null);
+          
+          // Add each image to the PDF with its custom position
+          for (const imgData of loadedImages) {
+            if (imgData) {
+              const { photoId, img } = imgData;
+              statusElement.innerText = `Adding custom positioned photo ${photoId} to page ${i + 1}...`;
+              
+              try {
+                // Get custom position data
+                const customPos = page.photoSizePositions[photoId];
+                if (!customPos) continue;
+                
+                // Add a small delay between images to prevent overwriting
+                await new Promise(resolve => setTimeout(resolve, 50));
+                
+                // Add the image with custom positioning
+                addImageToPDFWithCustomPosition(pdf, img, page, photoId, 0, 0, 0, 0);
+                
+                // Mark as processed
+                processedPhotos.add(photoId);
+              } catch (err) {
+                console.error(`Error adding custom positioned image ${photoId}:`, err);
+              }
+            }
+          }
+          
+          // Log a warning if any photos weren't processed
+          const unprocessedPhotos = photoIds.filter(id => !processedPhotos.has(id));
+          if (unprocessedPhotos.length > 0) {
+            console.warn(`Warning: ${unprocessedPhotos.length} photos were not processed on page ${i + 1}:`, unprocessedPhotos);
+          }
+        } 
+        // Use standard layouts if no custom positioning
+        else {
+          // Add photos based on page layout
+          switch(layout) {
+            case 'twoPerPage':
+              // Two photos side by side
+              const leftPhoto = page.photos.find(p => p.position === 'left' || p.position === 'photo1');
+              const rightPhoto = page.photos.find(p => p.position === 'right' || p.position === 'photo2');
+              
+              // Load all images first to avoid async issues
+              const leftImg = leftPhoto ? await loadImageFromBase64(getImageData(leftPhoto.id)) : null;
+              const rightImg = rightPhoto ? await loadImageFromBase64(getImageData(rightPhoto.id)) : null;
+              
+              // Add images to PDF in sequence
+              if (leftImg && leftPhoto) {
+                statusElement.innerText = `Adding left photo to page ${i + 1}...`;
+                addImageToPDFWithCustomPosition(pdf, leftImg, page, leftPhoto.id, 20, 30, width/2 - 30, height - 60);
+              }
+              
+              if (rightImg && rightPhoto) {
+                statusElement.innerText = `Adding right photo to page ${i + 1}...`;
+                addImageToPDFWithCustomPosition(pdf, rightImg, page, rightPhoto.id, width/2 + 10, 30, width/2 - 30, height - 60);
+              }
+              break;
+              
+            case 'threePerPage':
+              // One large photo with two smaller ones
+              const mainPhoto = page.photos.find(p => p.position === 'main' || p.position === 'photo1');
+              const smallPhoto1 = page.photos.find(p => p.position === 'topRight' || p.position === 'photo2');
+              const smallPhoto2 = page.photos.find(p => p.position === 'bottomRight' || p.position === 'photo3');
+              
+              // Load all images first
+              const mainImg = mainPhoto ? await loadImageFromBase64(getImageData(mainPhoto.id)) : null;
+              const small1Img = smallPhoto1 ? await loadImageFromBase64(getImageData(smallPhoto1.id)) : null;
+              const small2Img = smallPhoto2 ? await loadImageFromBase64(getImageData(smallPhoto2.id)) : null;
+              
+              // Add images to PDF in sequence
+              if (mainImg && mainPhoto) {
+                statusElement.innerText = `Adding main photo to page ${i + 1}...`;
+                addImageToPDFWithCustomPosition(pdf, mainImg, page, mainPhoto.id, 20, 30, width * 0.55, height - 60);
+              }
+              
+              if (small1Img && smallPhoto1) {
+                statusElement.innerText = `Adding top-right photo to page ${i + 1}...`;
+                addImageToPDFWithCustomPosition(pdf, small1Img, page, smallPhoto1.id, width * 0.6 + 10, 30, width * 0.35 - 20, (height - 70) / 2);
+              }
+              
+              if (small2Img && smallPhoto2) {
+                statusElement.innerText = `Adding bottom-right photo to page ${i + 1}...`;
+                addImageToPDFWithCustomPosition(pdf, small2Img, page, smallPhoto2.id, width * 0.6 + 10, height/2 + 5, width * 0.35 - 20, (height - 70) / 2);
+              }
+              break;
+              
+            case 'fourGrid':
+              // Four photos in a grid
+              const topLeft = page.photos.find(p => p.position === 'topLeft' || p.position === 'photo1');
+              const topRight = page.photos.find(p => p.position === 'topRight' || p.position === 'photo2');
+              const bottomLeft = page.photos.find(p => p.position === 'bottomLeft' || p.position === 'photo3');
+              const bottomRight = page.photos.find(p => p.position === 'bottomRight' || p.position === 'photo4');
+              
+              // Load all images first
+              const tlImg = topLeft ? await loadImageFromBase64(getImageData(topLeft.id)) : null;
+              const trImg = topRight ? await loadImageFromBase64(getImageData(topRight.id)) : null;
+              const blImg = bottomLeft ? await loadImageFromBase64(getImageData(bottomLeft.id)) : null;
+              const brImg = bottomRight ? await loadImageFromBase64(getImageData(bottomRight.id)) : null;
+              
+              // Add each image to the PDF
+              if (tlImg && topLeft) {
+                statusElement.innerText = `Adding top-left photo to page ${i + 1}...`;
+                addImageToPDFWithCustomPosition(pdf, tlImg, page, topLeft.id, 20, 30, width/2 - 30, height/2 - 40);
+              }
+              
+              if (trImg && topRight) {
+                statusElement.innerText = `Adding top-right photo to page ${i + 1}...`;
+                addImageToPDFWithCustomPosition(pdf, trImg, page, topRight.id, width/2 + 10, 30, width/2 - 30, height/2 - 40);
+              }
+              
+              if (blImg && bottomLeft) {
+                statusElement.innerText = `Adding bottom-left photo to page ${i + 1}...`;
+                addImageToPDFWithCustomPosition(pdf, blImg, page, bottomLeft.id, 20, height/2 + 5, width/2 - 30, height/2 - 40);
+              }
+              
+              if (brImg && bottomRight) {
+                statusElement.innerText = `Adding bottom-right photo to page ${i + 1}...`;
+                addImageToPDFWithCustomPosition(pdf, brImg, page, bottomRight.id, width/2 + 10, height/2 + 5, width/2 - 30, height/2 - 40);
+              }
+              break;
+              
+            case 'photoStrip':
+              // Three photos in a vertical arrangement
+              const strip1 = page.photos.find(p => p.position === 'photo1');
+              const strip2 = page.photos.find(p => p.position === 'photo2');
+              const strip3 = page.photos.find(p => p.position === 'photo3');
+              
+              statusElement.innerText = `Loading strip photos for page ${i + 1}...`;
+              
+              // Create array of photos to load
+              const stripPhotos = [
+                { photo: strip1, id: strip1?.id, position: 'top', 
+                  x: width * 0.25, y: 20, w: width * 0.5, h: height/3 - 20 },
+                { photo: strip2, id: strip2?.id, position: 'middle', 
+                  x: width * 0.25, y: height/3 + 10, w: width * 0.5, h: height/3 - 20 },
+                { photo: strip3, id: strip3?.id, position: 'bottom', 
+                  x: width * 0.25, y: 2 * height/3, w: width * 0.5, h: height/3 - 20 }
+              ].filter(p => p.photo && p.id); // Filter out null/undefined photos
+              
+              try {
+                // Load all strip images in parallel
+                await Promise.all(stripPhotos.map(async (stripPhoto) => {
+                  try {
+                    statusElement.innerText = `Loading ${stripPhoto.position} strip photo for page ${i + 1}...`;
+                    const img = await loadImageFromBase64(getImageData(stripPhoto.id!));
+                    
+                    // Add small delay to prevent rendering conflicts
+                    await new Promise(resolve => setTimeout(resolve, 30));
+                    
+                    // Add image to PDF
+                    statusElement.innerText = `Adding ${stripPhoto.position} strip photo to page ${i + 1}...`;
+                    addImageToPDFWithCustomPosition(
+                      pdf, img, page, stripPhoto.id!, 
+                      stripPhoto.x, stripPhoto.y, stripPhoto.w, stripPhoto.h
+                    );
+                  } catch (err) {
+                    console.error(`Error adding ${stripPhoto.position} strip photo to page ${i + 1}:`, err);
+                  }
+                }));
+              } catch (stripError) {
+                console.error(`Error processing strip photos for page ${i + 1}:`, stripError);
+              }
+              break;
+              
+            case 'polaroidScatter':
+              // Four photos arranged like scattered polaroids
+              const polaroid1 = page.photos.find(p => p.position === 'photo1');
+              const polaroid2 = page.photos.find(p => p.position === 'photo2');
+              const polaroid3 = page.photos.find(p => p.position === 'photo3');
+              const polaroid4 = page.photos.find(p => p.position === 'photo4');
+              
+              statusElement.innerText = `Loading polaroid photos for page ${i + 1}...`;
+              
+              // Create array of polaroid photos to load
+              const polaroidPhotos = [
+                { photo: polaroid1, id: polaroid1?.id, position: '1', 
+                  x: 40, y: 40, w: width * 0.35, h: height * 0.35 },
+                { photo: polaroid2, id: polaroid2?.id, position: '2', 
+                  x: width * 0.55, y: 30, w: width * 0.35, h: height * 0.4 },
+                { photo: polaroid3, id: polaroid3?.id, position: '3', 
+                  x: 30, y: height * 0.55, w: width * 0.3, h: height * 0.35 },
+                { photo: polaroid4, id: polaroid4?.id, position: '4', 
+                  x: width * 0.6, y: height * 0.55, w: width * 0.3, h: height * 0.35 }
+              ].filter(p => p.photo && p.id); // Filter out null/undefined photos
+              
+              try {
+                // Load all polaroid images in parallel
+                await Promise.all(polaroidPhotos.map(async (polPhoto, index) => {
+                  try {
+                    statusElement.innerText = `Loading polaroid ${polPhoto.position} for page ${i + 1}...`;
+                    const img = await loadImageFromBase64(getImageData(polPhoto.id!));
+                    
+                    // Add small delay to prevent rendering conflicts, stagger by index
+                    await new Promise(resolve => setTimeout(resolve, 30 * (index + 1)));
+                    
+                    // Add image to PDF
+                    statusElement.innerText = `Adding polaroid ${polPhoto.position} to page ${i + 1}...`;
+                    addImageToPDFWithCustomPosition(
+                      pdf, img, page, polPhoto.id!, 
+                      polPhoto.x, polPhoto.y, polPhoto.w, polPhoto.h
+                    );
+                  } catch (err) {
+                    console.error(`Error adding polaroid ${polPhoto.position} to page ${i + 1}:`, err);
+                  }
+                }));
+              } catch (polaroidError) {
+                console.error(`Error processing polaroid photos for page ${i + 1}:`, polaroidError);
+              }
+              break;
+              
+            case 'singleFullPage':
+            default:
+              // One photo per page, centered
+              if (page.photos.length > 0) {
+                const photo = page.photos[0];
+                statusElement.innerText = `Adding photo to page ${i + 1}...`;
+                // Load and add the image
+                try {
+                  const img = await loadImageFromBase64(getImageData(photo.id));
+                  addImageToPDFWithCustomPosition(pdf, img, page, photo.id, 20, 20, width - 40, height - 40);
+                } catch (photoError) {
+                  console.error(`Error adding photo to page ${i + 1}:`, photoError);
+                }
+              }
           }
         }
         
-        // Add photos to PDF based on layout
-        const layout = album.designSettings.layout || 'singleFullPage';
-        
-        switch (layout) {
-          case 'twoPerPage':
-            // Two photos side by side
-            if (photoData[0]) {
-              try {
-                pdf.addImage(
-                  photoData[0].imageData, 
-                  'JPEG', 
-                  20, 
-                  30, 
-                  width / 2 - 30, 
-                  height - 60
-                );
-              } catch (e) {
-                console.error('Error adding first image:', e);
-              }
-            }
-            
-            if (photoData[1]) {
-              try {
-                pdf.addImage(
-                  photoData[1].imageData, 
-                  'JPEG', 
-                  width / 2 + 10, 
-                  30, 
-                  width / 2 - 30, 
-                  height - 60
-                );
-              } catch (e) {
-                console.error('Error adding second image:', e);
-              }
-            }
-            break;
-            
-          case 'threePerPage':
-            // One large photo with two smaller ones
-            if (photoData[0]) {
-              try {
-                pdf.addImage(
-                  photoData[0].imageData, 
-                  'JPEG', 
-                  20, 
-                  30, 
-                  width * 0.6 - 30, 
-                  height - 60
-                );
-              } catch (e) {
-                console.error('Error adding main image:', e);
-              }
-            }
-            
-            if (photoData[1]) {
-              try {
-                pdf.addImage(
-                  photoData[1].imageData, 
-                  'JPEG', 
-                  width * 0.6 + 10, 
-                  30, 
-                  width * 0.4 - 30, 
-                  height / 2 - 40
-                );
-              } catch (e) {
-                console.error('Error adding top-right image:', e);
-              }
-            }
-            
-            if (photoData[2]) {
-              try {
-                pdf.addImage(
-                  photoData[2].imageData, 
-                  'JPEG', 
-                  width * 0.6 + 10, 
-                  height / 2 + 10, 
-                  width * 0.4 - 30, 
-                  height / 2 - 40
-                );
-              } catch (e) {
-                console.error('Error adding bottom-right image:', e);
-              }
-            }
-            break;
-            
-          case 'collage':
-            // Four photos in collage style
-            const positions = [
-              { x: 20, y: 20, w: width / 2 - 30, h: height / 2 - 30 },
-              { x: width / 2 + 10, y: 20, w: width / 2 - 30, h: height / 2 - 30 },
-              { x: 20, y: height / 2 + 10, w: width / 2 - 30, h: height / 2 - 30 },
-              { x: width / 2 + 10, y: height / 2 + 10, w: width / 2 - 30, h: height / 2 - 30 }
-            ];
-            
-            photoData.forEach((photo, index) => {
-              if (index < 4) {
-                try {
-                  const pos = positions[index];
-                  pdf.addImage(
-                    photo.imageData, 
-                    'JPEG', 
-                    pos.x, 
-                    pos.y, 
-                    pos.w, 
-                    pos.h
-                  );
-                } catch (e) {
-                  console.error(`Error adding collage image ${index}:`, e);
-                }
-              }
-            });
-            break;
-            
-          case 'singleFullPage':
-          default:
-            // Single photo per page
-            if (photoData[0]) {
-              try {
-                pdf.addImage(
-                  photoData[0].imageData, 
-                  'JPEG', 
-                  30, 
-                  30, 
-                  width - 60, 
-                  height - 80
-                );
-              } catch (e) {
-                console.error('Error adding image:', e);
-              }
-            }
-            break;
-        }
+        // Page number
+        pdf.setTextColor(100, 100, 100);
+        pdf.setFontSize(10);
+        pdf.text(`Page ${i + 1}`, width / 2, height - 10, { align: 'center' });
       }
       
+      // Remove status element
+      document.body.removeChild(statusElement);
+      
       // Save the PDF
-      pdf.save(`${album.title.replace(/\s+/g, '_')}_album.pdf`);
+      pdf.save(`${album.title}.pdf`);
+      setIsGeneratingPdf(false);
+      
     } catch (error) {
       console.error('Error generating PDF:', error);
       setError('There was an error generating the PDF. Please try again.');
-    } finally {
       setIsGeneratingPdf(false);
+      
+      // Make sure to remove status element if there was an error
+      const statusElement = document.querySelector('[data-pdf-status]');
+      if (statusElement && statusElement.parentNode) {
+        statusElement.parentNode.removeChild(statusElement);
+      }
     }
+  };
+
+  // Helper function to load image from base64 for PDF
+  const loadImageFromBase64 = (base64: string): Promise<HTMLImageElement> => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = (e) => reject(e);
+      img.src = base64;
+    });
   };
 
   const handleGenerateShareableLink = async () => {
@@ -403,57 +702,36 @@ const AlbumDetailsPage = () => {
     
     setIsGeneratingShareLink(true);
     try {
-      // Create a public copy of the album in the public_albums collection
-      const { collection, addDoc, serverTimestamp } = await import('firebase/firestore');
-      
-      // Check if we already created a shared version
-      if (album.sharedId) {
-        // Use existing shared ID
-        const baseUrl = getBaseUrl();
-        const shareUrl = `${baseUrl}/shared-albums/${album.sharedId}`;
-        setShareableLink(shareUrl);
+      // If we already have a flipbook URL in exportUrls, use that
+      if (album.exportUrls?.flipbook) {
+        setShareableLink(album.exportUrls.flipbook);
         setIsGeneratingShareLink(false);
         return;
       }
-
-      // Create a public version of this album
-      const publicAlbumData = {
-        eventId: album.eventId,
-        eventName: album.eventName,
-        style: album.designSettings.cover,
-        backgroundColor: album.designSettings.color,
-        fontFamily: album.designSettings.font,
-        coverTitle: album.title,
-        layout: album.designSettings.layout,
-        coverTexture: album.designSettings.coverTexture,
-        coverBorder: album.designSettings.coverBorder,
-        coverShadow: album.designSettings.coverShadow,
-        createdAt: serverTimestamp(),
-        // Convert the album pages structure to photoRefs format expected by shared album
-        photoRefs: album.pages.flatMap(page => 
-          page.photos.map(photo => ({
-            id: photo.id,
-            isUploaded: photo.isUploaded || false
-          }))
-        ),
-        originalAlbumId: album.id,
-        ownerId: album.ownerId,
-      };
       
-      // Add to public_albums collection
-      const docRef = await addDoc(collection(db, 'public_albums'), publicAlbumData);
+      // Generate a shareable link using the current albumId
+      const baseUrl = getBaseUrl();
+      const shareUrl = `${baseUrl}/shared-albums/${album.id}`;
       
-      // Update the original album with the shared ID reference
+      // Update the album document with the shareable URL
       const { doc, updateDoc } = await import('firebase/firestore');
       await updateDoc(doc(db, 'albums', album.id), {
-        sharedId: docRef.id
+        'exportUrls.flipbook': shareUrl,
+        // Also update permissions to make this album viewable by anyone with the link
+        isPubliclyShared: true,
+        lastUpdated: new Date()
       });
       
-      // Generate shareable link using the proper base URL
-      const baseUrl = getBaseUrl();
-      const shareUrl = `${baseUrl}/shared-albums/${docRef.id}`;
+      // Update local state
       setShareableLink(shareUrl);
-      
+      setAlbum({
+        ...album,
+        exportUrls: {
+          ...(album.exportUrls || {}),
+          flipbook: shareUrl
+        },
+        isPubliclyShared: true
+      });
     } catch (error) {
       console.error('Error generating shareable link:', error);
       setError('Failed to create shareable link. Please try again.');
