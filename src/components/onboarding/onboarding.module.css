@@ -31,6 +31,18 @@
   background-image: url('/assets/bg_bgchoose.svg');
 }
 
+/* When on Completed page, use the bg_completed.svg */
+.onboardingContainer[data-step="5"] {
+  background-image: url('/assets/bg_completed.svg');
+}
+
+/* Mobile styles for Completed page */
+@media (max-width: 768px) {
+  .onboardingContainer[data-step="5"] {
+    background-image: url('/assets/bg_completed_p.svg');
+  }
+}
+
 .backgroundImage, .mobileBackgroundImage {
   display: none; /* Hide the image components */
 }
@@ -414,6 +426,7 @@
 @media (max-width: 768px) {
   .onboardingContainer {
     background-image: url('/assets/bg_hi_p.svg');
+    padding: 0 15px;
   }
 
   .onboardingContainer[data-step="2"] {
@@ -428,15 +441,17 @@
     background-image: url('/assets/bg_bgchoose.svg');
   }
   
+  .onboardingContainer[data-step="5"] {
+    background-image: url('/assets/bg_completed.svg');
+  }
+  
   .contentCard {
     width: 90%;
     max-width: 350px;
-    padding: 30px 20px;
-    border-radius: 30px;
+    padding: 25px 15px;
+    border-radius: 25px;
+    min-height: 280px;
     margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
   }
   
   .logoContainer {
@@ -572,6 +587,28 @@
     text-align: center;
     width: 100%;
   }
+  
+  .completedContainer {
+    padding: 20px 15px;
+  }
+  
+  .completedTitle {
+    font-size: 18px;
+    margin-bottom: 40px;
+    padding: 0;
+    line-height: 1.3;
+  }
+  
+  .completedButton {
+    font-size: 18px;
+    min-width: 220px;
+    min-height: 45px;
+    padding: 10px 20px;
+    border-radius: 50px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
 } 
 
 /* Add Completed page styles */
@@ -581,64 +618,50 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  padding: 20px;
 }
 
-.completedTitle {
+/* Directly set the font size with higher specificity */
+html body .completedTitle {
   font-size: 40px;
   font-weight: bold;
   color: #311F62;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
   direction: rtl;
-  margin-bottom: 20px;
+  padding-top: 20px;
+  margin-bottom: 25px;
   text-align: center;
+  line-height: 1.2;
 }
 
 .completedSubtitle {
-  font-size: 18px;
-  color: #333;
-  margin-bottom: 30px;
+  font-size: 24px;
+  color: #311F62;
+  margin-bottom: 40px;
   font-family: 'Assistant', Helvetica, sans-serif;
   direction: rtl;
   text-align: center;
 }
 
 .completedButton {
-  background-color: #311F62;
+  background-color: #FF066C;
   color: white;
   border: none;
-  border-radius: 10px;
+  border-radius: 50px;
   padding: 12px 30px;
   font-size: 24px;
   font-weight: 600;
   cursor: pointer;
-  min-width: 200px;
-  min-height: 50px;
+  min-width: 250px;
+  min-height: 55px;
   transition: background-color 0.2s;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
 }
 
 .completedButton:hover {
-  background-color: #251749;
+  background-color: #d9055f;
 }
-
-/* Add to existing media queries */
-@media (max-width: 768px) {
-  .completedTitle {
-    font-size: 30px;
-    margin-bottom: 15px;
-  }
-  
-  .completedSubtitle {
-    font-size: 16px;
-    margin-bottom: 30px;
-  }
-  
-  .completedButton {
-    font-size: 20px;
-    min-width: 220px;
-    border-radius: 15px;
-  }
-} 
 
 /* Animation styles for step transitions */
 .stepContainer {
@@ -665,5 +688,54 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* Custom styles for the white card in completed view */
+.onboardingContainer[data-step="5"] .contentCard {
+  border-radius: 25px;
+  padding: 60px 40px;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .onboardingContainer[data-step="5"] .contentCard {
+    border-radius: 25px;
+    padding: 40px 20px;
+    max-width: 320px;
+    min-height: 260px;
+  }
+
+  .onboardingContainer[data-step="5"] .completedTitle {
+    font-size: 28px !important;
+    margin-bottom: 25px;
+    padding-top: 20px;
+    line-height: 1.2;
+  }
+
+  html body .completedTitle {
+    font-size: 38px !important;
+  }
+}
+
+/* Specific styling for mobile completed title */
+.completedTitle[data-mobile="true"] {
+  font-size: 38px !important;
+  padding-top: 20px;
+  margin-bottom: 25px;
+}
+
+/* More specific selectors for the completed page on mobile */
+@media (max-width: 768px) {
+  .completedTitle {
+    font-size: 38px !important;
+  }
+
+  .onboardingContainer[data-step="5"] .contentCard {
+    padding: 30px 15px;
   }
 } 
