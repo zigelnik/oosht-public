@@ -3,12 +3,17 @@ import { useRouter } from 'next/router';
 import { useAuth } from '@/hooks/useAuth';
 import { doc, setDoc, serverTimestamp, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
+import Image from 'next/image';
 import Welcome from '@/components/onboarding/Welcome';
 import EventType from '@/components/onboarding/EventType';
 import EventName from '@/components/onboarding/EventName';
 import Background from '@/components/onboarding/Background';
 import Completed from '@/components/onboarding/Completed';
 import styles from '@/components/onboarding/onboarding.module.css';
+import Link from 'next/link';
+
+// Import the background SVG directly to ensure it's available
+import bgHiSvg from '../../public/assets/bg_hi.svg';
 
 const Onboarding = () => {
   const router = useRouter();
@@ -123,14 +128,22 @@ const Onboarding = () => {
   return (
     <div className={styles.onboardingContainer}>
       <div className={styles.logoContainer}>
-        <h2>לוגו מטורף</h2>
+        <Image 
+          src="/assets/oosht_logo.svg"
+          alt="Oosht Logo"
+          width={208}
+          height={79}
+          priority
+          className={styles.logoImage}
+        />
       </div>
       
       <div className={styles.contentCard}>
         {step === 1 && (
           <Welcome 
-            userName={profile?.name || user?.displayName || 'there'} 
+            userName={profile?.name || user?.displayName} 
             onContinue={() => setStep(2)} 
+            hideSwitch={true}
           />
         )}
         
@@ -153,6 +166,15 @@ const Onboarding = () => {
           <Completed onContinue={handleGoToDashboard} />
         )}
       </div>
+      
+      {step === 1 && (
+        <div className={styles.switchAccountContainer}>
+          <Link href="/signup" className={styles.switchAccountLink}>
+            <span>לא {profile?.name || user?.displayName}? </span>
+            <b style={{color: "#FF066C"}}>החליפו חשבון</b>
+          </Link>
+        </div>
+      )}
     </div>
   );
 };

@@ -86,7 +86,7 @@ const SignupForm: React.FC = () => {
         <div className={styles.background}>
           <div className={styles.blurryGradient}>
             <Image 
-              src="/assets/blurry-gradient.svg"
+              src="/assets/bg_sign.svg"
               alt="Background pattern"
               width={1920}
               height={1024}
@@ -94,7 +94,7 @@ const SignupForm: React.FC = () => {
               className={styles.backgroundImage}
             />
             <Image 
-              src="/assets/blurry-gradient-phone.svg"
+              src="/assets/bg_sign_p.svg"
               alt="Mobile background pattern"
               width={393}
               height={852}
