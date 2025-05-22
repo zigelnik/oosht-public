@@ -16,26 +16,27 @@ const EventName: React.FC<EventNameProps> = ({ onSubmit }) => {
   };
 
   return (
-    <div>
-      <h1 className={styles.title}>How Shall We call Your Event?</h1>
-      <p className={styles.helperText}>You can always change the name in the settings later</p>
+    <div className={styles.eventNameContainer}>
+      <h1 className={styles.eventNameTitle}>איך תרצה שנקרא לאירוע שלך?</h1>
+      <p className={styles.eventNameSubtitle}>תמיד אפשר לחזור לשנות את זה בהגדרות</p>
       
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className={styles.eventNameForm}>
         <input
           type="text"
-          className={styles.inputField}
+          className={styles.eventNameInput}
           value={eventName}
           onChange={(e) => setEventName(e.target.value)}
-          placeholder="Enter event name"
+          placeholder="שם האירוע"
           required
+          dir="rtl"
         />
         
         <button 
           type="submit" 
-          className={styles.button}
+          className={styles.eventNameButton}
           disabled={!eventName.trim()}
         >
-          Continue
+          ממשיכים
         </button>
       </form>
     </div>

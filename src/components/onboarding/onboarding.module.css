@@ -20,6 +20,11 @@
   background-image: url('/assets/bg_type.svg');
 }
 
+/* When on EventName page, use the bg_eventname.svg */
+.onboardingContainer[data-step="3"] {
+  background-image: url('/assets/bg_eventname.svg');
+}
+
 .backgroundImage, .mobileBackgroundImage {
   display: none; /* Hide the image components */
 }
@@ -243,6 +248,79 @@
   min-height: 100vh;
 }
 
+/* Event Name Styles */
+.eventNameContainer {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.eventNameTitle {
+  font-size: 40px;
+  font-weight: bold;
+  color: #311F62;
+  font-family: 'Assistant-Bold', Helvetica, sans-serif;
+  direction: rtl;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.eventNameSubtitle {
+  font-size: 18px;
+  color: #333;
+  margin-bottom: 30px;
+  font-family: 'Assistant', Helvetica, sans-serif;
+  direction: rtl;
+  text-align: center;
+}
+
+.eventNameForm {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.eventNameInput {
+  width: 100%;
+  height: 50px;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+  background-color: white;
+  padding: 10px 15px;
+  font-size: 16px;
+  font-family: 'Assistant', Helvetica, sans-serif;
+  margin-bottom: 30px;
+  text-align: right;
+}
+
+.eventNameButton {
+  background-color: #311F62;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 30px;
+  font-size: 24px;
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 200px;
+  min-height: 50px;
+  transition: background-color 0.2s;
+  font-family: 'Assistant-Bold', Helvetica, sans-serif;
+}
+
+.eventNameButton:hover {
+  background-color: #251749;
+}
+
+.eventNameButton:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
 @media (max-width: 768px) {
   .onboardingContainer {
     background-image: url('/assets/bg_hi_p.svg');
@@ -252,10 +330,14 @@
     background-image: url('/assets/bg_type.svg');
   }
   
+  .onboardingContainer[data-step="3"] {
+    background-image: url('/assets/bg_eventname.svg');
+  }
+  
   .contentCard {
     width: 90%;
     max-width: 350px;
-    padding: 30px 25px;
+    padding: 30px 20px;
     border-radius: 30px;
     margin: 0 auto;
   }
@@ -315,5 +397,41 @@
     min-width: 100%;
     border-radius: 30px;
     margin-bottom: 0;
+  }
+  
+  .eventNameTitle {
+    font-size: 24px;
+    margin-bottom: 10px;
+    width: 100%;
+    line-height: 1.3;
+  }
+  
+  .eventNameSubtitle {
+    font-size: 14px;
+    margin-bottom: 20px;
+    width: 100%;
+    line-height: 1.3;
+  }
+  
+  .eventNameForm {
+    max-width: 100%;
+    width: 100%;
+  }
+  
+  .eventNameInput {
+    height: 40px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    border-radius: 20px;
+    width: 100%;
+  }
+  
+  .eventNameButton {
+    font-size: 20px;
+    min-height: 50px;
+    min-width: 100%;
+    border-radius: 15px;
+    background-color: #311F62;
+    margin-top: 10px;
   }
 } 
