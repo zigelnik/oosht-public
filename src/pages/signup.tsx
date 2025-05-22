@@ -1,14 +1,22 @@
 // src/pages/signup.tsx
 import type { NextPage } from "next";
-import PublicLayout from "@/components/layouts/PublicLayout";
+import Head from "next/head";
 import SignupForm from "@/components/signup/SignupForm";
 import styles from "@/components/signup/signup.module.css";
 
 const Signup: NextPage = () => {
   return (
-    <div className={styles.signupContainer}>
-      <SignupForm />
-    </div>
+    <>
+      <Head>
+        <title>Oosht Sign Up</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta charSet="utf-8" />
+        <html lang="he" dir="rtl" />
+      </Head>
+      <main className={styles.signupContainer} dir="rtl">
+        <SignupForm />
+      </main>
+    </>
   );
 };
 

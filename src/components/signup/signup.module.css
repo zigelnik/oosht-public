@@ -1,259 +1,384 @@
 /* signup.module.css */
 
 .signupContainer {
-    /* A flex container that fills viewport vertically and horizontally */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    background-color: #d9d9d9;
-    padding: 60px 0;
-    box-sizing: border-box;
-  }
-  
-  .signupCard {
-    width: 600px;
-    height: auto;
-    padding: 50px 60px 30px;
-    border-radius: 20px;
-    background-color: #fff;
-    text-align: center;
-    position: relative;
-    overflow: visible;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  }
-  
+  background-color: transparent;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  width: 100%;
+  min-height: 100vh;
+  position: relative;
+}
+
+.overlap {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.blurryGradient {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.backgroundImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.mobileBackgroundImage {
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.formWrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+  margin: 146px 0;
+  z-index: 1;
+}
+
+.signupCard {
+  width: 781px;
+  height: auto;
+  padding: 50px 60px;
+  border-radius: 40px;
+  background-color: #f2f2f2;
+  text-align: center;
+  position: relative;
+}
+
+.logoContainer {
+  width: 208px;
+  height: 79px;
+  position: absolute;
+  top: -50px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.formTitle {
+  font-family: "Assistant-Bold", Helvetica;
+  font-weight: 700;
+  color: #311f62;
+  font-size: 30px;
+  text-align: right;
+  margin: 50px 0 25px;
+  direction: rtl;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  gap: 25px;
+  width: 407px;
+  margin: 0 auto;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: right;
+}
+
+.inputLabel {
+  font-family: "Roboto-Regular", Helvetica;
+  font-weight: 400;
+  color: #333333;
+  font-size: 16px;
+  direction: rtl;
+}
+
+.inputField {
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid #d9d9d9;
+  background-color: transparent;
+  padding: 8px 10px;
+  width: 100%;
+  font-size: 16px;
+  direction: rtl;
+}
+
+.passwordContainer {
+  position: relative;
+  height: 42px;
+}
+
+.passwordContainer .inputField {
+  padding-right: 40px;
+}
+
+.passwordToggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.error {
+  color: #e53935;
+  font-size: 14px;
+  text-align: right;
+  direction: rtl;
+}
+
+.termsContainer {
+  font-family: "Roboto-Regular", Helvetica;
+  font-size: 10px;
+  color: #333333;
+  text-align: center;
+  margin: 1rem 0;
+  direction: rtl;
+  line-height: 20px;
+}
+
+.termsLink {
+  color: #333333;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.primaryBtn {
+  background-color: #f5066c;
+  color: #f7f7f7;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 14px;
+  border: none;
+  border-radius: 30px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  width: 287px;
+  margin: 1rem auto;
+}
+
+.primaryBtn:hover {
+  background-color: #d9055f;
+}
+
+.separator {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 7px auto;
+  width: 369px;
+}
+
+.separator .line {
+  flex-grow: 1;
+  height: 1px;
+  background-color: #d9d9d9;
+}
+
+.separator .orText {
+  font-family: "Roboto-Light", Helvetica;
+  font-weight: 300;
+  color: #333333;
+  font-size: 20px;
+  direction: rtl;
+}
+
+.googleBtn {
+  background-color: #311f62;
+  color: #f7f7f7;
+  font-size: 20px;
+  padding: 4px;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  width: 369px;
+  height: 36px;
+  margin: 0 auto;
+  display: flex;
+  margin-top: 35px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.googleBtn:hover {
+  background-color: #251749;
+}
+
+.signInLink {
+  font-family: "Roboto-Medium", Helvetica;
+  font-weight: 500;
+  color: #ffffff;
+  font-size: 18px;
+  text-align: center;
+  direction: rtl;
+  border-radius: 10px;
+  background-color: transparent;
+  line-height: 28px;
+  margin-top: 1px;
+}
+
+.link {
+  font-family: "Roboto-Bold", Helvetica;
+  font-weight: 700;
+  color: #ff066c;
+  text-decoration: none;
+  margin-right: 5px;
+}
+
+@media (max-width: 768px) {
   .logoContainer {
-    width: 220px;
-    height: 90px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #767474;
-    border-radius: 6px;
-    position: absolute;
-    top: -45px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 2;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    width: 20px;
+    height: 20px;
+    top: -75px;
+    margin-left: 60px; 
+
   }
-  
-  .logoContainer h2 {
-    font-family: var(--font-roboto), 'Roboto', sans-serif;
-    font-size: 24px;
-    font-weight: bold;
-    line-height: 0.93;
-    text-align: center;
-    color: #fff;
+
+  .logo {
+    width: 700%;
+    height: 700%;
   }
-  
-  .formTitle {
-    width: auto;
-    height: auto;
-    margin: 50px 0 25px;
-    font-family: var(--font-assistant), 'Assistant', sans-serif;
-    font-size: 32px;
-    font-weight: bold;
-    line-height: 1;
-    text-align: center;
-    color: #000;
+
+  .formWrapper {
+    margin: 0;
+    width: 327px;
+    height: 708px;
+    position: relative;
   }
-  
+
+  .signupCard {
+    width: 327px;
+    height: 656px;
+    margin: 0;
+    border-radius: 20px;
+    padding: 31px 9px 83px;
+    background: #F7F7F7;
+  }
+
   .form {
-    display: flex;
-    flex-direction: column;
-    text-align: left;
-    gap: 10px;
+    width: 298.22px;
+    gap: 17px;
   }
-  
-  .formGroup {
-    height: auto;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: stretch;
-    gap: 4px;
-    margin-bottom: 5px;
+
+  .formTitle {
+    font-size: 20px;
+    line-height: 28px;
+    margin: 20px 20px 50px 52px;
   }
-  
+
   .inputLabel {
-    height: auto;
-    font-family: var(--font-roboto), 'Roboto', sans-serif;
-    font-size: 14px;
-    font-weight: normal;
-    line-height: 1.5;
-    text-align: left;
-    color: #333;
+    font-size: 13px;
+    line-height: 28px;
   }
-  
+
   .inputField {
-    height: 38px;
-    border-radius: 8px;
-    border: solid 1px #d9d9d9;
-    background-color: rgba(217, 217, 217, 0);
-    padding: 8px 10px;
-    width: 100%;
+    height: 33.61px;
+    border-radius: 10px;
   }
-  
-  .passwordContainer {
-    position: relative;
-    height: 38px;
-    margin-bottom: 0;
-  }
-  
-  .passwordContainer .inputField {
-    height: 38px;
-    margin-bottom: 0;
-    padding-right: 40px;
-  }
-  
-  .passwordToggle {
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: #777;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1;
-  }
-  
-  .passwordToggle:hover {
-    color: #444;
-  }
-  
-  .error {
-    color: #e53935;
-    font-size: 0.75rem;
-    margin-bottom: 0.5rem;
-  }
-  
+
   .termsContainer {
-    width: 100%;
-    font-family: var(--font-roboto), 'Roboto', sans-serif;
-    font-size: 12px;
-    font-weight: normal;
-    line-height: 1.5;
-    text-align: center;
-    color: #333;
-    margin: 0.5rem auto;
+    font-size: 8.2px;
+    line-height: 20px;
+    width: 296px;
+    height: 0px;
   }
-  
-  .termsLinks {
-    margin-top: 2px;
-  }
-  
-  .termsLink {
-    color: #000;
-    text-decoration: none;
-    font-weight: bold;
-  }
-  
+
   .primaryBtn {
-    background-color: #000;
-    color: #fff;
-    padding: 0.6rem;
-    border: none;
-    border-radius: 50px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 0.9rem;
-    margin: 1rem 0;
-    transition: background-color 0.3s ease;
-    width: 100%;
+    width: 219px;
+    height: 45px;
+    font-size: 20px;
+    line-height: 28px;
+    padding: 10px 14px;
   }
-  
-  .primaryBtn:hover {
-    background-color: #222;
-  }
-  
+
   .separator {
-    display: flex;
-    align-items: center;
-    margin: 0.75rem 0;
-    color: #777;
-    font-size: 0.8rem;
+    width: 197px;
+    gap: 24px;
   }
-  
-  .separator span {
-    flex-shrink: 0;
-    padding: 0 0.8rem;
-    background-color: #fff;
-    position: relative;
-    z-index: 1;
+
+  .separator .orText {
+    font-size: 13px;
+    line-height: 28px;
   }
-  
-  .separator::before {
-    content: "";
-    flex-grow: 1;
-    height: 1px;
-    background: #e0e0e0;
-    position: relative;
-    top: 0;
-    margin-right: -0.5rem;
-    z-index: 0;
-  }
-  
-  .separator::after {
-    content: "";
-    flex-grow: 1;
-    height: 1px;
-    background: #e0e0e0;
-    position: relative;
-    top: 0;
-    margin-left: -0.5rem;
-    z-index: 0;
-  }
-  
+
   .googleBtn {
-    background-color: #000;
-    color: #f7f7f7;
-    padding: 0.6rem;
-    border: none;
-    border-radius: 50px;
-    cursor: pointer;
-    font-family: var(--font-roboto), 'Roboto', sans-serif;
-    font-size: 16px;
-    font-weight: normal;
-    line-height: 1.4;
-    margin-bottom: 1rem;
-    width: 100%;
-    transition: background-color 0.2s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 219px;
+    height: 20px;
+    font-size: 15px;
+    font-family: 'Roboto-Medium', Helvetica;
+    line-height: 28px;
   }
-  
-  .googleIcon {
-    margin-right: 10px;
-    display: flex;
-    align-items: center;
-  }
-  
-  .googleBtn:hover {
-    background-color: #333;
-  }
-  
+
   .signInLink {
-    width: auto;
-    height: auto;
-    font-family: var(--font-roboto), 'Roboto', sans-serif;
-    font-size: 14px;
-    font-weight: 300;
-    line-height: 1.4;
-    text-align: center;
-    color: #333;
-    margin: 0 auto;
+    position: absolute;
+    width: 234px;
+    height: 28px;
+    left: 46px;
+    top: 640px;
+    font-size: 15px;
+    
+    line-height: 28px;
   }
-  
-  .link {
-    font-weight: bold;
-    color: #000;
-    text-decoration: none;
+
+  .background {
+    position: fixed;
+    width: 100vw;
+    height: 100vh;
   }
+
+  .blurryGradient {
+    position: fixed;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  .backgroundImage {
+    display: none;
+  }
+
+  .mobileBackgroundImage {
+    display: block;
+  }
+}
   
