@@ -25,6 +25,11 @@
   background-image: url('/assets/bg_eventname.svg');
 }
 
+/* When on Background page, use the bg_bgchoose.svg */
+.onboardingContainer[data-step="4"] {
+  background-image: url('/assets/bg_bgchoose.svg');
+}
+
 .backgroundImage, .mobileBackgroundImage {
   display: none; /* Hide the image components */
 }
@@ -321,6 +326,85 @@
   cursor: not-allowed;
 }
 
+/* Background Styles */
+.backgroundContainer {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.backgroundTitle {
+  font-size: 40px;
+  font-weight: bold;
+  color: #311F62;
+  font-family: 'Assistant-Bold', Helvetica, sans-serif;
+  direction: rtl;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.backgroundSubtitle {
+  font-size: 18px;
+  color: #FF066C;
+  margin-bottom: 30px;
+  font-family: 'Assistant', Helvetica, sans-serif;
+  direction: rtl;
+  text-align: center;
+}
+
+.skipText {
+  font-size: 16px;
+  color: #311F62;
+  margin-bottom: 30px;
+  font-family: 'Assistant', Helvetica, sans-serif;
+  direction: rtl;
+  text-align: center;
+}
+
+.backgroundButton {
+  background-color: #311F62;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 30px;
+  font-size: 24px;
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 200px;
+  min-height: 50px;
+  transition: background-color 0.2s;
+  font-family: 'Assistant-Bold', Helvetica, sans-serif;
+  margin-bottom: 20px;
+}
+
+.backgroundButton:hover {
+  background-color: #251749;
+}
+
+.backgroundButton:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+.skipContainer {
+  margin-top: 10px;
+  display: none; /* Hide since we're using the skip text above instead */
+}
+
+.skipLink {
+  color: #311F62;
+  font-size: 16px;
+  text-decoration: none;
+  cursor: pointer;
+  font-family: 'Assistant', Helvetica, sans-serif;
+}
+
+.skipLink:hover {
+  text-decoration: underline;
+}
+
 @media (max-width: 768px) {
   .onboardingContainer {
     background-image: url('/assets/bg_hi_p.svg');
@@ -334,12 +418,19 @@
     background-image: url('/assets/bg_eventname.svg');
   }
   
+  .onboardingContainer[data-step="4"] {
+    background-image: url('/assets/bg_bgchoose.svg');
+  }
+  
   .contentCard {
     width: 90%;
     max-width: 350px;
     padding: 30px 20px;
     border-radius: 30px;
     margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
   
   .logoContainer {
@@ -433,5 +524,46 @@
     border-radius: 15px;
     background-color: #311F62;
     margin-top: 10px;
+  }
+  
+  .backgroundContainer {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .backgroundTitle {
+    font-size: 30px;
+    margin-bottom: 15px;
+    width: 100%;
+    text-align: center;
+  }
+  
+  .backgroundSubtitle {
+    font-size: 16px;
+    margin-bottom: 30px;
+    color: #FF066C;
+    text-align: center;
+    width: 100%;
+  }
+  
+  .backgroundButton {
+    font-size: 20px;
+    min-height: 50px;
+    width: 220px;
+    border-radius: 15px;
+    margin: 0;
+    padding: 10px 15px;
+  }
+  
+  .skipText {
+    font-size: 16px;
+    margin-top: 20px;
+    margin-bottom: 0;
+    cursor: pointer;
+    text-align: center;
+    width: 100%;
   }
 } 

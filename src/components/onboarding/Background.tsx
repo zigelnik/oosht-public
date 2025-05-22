@@ -40,8 +40,9 @@ const Background: React.FC<BackgroundProps> = ({ onUpload, onSkip }) => {
   };
   
   return (
-    <div>
-      <h1 className={styles.title}>Choose a Background</h1>
+    <div className={styles.backgroundContainer}>
+      <h1 className={styles.backgroundTitle}>בחירת רקע</h1>
+      <p className={styles.backgroundSubtitle}>להעלות מהטלפון אישי</p>
       
       <input 
         type="file"
@@ -52,21 +53,14 @@ const Background: React.FC<BackgroundProps> = ({ onUpload, onSkip }) => {
       />
       
       <button 
-        className={styles.button} 
+        className={styles.backgroundButton} 
         onClick={handleUploadClick}
         disabled={isUploading}
       >
-        {isUploading ? 'Uploading...' : 'Upload From your Device'}
+        {isUploading ? 'מעלה...' : 'ממשיכים'}
       </button>
       
-      <div>
-        <a 
-          className={styles.optionLink}
-          onClick={onSkip}
-        >
-          Choose Later
-        </a>
-      </div>
+      <p className={styles.skipText} onClick={onSkip}>דלג</p>
     </div>
   );
 };
