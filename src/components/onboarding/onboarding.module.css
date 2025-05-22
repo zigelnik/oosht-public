@@ -13,6 +13,7 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  transition: background-image 0.5s ease;
 }
 
 /* When on EventType page, use the bg_type.svg */
@@ -59,6 +60,11 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   text-align: center;
   z-index: 1;
+  position: relative;
+  min-height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .welcomeCard {
@@ -565,5 +571,99 @@
     cursor: pointer;
     text-align: center;
     width: 100%;
+  }
+} 
+
+/* Add Completed page styles */
+.completedContainer {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.completedTitle {
+  font-size: 40px;
+  font-weight: bold;
+  color: #311F62;
+  font-family: 'Assistant-Bold', Helvetica, sans-serif;
+  direction: rtl;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.completedSubtitle {
+  font-size: 18px;
+  color: #333;
+  margin-bottom: 30px;
+  font-family: 'Assistant', Helvetica, sans-serif;
+  direction: rtl;
+  text-align: center;
+}
+
+.completedButton {
+  background-color: #311F62;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 30px;
+  font-size: 24px;
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 200px;
+  min-height: 50px;
+  transition: background-color 0.2s;
+  font-family: 'Assistant-Bold', Helvetica, sans-serif;
+}
+
+.completedButton:hover {
+  background-color: #251749;
+}
+
+/* Add to existing media queries */
+@media (max-width: 768px) {
+  .completedTitle {
+    font-size: 30px;
+    margin-bottom: 15px;
+  }
+  
+  .completedSubtitle {
+    font-size: 16px;
+    margin-bottom: 30px;
+  }
+  
+  .completedButton {
+    font-size: 20px;
+    min-width: 220px;
+    border-radius: 15px;
+  }
+} 
+
+/* Animation styles for step transitions */
+.stepContainer {
+  position: absolute;
+  width: 100%;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  display: none;
+}
+
+.stepActive {
+  opacity: 1;
+  transform: translateY(0);
+  display: block;
+  animation: fadeIn 0.3s ease forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 } 

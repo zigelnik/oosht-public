@@ -24,27 +24,20 @@ const SignupForm: React.FC = () => {
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
 
-      const displayName = user.displayName ?? "";
-      const userEmail = user.email ?? "";
-
-      // Check if user doc exists
+      // Check if user already has a document in Firestore
       const userDocRef = doc(db, "users", user.uid);
       const userDocSnap = await getDoc(userDocRef);
 
-      if (!userDocSnap.exists()) {
-        // If doc doesn't exist, create one (new user)
-        await setDoc(userDocRef, {
-          name: displayName,
-          email: userEmail,
-          role: "eventManager",
-          createdAt: serverTimestamp(),
-        });
-        
-        // Redirect new users to onboarding
-        router.push("/onboarding");
-      } else {
+      if (userDocSnap.exists()) {
         // Existing user, redirect to dashboard
         router.push("/dashboard");
+      } else {
+        // Store name and email in localStorage for use during onboarding
+        localStorage.setItem('pendingUserName', user.displayName || '');
+        localStorage.setItem('pendingUserEmail', user.email || '');
+        
+        // New user, redirect to onboarding without creating document yet
+        router.push("/onboarding");
       }
     } catch (error) {
       console.error("Error signing in with Google:", error);
@@ -56,6 +49,7 @@ const SignupForm: React.FC = () => {
     e.preventDefault();
     setError("");
     try {
+      // Create the authentication user
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
@@ -63,13 +57,11 @@ const SignupForm: React.FC = () => {
       );
       const user = userCredential.user;
 
-      await setDoc(doc(db, "users", user.uid), {
-        name,
-        email,
-        role: "eventManager",
-        createdAt: serverTimestamp(),
-      });
-
+      // Store name and email in localStorage for use during onboarding
+      localStorage.setItem('pendingUserName', name);
+      localStorage.setItem('pendingUserEmail', email);
+      
+      // Redirect to onboarding without creating document yet
       router.push("/onboarding");
     } catch (err: any) {
       setError(err.message);

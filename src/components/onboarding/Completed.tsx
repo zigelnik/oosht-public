@@ -7,14 +7,17 @@ interface CompletedProps {
 
 const Completed: React.FC<CompletedProps> = ({ onContinue }) => {
   return (
-    <div>
-      <h1 className={styles.title}>Everything Is Set Up!</h1>
+    <div className={styles.completedContainer}>
+      <h1 className={styles.completedTitle}>הכל מוכן!</h1>
+      <p className={styles.completedSubtitle}>
+        תהליך ההרשמה הושלם בהצלחה, אתה מוכן להתחיל
+      </p>
       
       <button 
-        className={styles.button} 
+        className={styles.completedButton} 
         onClick={onContinue}
       >
-        Meet Your Dashboard
+        לדשבורד שלי
       </button>
     </div>
   );
