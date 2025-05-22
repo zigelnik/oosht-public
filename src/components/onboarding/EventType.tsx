@@ -7,28 +7,30 @@ interface EventTypeProps {
 
 const EventType: React.FC<EventTypeProps> = ({ onSelect }) => {
   const eventTypes = [
-    'Wedding',
-    'Bar / Bat Mitzva',
-    'Company Party',
-    'Birthday',
-    'Newborn Shower',
-    'Other'
+    { id: 'wedding', label: 'חתונה' },
+    { id: 'barmitzvah', label: 'בר/בת מצווה' },
+    { id: 'company', label: 'ערב חברה' },
+    { id: 'birthday', label: 'יום הולדת' },
+    { id: 'brit', label: 'ברית' },
+    { id: 'other', label: 'אירוע אחר' }
   ];
 
   return (
-    <div>
-      <h1 className={styles.title}>What Are We Celebrating?</h1>
+    <div className={styles.eventTypeContainer}>
+      <h1 className={styles.eventTypeTitle}>מה חוגגים?</h1>
       
-      <div className={styles.eventTypeGrid}>
-        {eventTypes.map((type) => (
-          <button
-            key={type}
-            className={styles.eventTypeButton}
-            onClick={() => onSelect(type)}
-          >
-            {type}
-          </button>
-        ))}
+      <div className={styles.eventTypeGridWrapper}>
+        <div className={styles.eventTypeGrid}>
+          {eventTypes.map((type) => (
+            <button
+              key={type.id}
+              className={styles.eventTypeButton}
+              onClick={() => onSelect(type.id)}
+            >
+              {type.label}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

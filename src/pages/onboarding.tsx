@@ -126,7 +126,7 @@ const Onboarding = () => {
   }
 
   return (
-    <div className={styles.onboardingContainer}>
+    <div className={styles.onboardingContainer} data-step={step}>
       <div className={styles.logoContainer}>
         <Image 
           src="/assets/oosht_logo.svg"

@@ -15,6 +15,11 @@
   background-repeat: no-repeat;
 }
 
+/* When on EventType page, use the bg_type.svg */
+.onboardingContainer[data-step="2"] {
+  background-image: url('/assets/bg_type.svg');
+}
+
 .backgroundImage, .mobileBackgroundImage {
   display: none; /* Hide the image components */
 }
@@ -122,26 +127,57 @@
   background-color: #333;
 }
 
+.eventTypeContainer {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.eventTypeTitle {
+  font-size: 50px;
+  font-weight: bold;
+  color: #311F62;
+  font-family: 'Assistant-Bold', Helvetica, sans-serif;
+  direction: rtl;
+  margin-bottom: 40px;
+}
+
+.eventTypeGridWrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
 .eventTypeGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px;
-  margin: 20px 0 30px;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 20px;
+  max-width: 600px;
+  margin: 0 auto;
 }
 
 .eventTypeButton {
-  background-color: #000;
+  background-color: #FF066C;
   color: white;
   border: none;
   border-radius: 50px;
-  padding: 12px;
-  font-size: 16px;
+  padding: 12px 20px;
+  font-size: 18px;
+  font-weight: 500;
   cursor: pointer;
   transition: background-color 0.2s;
+  font-family: 'Assistant-Bold', Helvetica, sans-serif;
+  height: 50px;
+  min-width: 150px;
+  text-align: center;
+  direction: rtl;
 }
 
 .eventTypeButton:hover {
-  background-color: #333;
+  background-color: #d9055f;
 }
 
 .inputField {
@@ -211,12 +247,16 @@
   .onboardingContainer {
     background-image: url('/assets/bg_hi_p.svg');
   }
+
+  .onboardingContainer[data-step="2"] {
+    background-image: url('/assets/bg_type.svg');
+  }
   
   .contentCard {
     width: 90%;
     max-width: 350px;
-    padding: 30px 20px;
-    border-radius: 20px;
+    padding: 30px 25px;
+    border-radius: 30px;
     margin: 0 auto;
   }
   
@@ -253,5 +293,27 @@
   
   .switchAccountLink {
     font-size: 14px;
+  }
+  
+  .eventTypeGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    max-width: 280px;
+    width: 100%;
+  }
+  
+  .eventTypeTitle {
+    font-size: 28px;
+    margin-bottom: 25px;
+    margin-top: 0;
+  }
+  
+  .eventTypeButton {
+    font-size: 16px;
+    padding: 12px;
+    height: 48px;
+    min-width: 100%;
+    border-radius: 30px;
+    margin-bottom: 0;
   }
 } 
