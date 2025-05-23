@@ -281,7 +281,6 @@
   }
 
   .formWrapper {
-    margin: 0;
     width: 327px;
     height: 708px;
     position: relative;
@@ -289,7 +288,7 @@
 
   .signupCard {
     width: 327px;
-    height: 656px;
+    height: 630px;
     margin: 0;
     border-radius: 20px;
     padding: 31px 9px 83px;

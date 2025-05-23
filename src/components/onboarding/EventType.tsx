@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './onboarding.module.css';
 
 interface EventTypeProps {
@@ -6,6 +6,24 @@ interface EventTypeProps {
 }
 
 const EventType: React.FC<EventTypeProps> = ({ onSelect }) => {
+  const [isMobile, setIsMobile] = useState(false);
+  
+  useEffect(() => {
+    // Check if device is mobile
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    
+    // Initial check
+    checkMobile();
+    
+    // Add event listener for resize
+    window.addEventListener('resize', checkMobile);
+    
+    // Cleanup
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+  
   const eventTypes = [
     { id: 'wedding', label: 'חתונה' },
     { id: 'barmitzvah', label: 'בר/בת מצווה' },
@@ -20,7 +38,7 @@ const EventType: React.FC<EventTypeProps> = ({ onSelect }) => {
       <h1 className={styles.eventTypeTitle}>מה חוגגים?</h1>
       
       <div className={styles.eventTypeGridWrapper}>
-        <div className={styles.eventTypeGrid}>
+        <div className={styles.eventTypeGrid} data-mobile={isMobile ? "true" : "false"}>
           {eventTypes.map((type) => (
             <button
               key={type.id}

@@ -17,7 +17,7 @@ const EventName: React.FC<EventNameProps> = ({ onSubmit }) => {
 
   return (
     <div className={styles.eventNameContainer}>
-      <h1 className={styles.eventNameTitle}>איך תרצה שנקרא לאירוע שלך?</h1>
+      <p className={styles.eventNameTitle}>איך תרצה שנקרא לאירוע שלך?</p>
       <p className={styles.eventNameSubtitle}>תמיד אפשר לחזור לשנות את זה בהגדרות</p>
       
       <form onSubmit={handleSubmit} className={styles.eventNameForm}>

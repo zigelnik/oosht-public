@@ -286,14 +286,14 @@
   color: #311F62;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
   direction: rtl;
-  margin-bottom: 20px;
   text-align: center;
 }
 
 .eventNameSubtitle {
-  font-size: 18px;
-  color: #333;
-  margin-bottom: 30px;
+  font-size: 20px;
+  color: #311F62;
+
+  margin-bottom: 20px;
   font-family: 'Assistant', Helvetica, sans-serif;
   direction: rtl;
   text-align: center;
@@ -464,6 +464,11 @@
     margin-top: 80px;
   }
   
+  /* Specific styling for EventType page logo */
+  .onboardingContainer[data-step="2"] .logoImage {
+    margin-top: 120px;
+  }
+  
   .welcomeTitle {
     font-size: 30px;
   }
@@ -489,24 +494,29 @@
     font-size: 14px;
   }
   
-  .eventTypeGrid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    max-width: 280px;
-    width: 100%;
-  }
-  
   .eventTypeTitle {
     font-size: 28px;
     margin-bottom: 25px;
     margin-top: 0;
   }
   
+  .eventTypeGridWrapper {
+    width: 100%;
+  }
+  
+  .eventTypeGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    width: 90%;
+    max-width: none;
+  }
+  
   .eventTypeButton {
     font-size: 16px;
     padding: 12px;
     height: 48px;
-    min-width: 100%;
+    width: 100%;
+    min-width: unset;
     border-radius: 30px;
     margin-bottom: 0;
   }
@@ -531,17 +541,17 @@
   }
   
   .eventNameInput {
-    height: 40px;
+    height: 30px;
     margin-bottom: 20px;
     font-size: 14px;
     border-radius: 20px;
-    width: 100%;
+    width: 60%;
   }
   
   .eventNameButton {
     font-size: 20px;
     min-height: 50px;
-    min-width: 100%;
+    min-width: 60%;
     border-radius: 15px;
     background-color: #311F62;
     margin-top: 10px;
@@ -738,4 +748,67 @@ html body .completedTitle {
   .onboardingContainer[data-step="5"] .contentCard {
     padding: 30px 15px;
   }
+}
+
+/* Custom styling for mobile event type grid */
+.eventTypeGrid[data-mobile="true"] {
+  width: 100%;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eventTypeGrid[data-mobile="true"] .eventTypeButton {
+  width: 100%;
+  height: 45px;
+  border-radius: 50px;
+  font-size: 16px;
+  background-color: #FF066C;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Adjust the container for the mobile view */
+@media (max-width: 768px) {
+  .onboardingContainer[data-step="2"] .contentCard {
+    padding: 25px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: auto;
+    margin-top: 20px;
+  }
+}
+
+/* Refined mobile event type styling */
+.onboardingContainer[data-mobile="true"][data-step="2"] .contentCard {
+  width: 90%;
+  max-width: 320px;
+  padding: 30px 20px;
+  min-height: 550px;
+  display: flex;
+  flex-direction: column;
+}
+
+.onboardingContainer[data-mobile="true"] .eventTypeTitle {
+  font-size: 24px;
+  margin-bottom: 30px;
+}
+
+.onboardingContainer[data-mobile="true"] .eventTypeGrid {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 15px;
+}
+
+.onboardingContainer[data-mobile="true"] .eventTypeButton {
+  width: 100%;
+  height: 50px;
+  border-radius: 50px;
+  background-color: #FF066C;
+  font-size: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 } 

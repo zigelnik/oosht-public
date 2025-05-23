@@ -32,6 +32,7 @@ const Onboarding = () => {
   });
   const [animatingOut, setAnimatingOut] = useState(false);
   const [nextStep, setNextStep] = useState<number | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     // Get pending user data from localStorage
@@ -88,6 +89,22 @@ const Onboarding = () => {
       }
     }
   }, [user, loading, router]);
+
+  useEffect(() => {
+    // Check if device is mobile
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    
+    // Initial check
+    checkMobile();
+    
+    // Add event listener for resize
+    window.addEventListener('resize', checkMobile);
+    
+    // Cleanup
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   const changeStep = (newStep: number) => {
     setAnimatingOut(true);
@@ -185,7 +202,7 @@ const Onboarding = () => {
   const displayName = pendingUserData.name || user.displayName || '';
 
   return (
-    <div className={styles.onboardingContainer} data-step={step}>
+    <div className={styles.onboardingContainer} data-step={step} data-mobile={isMobile ? "true" : "false"}>
       <div className={styles.logoContainer}>
         <Image 
           src="/assets/oosht_logo.svg"
