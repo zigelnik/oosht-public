@@ -77,20 +77,18 @@ const SignupForm: React.FC = () => {
       <div className={styles.overlap}>
         <div className={styles.background}>
           <div className={styles.blurryGradient}>
-            <Image 
+            <img 
               src="/assets/bg_sign.svg"
               alt="Background pattern"
               width={1920}
               height={1024}
-              priority
               className={styles.backgroundImage}
             />
-            <Image 
+            <img 
               src="/assets/bg_sign_p.svg"
               alt="Mobile background pattern"
               width={393}
               height={852}
-              priority
               className={styles.mobileBackgroundImage}
             />
           </div>
@@ -99,12 +97,11 @@ const SignupForm: React.FC = () => {
         <div className={styles.formWrapper}>
           <div className={styles.signupCard}>
             <div className={styles.logoContainer}>
-              <Image 
+              <img 
                 src="/assets/oosht_logo.svg" 
                 alt="Oosht logo" 
                 width={208} 
                 height={220}
-                priority
                 className={styles.logo}
               />
             </div>
@@ -154,7 +151,7 @@ const SignupForm: React.FC = () => {
                       onClick={togglePasswordVisibility}
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
-                      <Image 
+                      <img 
                         src={showPassword ? "/assets/hide.svg" : "/assets/show.svg"} 
                         alt={showPassword ? "Hide password" : "Show password"}
                         width={22}
@@ -187,7 +184,7 @@ const SignupForm: React.FC = () => {
             </div>
 
             <button className={styles.googleBtn} onClick={handleGoogleSignup}>
-              <Image 
+              <img 
                 src="/assets/google-icon.svg" 
                 alt="Google icon"
                 width={18}

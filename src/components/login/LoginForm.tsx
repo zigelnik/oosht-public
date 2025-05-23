@@ -67,12 +67,11 @@ const LoginForm = () => {
     <>
       <div className={styles.loginCard}>
         <div className={styles.logoContainer}>
-          <Image 
+          <img 
             src="/assets/oosht_logo.svg" 
             alt="Oosht logo" 
             width={208} 
             height={79}
-            priority
             className={styles.logoImage}
           />
         </div>
@@ -106,7 +105,7 @@ const LoginForm = () => {
                 onClick={togglePasswordVisibility}
                 aria-label={showPassword ? "הסתר סיסמא" : "הראה סיסמא"}
               >
-                <Image 
+                <img 
                   src={showPassword ? "/assets/hide.svg" : "/assets/show.svg"} 
                   alt={showPassword ? "הסתר סיסמא" : "הראה סיסמא"}
                   width={22}
@@ -133,7 +132,7 @@ const LoginForm = () => {
 
         <button className={styles.googleBtn} onClick={handleGoogleLogin}>
           <div className={styles.googleIcon}>
-            <Image 
+            <img 
               src="/assets/google-icon.svg" 
               alt=" "
               width={18}

@@ -204,12 +204,11 @@ const Onboarding = () => {
   return (
     <div className={styles.onboardingContainer} data-step={step} data-mobile={isMobile ? "true" : "false"}>
       <div className={styles.logoContainer}>
-        <Image 
+        <img 
           src="/assets/oosht_logo.svg"
           alt="Oosht Logo"
           width={208}
           height={79}
-          priority
           className={styles.logoImage}
         />
       </div>
