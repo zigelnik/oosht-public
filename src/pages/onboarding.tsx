@@ -109,10 +109,10 @@ const Onboarding = () => {
     // Start the exit animation for current step
     setAnimatingOut(true);
     
-    // After a short delay, change the step and background
+    // Change the step and background early in the transition
     setTimeout(() => {
       setStep(newStep);
-    }, 150); // Half the transition time
+    }, 100); // Earlier timing for background change
     
     // Complete the animation
     setTimeout(() => {
