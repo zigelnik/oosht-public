@@ -108,7 +108,7 @@ const PasswordResetForm = () => {
   return (
     <div className={styles.resetCard}>
       <div className={styles.logoContainer}>
-        <Image 
+        <img
           src="/assets/oosht_logo.svg"
           alt="Oosht Logo"
           width={208}
