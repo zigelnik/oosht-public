@@ -106,7 +106,7 @@ const LoginForm = () => {
                 aria-label={showPassword ? "הסתר סיסמא" : "הראה סיסמא"}
               >
                 <img 
-                  src={showPassword ? "/assets/hide.svg" : "/assets/show.svg"} 
+                  src={showPassword ?  "/assets/show.svg" : "/assets/hide.svg"} 
                   alt={showPassword ? "הסתר סיסמא" : "הראה סיסמא"}
                   width={22}
                   height={20}

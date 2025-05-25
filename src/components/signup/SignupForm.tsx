@@ -152,7 +152,7 @@ const SignupForm: React.FC = () => {
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                       <img 
-                        src={showPassword ? "/assets/hide.svg" : "/assets/show.svg"} 
+                        src={showPassword ?  "/assets/show.svg": "/assets/hide.svg"} 
                         alt={showPassword ? "Hide password" : "Show password"}
                         width={22}
                         height={20}

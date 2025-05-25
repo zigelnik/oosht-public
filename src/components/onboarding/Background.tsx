@@ -6,9 +6,10 @@ import styles from './onboarding.module.css';
 interface BackgroundProps {
   onUpload: (backgroundUrl: string) => void;
   onSkip: () => void;
+  isCreating?: boolean;
 }
 
-const Background: React.FC<BackgroundProps> = ({ onUpload, onSkip }) => {
+const Background: React.FC<BackgroundProps> = ({ onUpload, onSkip, isCreating = false }) => {
   const { user } = useAuth();
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -55,12 +56,21 @@ const Background: React.FC<BackgroundProps> = ({ onUpload, onSkip }) => {
       <button 
         className={styles.backgroundButton} 
         onClick={handleUploadClick}
-        disabled={isUploading}
+        disabled={isUploading || isCreating}
       >
-        {isUploading ? 'מעלה...' : 'ממשיכים'}
+        {isCreating ? 'יוצר אירוע...' : isUploading ? 'מעלה...' : 'ממשיכים'}
       </button>
       
-      <p className={styles.skipText} onClick={onSkip}>דלג</p>
+      <p 
+        className={styles.skipText} 
+        onClick={isCreating ? undefined : onSkip}
+        style={{ 
+          cursor: isCreating ? 'not-allowed' : 'pointer',
+          opacity: isCreating ? 0.5 : 1 
+        }}
+      >
+        דלג
+      </p>
     </div>
   );
 };

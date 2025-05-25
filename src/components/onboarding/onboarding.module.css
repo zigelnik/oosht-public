@@ -13,7 +13,7 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  transition: background-image 0.5s ease;
+  transition: background-image 0.15s ease-out;
 }
 
 /* When on EventType page, use the bg_type.svg */
@@ -55,6 +55,7 @@
   justify-content: center;
   margin-bottom: 30px;
   z-index: 2;
+  transition: all 0.3s ease-in-out;
 }
 
 .logoImage {
@@ -62,6 +63,7 @@
   height: 100%;
   margin-top: 120px;
   object-fit: contain;
+  transition: all 0.3s ease-in-out;
 }
 
 .contentCard {
@@ -77,6 +79,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.3s ease-in-out;
 }
 
 .welcomeCard {
@@ -85,6 +88,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.welcomeContainer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
 }
 
 .welcomeTitle {
@@ -122,6 +135,35 @@
 
 .welcomeButton:hover {
   background-color: #251749;
+}
+
+.welcomeSwitchAccountContainer {
+  position: absolute;
+  bottom: -50px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  direction: rtl;
+  z-index: 0;
+}
+
+.welcomeSwitchAccount {
+  margin-top: 20px;
+}
+
+.welcomeSwitchLink {
+  color: #ffffff;
+  font-size: 16px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s;
+  font-family: 'Assistant', Helvetica, sans-serif;
+  text-align: center;
+  font-weight: 500;
+}
+
+.welcomeSwitchLink:hover b {
+  text-decoration: underline;
 }
 
 .title {
@@ -230,29 +272,6 @@
   cursor: pointer;
   margin-top: 15px;
   display: inline-block;
-}
-
-.switchAccountContainer {
-  margin-top: 40px;
-  text-align: center;
-  position: relative;
-  z-index: 1;
-  direction: rtl;
-}
-
-.switchAccountLink {
-  color: white;
-  font-size: 18px;
-  text-decoration: none;
-  cursor: pointer;
-  transition: color 0.2s;
-  font-family: 'Assistant', Helvetica, sans-serif;
-  text-align: center;
-  font-weight: 500;
-}
-
-.switchAccountLink:hover b {
-  text-decoration: underline;
 }
 
 .footerText {
@@ -427,6 +446,7 @@
   .onboardingContainer {
     background-image: url('/assets/bg_hi_p.svg');
     padding: 0 15px;
+    transition: background-image 0.15s ease-out;
   }
 
   .onboardingContainer[data-step="2"] {
@@ -452,16 +472,19 @@
     border-radius: 25px;
     min-height: 280px;
     margin: 0 auto;
+    transition: all 0.3s ease-in-out;
   }
   
   .logoContainer {
     width: 120px;
     height: 45px;
     margin-bottom: 20px;
+    transition: all 0.3s ease-in-out;
   }
   
   .logoImage {
     margin-top: 80px;
+    transition: all 0.3s ease-in-out;
   }
   
   /* Specific styling for EventType page logo */
@@ -486,11 +509,15 @@
     border-radius: 10px;
   }
   
-  .switchAccountContainer {
-    margin-top: 20px;
+  .welcomeSwitchAccountContainer {
+    bottom: -50px;
   }
   
-  .switchAccountLink {
+  .welcomeSwitchAccount {
+    margin-top: 0;
+  }
+  
+  .welcomeSwitchLink {
     font-size: 14px;
   }
   
@@ -618,6 +645,14 @@
     justify-content: center;
     align-items: center;
   }
+
+  .onboardingContainer[data-step="2"] .contentCard {
+    padding: 25px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: auto;
+  }
 } 
 
 /* Add Completed page styles */
@@ -628,7 +663,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  height: 100%;
+  gap: 20px;
 }
 
 /* Directly set the font size with higher specificity */
@@ -638,8 +674,6 @@ html body .completedTitle {
   color: #311F62;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
   direction: rtl;
-  padding-top: 20px;
-  margin-bottom: 25px;
   text-align: center;
   line-height: 1.2;
 }
@@ -647,7 +681,6 @@ html body .completedTitle {
 .completedSubtitle {
   font-size: 24px;
   color: #311F62;
-  margin-bottom: 40px;
   font-family: 'Assistant', Helvetica, sans-serif;
   direction: rtl;
   text-align: center;
@@ -676,28 +709,20 @@ html body .completedTitle {
 .stepContainer {
   position: absolute;
   width: 100%;
+  height: 100%;
   opacity: 0;
   transform: translateY(20px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-  display: none;
+  transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .stepActive {
   opacity: 1;
   transform: translateY(0);
-  display: block;
-  animation: fadeIn 0.3s ease forwards;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  pointer-events: auto;
 }
 
 /* Custom styles for the white card in completed view */
@@ -707,7 +732,7 @@ html body .completedTitle {
   max-width: 500px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
 }
 
@@ -717,12 +742,12 @@ html body .completedTitle {
     padding: 40px 20px;
     max-width: 320px;
     min-height: 260px;
+    justify-content: center;
+    gap: 20px;
   }
 
   .onboardingContainer[data-step="5"] .completedTitle {
     font-size: 28px !important;
-    margin-bottom: 25px;
-    padding-top: 20px;
     line-height: 1.2;
   }
 
@@ -734,18 +759,12 @@ html body .completedTitle {
 /* Specific styling for mobile completed title */
 .completedTitle[data-mobile="true"] {
   font-size: 38px !important;
-  padding-top: 20px;
-  margin-bottom: 25px;
 }
 
 /* More specific selectors for the completed page on mobile */
 @media (max-width: 768px) {
   .completedTitle {
     font-size: 38px !important;
-  }
-
-  .onboardingContainer[data-step="5"] .contentCard {
-    padding: 30px 15px;
   }
 }
 
@@ -775,7 +794,6 @@ html body .completedTitle {
     flex-direction: column;
     align-items: center;
     min-height: auto;
-    margin-top: 20px;
   }
 }
 
@@ -810,4 +828,18 @@ html body .completedTitle {
   display: flex;
   justify-content: center;
   align-items: center;
+}
+
+@media (max-width: 768px) {
+  .stepContainer {
+    transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+  }
+  
+  .onboardingContainer[data-step="2"] .contentCard {
+    padding: 25px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: auto;
+  }
 } 
