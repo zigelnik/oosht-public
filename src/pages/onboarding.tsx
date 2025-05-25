@@ -31,7 +31,6 @@ const Onboarding = () => {
     email: '',
   });
   const [animatingOut, setAnimatingOut] = useState(false);
-  const [nextStep, setNextStep] = useState<number | null>(null);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -107,14 +106,18 @@ const Onboarding = () => {
   }, []);
 
   const changeStep = (newStep: number) => {
+    // Start the exit animation for current step
     setAnimatingOut(true);
-    setNextStep(newStep);
     
-    // Wait for animation to complete before changing step
+    // After a short delay, change the step and background
     setTimeout(() => {
       setStep(newStep);
+    }, 150); // Half the transition time
+    
+    // Complete the animation
+    setTimeout(() => {
       setAnimatingOut(false);
-    }, 300); // Match transition duration
+    }, 300); // Full transition duration
   };
 
   const handleEventTypeSelect = (type: string) => {
@@ -179,7 +182,10 @@ const Onboarding = () => {
       localStorage.removeItem('pendingUserName');
       localStorage.removeItem('pendingUserEmail');
       
-      changeStep(5);
+      // Use the smooth transition to step 5
+      setTimeout(() => {
+        changeStep(5);
+      }, 100); // Small delay to ensure the creation is complete
     } catch (error) {
       console.error('Error creating user and event:', error);
     } finally {
@@ -218,7 +224,7 @@ const Onboarding = () => {
           <Welcome 
             userName={displayName} 
             onContinue={() => changeStep(2)} 
-            hideSwitch={true}
+            hideSwitch={false}
           />
         </div>
         
@@ -234,6 +240,7 @@ const Onboarding = () => {
           <Background 
             onUpload={handleBackgroundSet}
             onSkip={skipBackground}
+            isCreating={isCreating}
           />
         </div>
         
@@ -241,15 +248,6 @@ const Onboarding = () => {
           <Completed onContinue={handleGoToDashboard} />
         </div>
       </div>
-      
-      {step === 1 && (
-        <div className={styles.switchAccountContainer}>
-          <Link href="/signup" className={styles.switchAccountLink}>
-            <span>לא {displayName}? </span>
-            <b style={{color: "#FF066C"}}>החליפו חשבון</b>
-          </Link>
-        </div>
-      )}
     </div>
   );
 };

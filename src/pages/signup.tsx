@@ -14,7 +14,7 @@ const Signup: NextPage = () => {
         <html lang="he" dir="rtl" />
       </Head>
       <main className={styles.signupContainer} dir="rtl">
-        <SignupForm />
+      <SignupForm />
       </main>
     </>
   );

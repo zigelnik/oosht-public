@@ -11,7 +11,7 @@ interface WelcomeProps {
 
 const Welcome: React.FC<WelcomeProps> = ({ userName, onContinue, hideSwitch = false }) => {
   return (
-    <div>
+    <div className={styles.welcomeContainer}>
       <div className={styles.welcomeCard}>
         <div className={styles.welcomeTitle}>היי <b>{userName}</b></div>
         <div className={styles.welcomeSubtitle}>בוא ניצור בשבילך אלבום לייב!</div>
@@ -25,10 +25,13 @@ const Welcome: React.FC<WelcomeProps> = ({ userName, onContinue, hideSwitch = fa
       </div>
       
       {!hideSwitch && (
-        <div className={styles.switchAccountContainer}>
-          <Link href="/signup" className={styles.switchAccountLink}>
-            Not {userName}? <b>Switch account</b>
-          </Link>
+        <div className={styles.welcomeSwitchAccountContainer}>
+          <div className={styles.welcomeSwitchAccount}>
+            <Link href="/signup" className={styles.welcomeSwitchLink}>
+              <span>לא {userName}? </span>
+              <b style={{color: "#FF066C"}}>החליפו חשבון</b>
+            </Link>
+          </div>
         </div>
       )}
     </div>

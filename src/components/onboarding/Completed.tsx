@@ -28,15 +28,7 @@ const Completed: React.FC<CompletedProps> = ({ onContinue }) => {
   
   const handleContinue = (e: React.MouseEvent) => {
     e.preventDefault();
-    
-    // Apply a transition effect before navigating
-    document.body.style.opacity = '0';
-    document.body.style.transition = 'opacity 0.5s ease';
-    
-    // Delay navigation slightly to allow transition
-    setTimeout(() => {
-      onContinue();
-    }, 300);
+    onContinue();
   };
   
   // Custom inline style for mobile
