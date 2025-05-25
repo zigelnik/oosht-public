@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
+import Image from "next/image";
 import { 
   sendPasswordResetEmail, 
   confirmPasswordReset, 
@@ -46,7 +47,7 @@ const PasswordResetForm = () => {
     
     try {
       await sendPasswordResetEmail(auth, email);
-      setSuccess("Password reset email sent! Please check your inbox and follow the link in the email.");
+      setSuccess(".הודעת איפוס סיסמא נשלחה! אנא בדוק את את הדואר שלך ועקוב אחר הקישור המצורף");
     } catch (err: any) {
       setError(err.message || "Failed to send reset email. Please try again.");
     } finally {
@@ -107,16 +108,22 @@ const PasswordResetForm = () => {
   return (
     <div className={styles.resetCard}>
       <div className={styles.logoContainer}>
-        <h2>לוגו מטורף</h2>
+        <Image 
+          src="/assets/oosht_logo.svg"
+          alt="Oosht Logo"
+          width={208}
+          height={79}
+          className={styles.logoImage}
+        />
       </div>
       
       {step === ResetStep.REQUEST && (
         <>
-          <h1 className={styles.title}>Forgot Your Password?</h1>
-          <p className={styles.subtitle}>We've all been there, Don't worry!</p>
+          <h1 className={styles.title}>אוי, שכחת את הסיסמא?</h1>
+          <p className={styles.subtitle}>לא נורא, כולנו מכירים את זה!</p>
           
           <form onSubmit={handleSendEmail} className={styles.form}>
-            <label className={styles.inputLabel}>Email Address</label>
+            <label className={styles.inputLabel}>מייל לשליחת קוד איפוס סיסמא</label>
             <input
               type="email"
               className={styles.inputField}
@@ -133,13 +140,13 @@ const PasswordResetForm = () => {
               className={styles.button}
               disabled={loading}
             >
-              {loading ? "Sending..." : "Send Mail"}
+              {loading ? "שולח..." : "שלח"}
             </button>
           </form>
           
           <div className={styles.linkContainer}>
             <Link href="/login" className={styles.link}>
-              Back to Login
+              חזרה להתחברות
             </Link>
           </div>
         </>
@@ -147,10 +154,10 @@ const PasswordResetForm = () => {
       
       {step === ResetStep.RESET && (
         <>
-          <h1 className={styles.title}>Choose Your New Password</h1>
+          <h1 className={styles.title}>בחר סיסמא חדשה</h1>
           
           <form onSubmit={handleResetPassword} className={styles.form}>
-            <label className={styles.inputLabel}>New Password</label>
+            <label className={styles.inputLabel}>סיסמא חדשה</label>
             <div className={styles.passwordContainer}>
               <input
                 type={showPassword ? "text" : "password"}
@@ -163,7 +170,7 @@ const PasswordResetForm = () => {
                 type="button" 
                 className={styles.passwordToggle}
                 onClick={togglePasswordVisibility}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? "הסתר סיסמא" : "הצג סיסמא"}
               >
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
                   {showPassword ? (
@@ -182,7 +189,7 @@ const PasswordResetForm = () => {
               </button>
             </div>
             
-            <label className={styles.inputLabel}>Verify</label>
+            <label className={styles.inputLabel}>אימות סיסמא</label>
             <div className={styles.passwordContainer}>
               <input
                 type={showPassword ? "text" : "password"}
@@ -195,7 +202,7 @@ const PasswordResetForm = () => {
                 type="button" 
                 className={styles.passwordToggle}
                 onClick={togglePasswordVisibility}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? "הסתר סיסמא" : "הצג סיסמא"}
               >
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
                   {showPassword ? (
@@ -222,7 +229,7 @@ const PasswordResetForm = () => {
               className={styles.button}
               disabled={loading}
             >
-              {loading ? "Resetting..." : "Sign In"}
+              {loading ? "מעדכן..." : "עדכן סיסמא"}
             </button>
           </form>
         </>
@@ -230,14 +237,14 @@ const PasswordResetForm = () => {
       
       {step === ResetStep.COMPLETE && (
         <>
-          <h1 className={styles.title}>Password Reset Complete!</h1>
-          <p className={styles.subtitle}>Your password has been successfully reset.</p>
+          <h1 className={styles.title}>איפוס הסיסמא הושלם!</h1>
+          <p className={styles.subtitle}>הסיסמא שלך עודכנה בהצלחה.</p>
           
           <button 
             className={styles.button}
             onClick={() => router.push('/login')}
           >
-            Go to Login
+            חזרה להתחברות
           </button>
         </>
       )}
