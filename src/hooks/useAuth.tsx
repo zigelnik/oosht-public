@@ -5,6 +5,9 @@ import { doc, getDoc, DocumentData } from 'firebase/firestore'; // Import Firest
 
 interface UserProfile extends DocumentData {
   role?: string; // Make role optional in case the doc exists but field doesn't
+  name?: string;
+  email?: string;
+  createdAt?: any;
   // Add other profile fields if needed, e.g., displayName: string;
 }
 
@@ -13,6 +16,7 @@ interface AuthState {
   role: string | null; // Add role to the state
   profile: UserProfile | null; // Optional: store the full profile
   loading: boolean;
+  isIncompleteAccount: boolean; // New: indicates if user has Auth but no Firestore doc
 }
 
 export const useAuth = (): AuthState => {
@@ -21,6 +25,7 @@ export const useAuth = (): AuthState => {
     role: null,
     profile: null,
     loading: true, // Start in loading state
+    isIncompleteAccount: false,
   });
 
   useEffect(() => {
@@ -39,21 +44,40 @@ export const useAuth = (): AuthState => {
               user,
               role: userRole,
               profile: profileData,
-              loading: false
+              loading: false,
+              isIncompleteAccount: false
             });
           } else {
-            // User doc doesn't exist in Firestore (handle as needed)
+            // User doc doesn't exist in Firestore - incomplete account
             console.warn("User document not found in Firestore for UID:", user.uid);
-            setAuthState({ user, role: null, profile: null, loading: false });
+            setAuthState({ 
+              user, 
+              role: null, 
+              profile: null, 
+              loading: false,
+              isIncompleteAccount: true 
+            });
           }
         } catch (error) {
           console.error("Error fetching user role:", error);
           // Handle error (e.g., Firestore permissions issue)
-          setAuthState({ user, role: null, profile: null, loading: false });
+          setAuthState({ 
+            user, 
+            role: null, 
+            profile: null, 
+            loading: false,
+            isIncompleteAccount: true // Assume incomplete on error
+          });
         }
       } else {
         // User is signed out
-        setAuthState({ user: null, role: null, profile: null, loading: false });
+        setAuthState({ 
+          user: null, 
+          role: null, 
+          profile: null, 
+          loading: false,
+          isIncompleteAccount: false 
+        });
       }
     });
 
