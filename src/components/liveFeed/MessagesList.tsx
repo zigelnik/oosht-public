@@ -49,12 +49,14 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
   };
 
   const messageStyle: React.CSSProperties = {
-    padding: '10px 12px',
-    borderRadius: '12px',
+    padding: '12px 16px',
+    borderRadius: '16px',
     maxWidth: '75%',
     wordWrap: 'break-word',
     fontSize: '13px',
-    lineHeight: '1.4'
+    lineHeight: '1.4',
+    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+    position: 'relative'
   };
 
   const messagesAreaStyle: React.CSSProperties = {
@@ -121,17 +123,37 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
                 marginRight: post.guestId === guestId ? 'auto' : '0',
               }}>
                 <div style={{ 
-                  fontWeight: 'bold',
-                  marginBottom: '3px',
-                  fontSize: '0.85rem'
+                  fontWeight: '600',
+                  marginBottom: '4px',
+                  fontSize: '0.9rem',
+                  letterSpacing: '0.3px',
+                  color: post.guestId === guestId ? '#fff' : '#311F62',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
                 }}>
-                  {post.guestName} {post.guestId === guestId && '(את/ה)'}
+                  {post.guestName}
+                  {post.guestId === guestId && (
+                    <span style={{
+                      fontSize: '0.75rem',
+                      backgroundColor: post.guestId === guestId ? 'rgba(255, 255, 255, 0.2)' : '#311F62',
+                      padding: '2px 6px',
+                      borderRadius: '12px',
+                      color: '#fff'
+                    }}>
+                      את/ה
+                    </span>
+                  )}
                 </div>
-                <div style={{ marginBottom: '3px' }}>{post.content}</div>
                 <div style={{ 
-                  fontSize: '0.7rem',
-                  opacity: 0.7,
-                  textAlign: 'left'
+                  marginBottom: '4px',
+                  lineHeight: '1.5'
+                }}>{post.content}</div>
+                <div style={{ 
+                  fontSize: '0.75rem',
+                  opacity: 0.8,
+                  textAlign: 'left',
+                  marginTop: '4px'
                 }}>
                   {formatPostTime(post.createdAt)}
                 </div>
