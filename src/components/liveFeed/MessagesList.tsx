@@ -5,6 +5,7 @@
  */
 import React, { useRef, useEffect } from 'react';
 import { MessagesListProps } from './types';
+import Image from 'next/image';
 
 const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: MessagesListProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -21,53 +22,80 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
     right: 0,
     bottom: 0,
     width: '30%',
-    padding: '15px',
-    overflowY: 'auto',
-    backgroundColor: '#311F62', // Dark purple background
+    backgroundColor: '#fff',
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
-    color: '#fff'
+    color: '#000'
   };
 
   const headerStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '8px 0',
+    padding: '15px 20px',
+    backgroundColor: '#311F62',
     borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-    marginBottom: '15px'
+    boxShadow: '0 6px 15px rgba(0, 0, 0, 0.15)',
+    position: 'relative',
+    zIndex: 1
+  };
+
+  const footerStyle: React.CSSProperties = {
+    backgroundColor: '#311F62',
+    padding: '10px',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center'
   };
 
   const messageStyle: React.CSSProperties = {
     padding: '10px 12px',
     borderRadius: '12px',
-    maxWidth: '90%',
+    maxWidth: '75%',
     wordWrap: 'break-word',
     fontSize: '13px',
     lineHeight: '1.4'
   };
 
+  const messagesAreaStyle: React.CSSProperties = {
+    flex: 1,
+    overflowY: 'auto',
+    direction: 'rtl',
+    padding: '15px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px'
+  };
+
   return (
     <div style={messagesContainerStyle}>
       <div style={headerStyle}>
-        <h2 style={{ 
-          margin: 0,
-          fontSize: '1.75rem',
-          fontWeight: 'bold',
-          color: '#fff'
+        <div style={{ 
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          width: '100%'
         }}>
-          צ׳אט לייב
-        </h2>
+          <h2 style={{ 
+            margin: 0,
+            fontSize: '1.75rem',
+            fontWeight: 'bold',
+            color: '#fff',
+            flex: 1,
+            textAlign: 'right'
+          }}>
+            לייב צ׳אט
+          </h2>
+        </div>
       </div>
       
-      <div style={{ flex: 1, overflowY: 'auto', direction: 'rtl' }}> {/* Set RTL direction */}
+      <div style={messagesAreaStyle}>
         {textPosts.length === 0 ? (
           <div style={{ 
             textAlign: 'center', 
             padding: '30px 15px',
-            color: 'rgba(255, 255, 255, 0.7)',
-            backgroundColor: 'rgba(255, 255, 255, 0.1)',
+            color: '#666',
+            backgroundColor: 'rgba(0, 0, 0, 0.05)',
             borderRadius: '8px',
             margin: '15px 0',
             fontSize: '13px'
@@ -81,22 +109,21 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                alignItems: post.guestId === guestId ? 'flex-start' : 'flex-end', // Reversed for RTL
+                alignItems: post.guestId === guestId ? 'flex-start' : 'flex-end',
                 marginBottom: '12px'
               }}
             >
               <div style={{
                 ...messageStyle,
-                backgroundColor: post.guestId === guestId ? '#FF066C' : 'rgba(255, 255, 255, 0.1)',
-                color: '#fff',
-                marginLeft: post.guestId === guestId ? '0' : 'auto', // Reversed for RTL
-                marginRight: post.guestId === guestId ? 'auto' : '0', // Reversed for RTL
+                backgroundColor: post.guestId === guestId ? '#FF066C' : '#F0F0F0',
+                color: post.guestId === guestId ? '#fff' : '#000',
+                marginLeft: post.guestId === guestId ? '0' : 'auto',
+                marginRight: post.guestId === guestId ? 'auto' : '0',
               }}>
                 <div style={{ 
                   fontWeight: 'bold',
                   marginBottom: '3px',
-                  fontSize: '0.85rem',
-                  opacity: 0.9
+                  fontSize: '0.85rem'
                 }}>
                   {post.guestName} {post.guestId === guestId && '(את/ה)'}
                 </div>
@@ -113,6 +140,17 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
           ))
         )}
         <div ref={messagesEndRef} />
+      </div>
+
+      <div style={footerStyle}>
+        <img 
+          src="/assets/oosht_logo.svg" 
+          alt="Oosht Logo"
+          style={{
+            height: '30px',
+            width: 'auto'
+          }}
+        />
       </div>
     </div>
   );
