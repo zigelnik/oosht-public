@@ -20,89 +20,100 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
     top: 0,
     right: 0,
     bottom: 0,
-    width: '40%',
-    padding: '20px',
+    width: '30%',
+    padding: '15px',
     overflowY: 'auto',
-    backgroundColor: '#fff',
-    borderLeft: '1px solid #e0e0e0',
+    backgroundColor: '#311F62', // Dark purple background
     display: 'flex',
     flexDirection: 'column',
-    gap: '10px'
+    gap: '8px',
+    color: '#fff'
+  };
+
+  const headerStyle: React.CSSProperties = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '8px 0',
+    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+    marginBottom: '15px'
   };
 
   const messageStyle: React.CSSProperties = {
-    padding: '12px 16px',
+    padding: '10px 12px',
     borderRadius: '12px',
-    maxWidth: '80%',
-    wordWrap: 'break-word'
+    maxWidth: '90%',
+    wordWrap: 'break-word',
+    fontSize: '13px',
+    lineHeight: '1.4'
   };
 
   return (
     <div style={messagesContainerStyle}>
-      <h2 style={{ 
-        margin: '0 0 20px 0',
-        padding: '0 0 15px 0',
-        borderBottom: '1px solid #e0e0e0',
-        fontSize: '1.5rem',
-        color: '#333'
-      }}>
-        Live Chat
-      </h2>
-      
-      {textPosts.length === 0 ? (
-        <div style={{ 
-          textAlign: 'center', 
-          padding: '50px', 
-          color: '#666',
-          backgroundColor: '#f8f9fa',
-          borderRadius: '8px',
-          margin: '20px 0'
+      <div style={headerStyle}>
+        <h2 style={{ 
+          margin: 0,
+          fontSize: '1.75rem',
+          fontWeight: 'bold',
+          color: '#fff'
         }}>
-          No messages yet. Be the first to post!
-        </div>
-      ) : (
-        <div style={{ flex: 1, overflowY: 'auto' }}>
-          {textPosts.map(post => (
+          צ׳אט לייב
+        </h2>
+      </div>
+      
+      <div style={{ flex: 1, overflowY: 'auto', direction: 'rtl' }}> {/* Set RTL direction */}
+        {textPosts.length === 0 ? (
+          <div style={{ 
+            textAlign: 'center', 
+            padding: '30px 15px',
+            color: 'rgba(255, 255, 255, 0.7)',
+            backgroundColor: 'rgba(255, 255, 255, 0.1)',
+            borderRadius: '8px',
+            margin: '15px 0',
+            fontSize: '13px'
+          }}>
+            !אין הודעות עדיין. היה הראשון לכתוב
+          </div>
+        ) : (
+          textPosts.map(post => (
             <div 
               key={post.id}
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                alignItems: post.guestId === guestId ? 'flex-end' : 'flex-start',
-                marginBottom: '16px'
+                alignItems: post.guestId === guestId ? 'flex-start' : 'flex-end', // Reversed for RTL
+                marginBottom: '12px'
               }}
             >
-              <div style={{ 
-                fontSize: '0.85rem', 
-                color: '#666',
-                marginBottom: '4px',
-                paddingLeft: post.guestId === guestId ? '0' : '12px',
-                paddingRight: post.guestId === guestId ? '12px' : '0'
-              }}>
-                {post.guestName} {post.guestId === guestId && '(You)'}
-              </div>
               <div style={{
                 ...messageStyle,
-                backgroundColor: post.guestId === guestId ? '#0084ff' : '#f0f0f0',
-                color: post.guestId === guestId ? '#fff' : '#333',
-                marginLeft: post.guestId === guestId ? 'auto' : '0',
-                marginRight: post.guestId === guestId ? '0' : 'auto',
+                backgroundColor: post.guestId === guestId ? '#FF066C' : 'rgba(255, 255, 255, 0.1)',
+                color: '#fff',
+                marginLeft: post.guestId === guestId ? '0' : 'auto', // Reversed for RTL
+                marginRight: post.guestId === guestId ? 'auto' : '0', // Reversed for RTL
               }}>
-                {post.content}
                 <div style={{ 
-                  fontSize: '0.75rem', 
-                  marginTop: '4px',
-                  opacity: 0.8,
-                  textAlign: 'right' 
+                  fontWeight: 'bold',
+                  marginBottom: '3px',
+                  fontSize: '0.85rem',
+                  opacity: 0.9
+                }}>
+                  {post.guestName} {post.guestId === guestId && '(את/ה)'}
+                </div>
+                <div style={{ marginBottom: '3px' }}>{post.content}</div>
+                <div style={{ 
+                  fontSize: '0.7rem',
+                  opacity: 0.7,
+                  textAlign: 'left'
                 }}>
                   {formatPostTime(post.createdAt)}
                 </div>
               </div>
             </div>
-          ))}
-          <div ref={messagesEndRef} />
-        </div>
-      )}
+          ))
+        )}
+        <div ref={messagesEndRef} />
+      </div>
     </div>
   );
 };

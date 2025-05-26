@@ -42,7 +42,7 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
     top: 0,
     left: 0,
     bottom: 0,
-    width: '60%',
+    width: '70%',
     backgroundColor: '#000',
     display: imagePosts.length > 0 ? 'flex' : 'none',
     flexDirection: 'column',
@@ -71,7 +71,8 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
   const carouselImageStyle: React.CSSProperties = {
     width: '100%',
     height: '100%',
-    objectFit: 'contain'
+    objectFit: 'cover',
+    objectPosition: 'center'
   };
 
   const carouselButtonsStyle: React.CSSProperties = {
@@ -82,29 +83,31 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: '10px',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    padding: '15px',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backdropFilter: 'blur(10px)',
     zIndex: 11
   };
 
   const playPauseButtonStyle: React.CSSProperties = {
     padding: '8px 20px',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: '#FF066C',
     color: 'white',
-    border: '1px solid white',
+    border: 'none',
     borderRadius: '20px',
     cursor: 'pointer',
     fontSize: '16px',
     display: imagePosts.length > 1 ? 'block' : 'none',
     margin: '0 10px',
-    backdropFilter: 'blur(5px)'
+    fontWeight: 'bold'
   };
 
   const carouselInfoStyle: React.CSSProperties = {
     textAlign: 'center',
     fontSize: '14px',
     color: 'white',
-    margin: '0 15px'
+    margin: '0 15px',
+    fontWeight: 'bold'
   };
 
   const carouselCaptionStyle: React.CSSProperties = {
@@ -112,10 +115,11 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
     bottom: '80px',
     left: '0',
     right: '0',
-    padding: '15px',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    padding: '20px',
+    background: 'linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 70%, transparent 100%)',
     color: 'white',
-    backdropFilter: 'blur(5px)'
+    textAlign: 'right',
+    direction: 'rtl'
   };
 
   return (
@@ -129,27 +133,42 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
       </div>
 
       <div style={carouselCaptionStyle}>
-        <div style={{ fontWeight: 'bold' }}>
+        <div style={{ 
+          fontWeight: 'bold',
+          fontSize: '1.1rem',
+          marginBottom: '4px'
+        }}>
           {currentImage?.guestName}
-          <span style={{ fontWeight: 'normal', fontSize: '12px', opacity: 0.8, marginLeft: '10px' }}>
+          <span style={{ 
+            fontWeight: 'normal', 
+            fontSize: '0.9rem', 
+            opacity: 0.8, 
+            marginRight: '10px'
+          }}>
             {formatPostTime(currentImage?.createdAt)}
           </span>
         </div>
         {currentImage?.content && (
-          <div style={{ marginTop: '5px', opacity: 0.9 }}>{currentImage.content}</div>
+          <div style={{ 
+            marginTop: '8px',
+            opacity: 0.9,
+            fontSize: '1rem'
+          }}>
+            {currentImage.content}
+          </div>
         )}
       </div>
 
       <div style={carouselButtonsStyle}>
         <div style={carouselInfoStyle}>
-          {currentImageIndex + 1} of {imagePosts.length}
+          {currentImageIndex + 1} מתוך {imagePosts.length}
         </div>
         {imagePosts.length > 1 && (
           <button 
             onClick={toggleSlideshow} 
             style={playPauseButtonStyle}
           >
-            {isSlideShowPaused ? 'Play' : 'Pause'}
+            {isSlideShowPaused ? 'המשך' : 'עצור'}
           </button>
         )}
       </div>
