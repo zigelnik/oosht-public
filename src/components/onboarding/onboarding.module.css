@@ -4,7 +4,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  height: 100vh;
   position: relative;
   padding: 0;
   flex-direction: column;
@@ -49,12 +49,11 @@
 }
 
 .logoContainer {
-  width: 208px;
-  height: 79px;
+  width: 200px;
+  height: 70px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 30px;
   z-index: 2;
   transition: all 0.3s ease-in-out;
 }
@@ -62,7 +61,7 @@
 .logoImage {
   width: 100%;
   height: 100%;
-  margin-top: 120px;
+  margin-top: 60px;
   object-fit: contain;
   transition: all 0.3s ease-in-out;
 }
@@ -218,7 +217,7 @@
   color: #311F62;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
   direction: rtl;
-  margin-bottom: 40px;
+  margin-bottom: 70px;
 }
 
 .eventTypeGridWrapper {
@@ -232,7 +231,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 20px;
-  max-width: 600px;
+  max-width: 500px;
   margin: 0 auto;
 }
 
@@ -478,7 +477,7 @@
     padding: 25px 15px;
     border-radius: 25px;
     min-height: 280px;
-    margin: 0 auto;
+    margin-bottom: 100px;
     transition: all 0.3s ease-in-out;
   }
   
@@ -496,7 +495,7 @@
   
   /* Specific styling for EventType page logo */
   .onboardingContainer[data-step="2"] .logoImage {
-    margin-top: 120px;
+    margin-top: 85px;
   }
   
   .welcomeTitle {
