@@ -36,7 +36,7 @@ const SignupForm: React.FC = () => {
         // Existing user, redirect to dashboard
         setRedirecting(true);
         setTimeout(() => {
-          router.push("/dashboard");
+        router.push("/dashboard");
         }, 500);
       } else {
         // Store name and email in localStorage for use during onboarding
@@ -100,7 +100,7 @@ const SignupForm: React.FC = () => {
       // Redirect to onboarding with smooth transition
       setRedirecting(true);
       setTimeout(() => {
-        router.push("/onboarding");
+      router.push("/onboarding");
       }, 500);
       
     } catch (err: any) {
@@ -137,8 +137,8 @@ const SignupForm: React.FC = () => {
         </div>
         
         <div className={styles.formWrapper}>
-          <div className={styles.signupCard}>
-            <div className={styles.logoContainer}>
+    <div className={styles.signupCard}>
+      <div className={styles.logoContainer}>
               <img 
                 src="/assets/oosht_logo.svg" 
                 alt="Oosht logo" 
@@ -146,55 +146,55 @@ const SignupForm: React.FC = () => {
                 height={220}
                 className={styles.logo}
               />
-            </div>
-            
+      </div>
+      
             <h1 className={styles.formTitle}>בואו נתחיל בלהירשם</h1>
-            <form onSubmit={handleSignup} className={styles.form}>
-              <div className={styles.formGroup}>
+      <form onSubmit={handleSignup} className={styles.form}>
+        <div className={styles.formGroup}>
                 <label className={styles.inputLabel}>
                   <span>שם מלא</span>
-                  <input
-                    type="text"
-                    className={styles.inputField}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
+          <input
+            type="text"
+            className={styles.inputField}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
                     disabled={loading}
-                  />
+          />
                 </label>
-              </div>
-              
-              <div className={styles.formGroup}>
+        </div>
+        
+        <div className={styles.formGroup}>
                 <label className={styles.inputLabel}>
                   <span>מייל</span>
-                  <input
-                    type="email"
-                    className={styles.inputField}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
+          <input
+            type="email"
+            className={styles.inputField}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
                     disabled={loading}
-                  />
+          />
                 </label>
-              </div>
-              
-              <div className={styles.formGroup}>
+        </div>
+        
+        <div className={styles.formGroup}>
                 <label className={styles.inputLabel}>
                   <span>סיסמא</span>
-                  <div className={styles.passwordContainer}>
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      className={styles.inputField}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
+          <div className={styles.passwordContainer}>
+            <input
+              type={showPassword ? "text" : "password"}
+              className={styles.inputField}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
                       disabled={loading}
-                    />
-                    <button 
-                      type="button" 
-                      className={styles.passwordToggle}
-                      onClick={togglePasswordVisibility}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+            />
+            <button 
+              type="button" 
+              className={styles.passwordToggle}
+              onClick={togglePasswordVisibility}
+              aria-label={showPassword ? "Hide password" : "Show password"}
                       disabled={loading}
                     >
                       <img 
@@ -203,47 +203,47 @@ const SignupForm: React.FC = () => {
                         width={22}
                         height={20}
                       />
-                    </button>
-                  </div>
+            </button>
+          </div>
                 </label>
-              </div>
+        </div>
 
-              {error && <p className={styles.error}>{error}</p>}
+        {error && <p className={styles.error}>{error}</p>}
 
-              <div className={styles.termsContainer}>
+        <div className={styles.termsContainer}>
                 בהתחברותכם ל- Oosht אתם מציינים שאתם מסכימים ל
                 <Link href="#" className={styles.termsLink}> תנאי השימוש </Link>
                 ו
                 <Link href="#" className={styles.termsLink}> מדיניות הפרטיות </Link>
                 שלנו
-              </div>
+        </div>
 
               <button type="submit" className={styles.primaryBtn} disabled={loading || redirecting}>
                 {redirecting ? "מעביר לשלב הבא..." : loading ? "מכין..." : "צרו אלבום לייב"}
-              </button>
-            </form>
+        </button>
+      </form>
 
-            <div className={styles.separator}>
+      <div className={styles.separator}>
               <span className={styles.line}></span>
               <span className={styles.orText}>או</span>
               <span className={styles.line}></span>
-            </div>
+      </div>
 
             <button className={styles.googleBtn} onClick={handleGoogleSignup} disabled={loading || redirecting}>
               <img 
-                src="/assets/google-icon.svg" 
+                src="/assets/google.png" 
                 alt="Google icon"
                 width={18}
                 height={18}
               />
               {redirecting ? "מעביר..." : loading ? "מתחבר..." : "רישום באמצעות גוגל"}
-            </button>
+      </button>
           </div>
 
-          <p className={styles.signInLink}>
+      <p className={styles.signInLink}>
             כבר יש לכם משתמש רשום?
             <Link href="/login" className={styles.link}> התחברו</Link>
-          </p>
+      </p>
         </div>
       </div>
     </div>

@@ -14,7 +14,7 @@
   background-position: center;
   background-repeat: no-repeat;
   transition: background-image 0.15s ease-out;
-  animation: pageEntry 0.8s ease-out;
+  animation: fadeInUp 0.5s ease-out;
 }
 
 /* When on EventType page, use the bg_type.svg */
@@ -100,35 +100,6 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
-}
-
-.welcomeVisible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Override the individual animations when using the visibility state */
-.welcomeVisible .welcomeCard {
-  animation: none;
-}
-
-.welcomeVisible .welcomeTitle {
-  animation: titleSlideIn 0.8s ease-out 0.2s both;
-}
-
-.welcomeVisible .welcomeSubtitle {
-  animation: subtitleSlideIn 0.8s ease-out 0.4s both;
-}
-
-.welcomeVisible .welcomeButton {
-  animation: buttonFadeIn 0.6s ease-out 0.6s both;
-}
-
-.welcomeVisible .welcomeSwitchAccountContainer {
-  animation: switchAccountFadeIn 0.6s ease-out 0.8s both;
 }
 
 .welcomeTitle {
@@ -154,6 +125,7 @@
   color: white;
   border: none;
   border-radius: 15px;
+  
   padding: 12px 30px;
   font-size: 30px;
   font-weight: 600;
@@ -161,16 +133,14 @@
   margin-top: 20px;
   min-width: 300px;
   min-height: 60px;
-  transition: all 0.3s ease;
+  transition: background-color 0.2s;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
+  animation: buttonFadeIn 0.6s ease-out 0.8s both;
   transform: translateY(10px);
-  opacity: 0;
 }
 
 .welcomeButton:hover {
   background-color: #251749;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(49, 31, 98, 0.3);
 }
 
 .welcomeSwitchAccountContainer {
@@ -1049,39 +1019,5 @@ html body .completedTitle {
     width: 30px;
     height: 30px;
     border-width: 2px;
-  }
-}
-
-@keyframes pageEntry {
-  from {
-    opacity: 0;
-    transform: scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* Enhanced mobile animations */
-@media (max-width: 768px) {
-  .welcomeContainer {
-    transition: opacity 0.5s ease-out, transform 0.5s ease-out;
-  }
-  
-  .welcomeVisible .welcomeTitle {
-    animation: titleSlideIn 0.6s ease-out 0.1s both;
-  }
-
-  .welcomeVisible .welcomeSubtitle {
-    animation: subtitleSlideIn 0.6s ease-out 0.2s both;
-  }
-
-  .welcomeVisible .welcomeButton {
-    animation: buttonFadeIn 0.5s ease-out 0.3s both;
-  }
-
-  .welcomeVisible .welcomeSwitchAccountContainer {
-    animation: switchAccountFadeIn 0.5s ease-out 0.4s both;
   }
 } 

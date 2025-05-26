@@ -133,7 +133,7 @@ const LoginForm = () => {
         <button className={styles.googleBtn} onClick={handleGoogleLogin}>
           <div className={styles.googleIcon}>
             <img 
-              src="/assets/google.png" 
+              src="/assets/google-icon.svg" 
               alt=" "
               width={18}
               height={18}

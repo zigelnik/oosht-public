@@ -198,8 +198,8 @@
   border-radius: 50px;
   cursor: pointer;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
-  font-size: 15px;
-  font-weight: bolder;
+  font-size: 14px;
+  font-weight: 500;
   margin-bottom: 0;
   width: 60%;
   min-height: 10px;
@@ -213,7 +213,6 @@
 .googleIcon {
   display: inline-block;
   align-items: center;
-  padding-left: 20px;
 }
 
 .googleBtn:hover {
