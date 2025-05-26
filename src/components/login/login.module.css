@@ -10,14 +10,13 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  padding: 60px 20px;
   box-sizing: border-box;
+  padding-top: 100px;
 }
 
 .loginCard {
-  width: 650px;
-  height: 600px;
-  padding: 40px 30px 30px;
+  width: 600px;
+  height: 535px;
   border-radius: 25px;
   background-color: #fff;
   text-align: center;
@@ -29,12 +28,13 @@
 }
 
 .logoContainer {
-  width: 150px;
-  height: 57px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto;
+  width: 208px;
+  height: 79px;
+    position: absolute;
+  top: -50px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
 }
 
 .logoImage {
@@ -45,11 +45,13 @@
 }
 
 .formTitle {
-  font-size: 28px;
+  font-size: 26px;
+  margin-right: 100px;
+  margin-top:60px;
+  margin-bottom: 40px;
   font-weight: bold;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
   color: #311F62;
-  margin-bottom: 25px;
   direction: rtl;
   text-align: right;
 }
@@ -58,7 +60,7 @@
   display: flex;
   flex-direction: column;
   text-align: right;
-  gap: 15px;
+  gap: 20px;
   direction: rtl;
 }
 
@@ -66,7 +68,6 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
   text-align: right;
 }
 
@@ -76,17 +77,18 @@
   font-weight: 500;
   color: #311F62;
   text-align: center;
-  margin-left: 250px;
+  margin-left: 260px;
+  margin-bottom: 2px;
   direction: rtl;
 }
 
 .inputField {
-  height: 40px;
-  border-radius: 8px;
+  height: 35px;
+  border-radius: 10px;
   border: 1px solid #ddd;
   background-color: white;
   width: 50%;
-  font-size: 14px;
+  font-size: 16px;
   font-family: 'Assistant', Helvetica, sans-serif;
   text-align: right;
   align-self: center;
@@ -133,7 +135,8 @@
 .forgotPassword {
   width: 100%;
   text-align: center;
-  margin-bottom: 15px;
+  margin-top: 15px;
+  font-weight: bolder;
 }
 
 .forgotPassword .link {
@@ -159,7 +162,7 @@
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
   margin: 15px 0;
   transition: background-color 0.3s ease;
-  width: 50%;
+  width: 40%;
   align-self: center; 
   min-height: 40px;
 }
@@ -171,7 +174,10 @@
 .separator {
   display: flex;
   align-items: center;
-  margin: 15px 0;
+  gap: 24px;
+  width: 369px;
+  margin: 0 auto;
+  margin-bottom: 20px;
   color: #311F62;
   font-size: 14px;
   font-family: 'Assistant', Helvetica, sans-serif;
@@ -193,15 +199,14 @@
 .googleBtn {
   background-color: #311F62;
   color: white;
-  padding: 10px 25px;
+  padding: 5px 25px;
   border: none;
   border-radius: 50px;
   cursor: pointer;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  margin-bottom: 0;
-  width: 60%;
+  font-size: 16px;
+  font-weight: 150;
+  width: 50%;
   min-height: 10px;
   transition: background-color 0.2s ease;
   align-self: center;
@@ -213,6 +218,8 @@
 .googleIcon {
   display: inline-block;
   align-items: center;
+  margin-left: 12px;
+  padding-top: 2px;
 }
 
 .googleBtn:hover {
@@ -256,13 +263,13 @@
   }
   
   .logoContainer {
-    width: 120px;
-    height: 45px;
+    width: 150px;
+    height: 55px;
     margin: 0 auto 20px;
   }
   
   .logoImage {
-    margin-bottom: 110px;
+    margin-top: 20px;
   }
   
   .formTitle {
