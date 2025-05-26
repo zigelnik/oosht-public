@@ -38,74 +38,106 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
 
   // Styles
   const carouselContainerStyle: React.CSSProperties = {
-    marginBottom: '20px',
-    border: '1px solid #e0e0e0',
-    borderRadius: '8px',
-    padding: '15px',
-    backgroundColor: '#fff',
-    display: imagePosts.length > 0 ? 'block' : 'none',
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    bottom: 0,
+    width: '60%',
+    backgroundColor: '#000',
+    display: imagePosts.length > 0 ? 'flex' : 'none',
+    flexDirection: 'column',
+    padding: '0',
+    margin: 0,
+    border: 'none',
+    borderRadius: 0,
+    zIndex: 10,
     ...(themeStyles.carouselContainerStyle || {})
   };
 
   const carouselImageContainerStyle: React.CSSProperties = {
     position: 'relative',
-    height: '300px',
+    flex: 1,
+    width: '100%',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
-    backgroundColor: '#f9f9f9',
-    borderRadius: '4px',
-    marginBottom: '10px',
+    backgroundColor: '#000',
+    margin: 0,
+    padding: 0,
     ...(themeStyles.carouselImageContainerStyle || {})
   };
 
   const carouselImageStyle: React.CSSProperties = {
-    maxWidth: '100%',
-    maxHeight: '100%',
+    width: '100%',
+    height: '100%',
     objectFit: 'contain'
   };
 
   const carouselButtonsStyle: React.CSSProperties = {
+    position: 'absolute',
+    bottom: '20px',
+    left: '0',
+    right: '0',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: '0 10px'
+    padding: '10px',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    zIndex: 11
   };
 
   const playPauseButtonStyle: React.CSSProperties = {
-    padding: '5px 15px',
-    backgroundColor: eventStyles?.buttonStyle?.backgroundColor || '#4CAF50',
+    padding: '8px 20px',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     color: 'white',
-    border: 'none',
-    borderRadius: '4px',
+    border: '1px solid white',
+    borderRadius: '20px',
     cursor: 'pointer',
     fontSize: '16px',
     display: imagePosts.length > 1 ? 'block' : 'none',
-    margin: '0 10px'
+    margin: '0 10px',
+    backdropFilter: 'blur(5px)'
   };
 
   const carouselInfoStyle: React.CSSProperties = {
     textAlign: 'center',
     fontSize: '14px',
-    color: '#666'
+    color: 'white',
+    margin: '0 15px'
   };
 
   const carouselCaptionStyle: React.CSSProperties = {
-    padding: '10px',
-    borderTop: '1px solid #eee',
-    marginTop: '10px'
+    position: 'absolute',
+    bottom: '80px',
+    left: '0',
+    right: '0',
+    padding: '15px',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    color: 'white',
+    backdropFilter: 'blur(5px)'
   };
 
   return (
     <div style={carouselContainerStyle}>
-      <h3 style={{ margin: '0 0 10px 0' }}>Event Photos</h3>
       <div style={carouselImageContainerStyle}>
         <img
           src={currentImage?.imageData}
           alt={`Photo by ${currentImage?.guestName}`}
           style={carouselImageStyle}
         />
+      </div>
+
+      <div style={carouselCaptionStyle}>
+        <div style={{ fontWeight: 'bold' }}>
+          {currentImage?.guestName}
+          <span style={{ fontWeight: 'normal', fontSize: '12px', opacity: 0.8, marginLeft: '10px' }}>
+            {formatPostTime(currentImage?.createdAt)}
+          </span>
+        </div>
+        {currentImage?.content && (
+          <div style={{ marginTop: '5px', opacity: 0.9 }}>{currentImage.content}</div>
+        )}
       </div>
 
       <div style={carouselButtonsStyle}>
@@ -119,18 +151,6 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
           >
             {isSlideShowPaused ? 'Play' : 'Pause'}
           </button>
-        )}
-      </div>
-
-      <div style={carouselCaptionStyle}>
-        <div style={{ fontWeight: 'bold' }}>
-          {currentImage?.guestName}
-          <span style={{ fontWeight: 'normal', fontSize: '12px', color: '#666', marginLeft: '10px' }}>
-            {formatPostTime(currentImage?.createdAt)}
-          </span>
-        </div>
-        {currentImage?.content && (
-          <div style={{ marginTop: '5px' }}>{currentImage.content}</div>
         )}
       </div>
     </div>

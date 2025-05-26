@@ -594,7 +594,11 @@ const LiveFeedPage = () => {
       {/* QR Code Display */}
       {pageUrl && (
         <>
-          <div style={qrCodeContainerStyle}>
+          <div style={{
+            ...qrCodeContainerStyle,
+            zIndex: 20,
+            left: '20px'
+          }}>
             <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>Share This Event</div>
             <QRCodeSVG value={pageUrl} size={qrSize} />
             <div style={{ fontSize: '12px', marginTop: '8px' }}>Scan to join</div>
@@ -621,7 +625,11 @@ const LiveFeedPage = () => {
             </div>
           </div>
           <button 
-            style={qrToggleButtonStyle}
+            style={{
+              ...qrToggleButtonStyle,
+              zIndex: 20,
+              left: showQRCode ? `${qrSize + 85}px` : '20px'
+            }}
             onClick={() => setShowQRCode(!showQRCode)}
             aria-label={showQRCode ? "Hide QR Code" : "Show QR Code"}
           >
@@ -630,10 +638,15 @@ const LiveFeedPage = () => {
         </>
       )}
 
-      <div style={combinedStyles.containerStyle}>
-        {/* Event Header */}
-        {event && <EventHeader event={event} combinedStyles={combinedStyles} />}
-        
+      <div style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        overflow: 'hidden',
+        display: 'flex'
+      }}>
         {/* Image Carousel for photos */}
         <ImageCarousel 
           imagePosts={imagePosts} 
@@ -690,7 +703,7 @@ const LiveFeedPage = () => {
             combinedStyles={combinedStyles}
           />
         )}
-    </div>
+      </div>
     </>
   );
 };
