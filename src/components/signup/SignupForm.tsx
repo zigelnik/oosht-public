@@ -17,6 +17,7 @@ const SignupForm: React.FC = () => {
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const router = useRouter();
   
   const handleGoogleSignup = async () => {
@@ -33,7 +34,10 @@ const SignupForm: React.FC = () => {
 
       if (userDocSnap.exists()) {
         // Existing user, redirect to dashboard
-        router.push("/dashboard");
+        setRedirecting(true);
+        setTimeout(() => {
+          router.push("/dashboard");
+        }, 500);
       } else {
         // Store name and email in localStorage for use during onboarding
         localStorage.setItem('pendingUserName', user.displayName || '');
@@ -46,8 +50,11 @@ const SignupForm: React.FC = () => {
           photoURL: user.photoURL
         }));
         
-        // New user, redirect to onboarding without creating document yet
-        router.push("/onboarding");
+        // New user, redirect to onboarding with smooth transition
+        setRedirecting(true);
+        setTimeout(() => {
+          router.push("/onboarding");
+        }, 500);
       }
     } catch (error) {
       console.error("Error signing in with Google:", error);
@@ -90,8 +97,11 @@ const SignupForm: React.FC = () => {
       localStorage.setItem('pendingUserPassword', password);
       localStorage.setItem('pendingAuthMethod', 'email');
       
-      // Redirect to onboarding without creating Auth account yet
-      router.push("/onboarding");
+      // Redirect to onboarding with smooth transition
+      setRedirecting(true);
+      setTimeout(() => {
+        router.push("/onboarding");
+      }, 500);
       
     } catch (err: any) {
       setError("שגיאה ברישום. אנא נסו שוב.");
@@ -208,8 +218,8 @@ const SignupForm: React.FC = () => {
                 שלנו
               </div>
 
-              <button type="submit" className={styles.primaryBtn} disabled={loading}>
-                {loading ? "מכין..." : "צרו אלבום לייב"}
+              <button type="submit" className={styles.primaryBtn} disabled={loading || redirecting}>
+                {redirecting ? "מעביר לשלב הבא..." : loading ? "מכין..." : "צרו אלבום לייב"}
               </button>
             </form>
 
@@ -219,14 +229,14 @@ const SignupForm: React.FC = () => {
               <span className={styles.line}></span>
             </div>
 
-            <button className={styles.googleBtn} onClick={handleGoogleSignup} disabled={loading}>
+            <button className={styles.googleBtn} onClick={handleGoogleSignup} disabled={loading || redirecting}>
               <img 
                 src="/assets/google-icon.svg" 
                 alt="Google icon"
                 width={18}
                 height={18}
               />
-              {loading ? "מתחבר..." : "רישום באמצעות גוגל"}
+              {redirecting ? "מעביר..." : loading ? "מתחבר..." : "רישום באמצעות גוגל"}
             </button>
           </div>
 

@@ -14,6 +14,7 @@
   background-position: center;
   background-repeat: no-repeat;
   transition: background-image 0.15s ease-out;
+  animation: pageEntry 0.8s ease-out;
 }
 
 /* When on EventType page, use the bg_type.svg */
@@ -88,6 +89,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  animation: welcomeEntry 0.6s ease-out 0.2s both;
 }
 
 .welcomeContainer {
@@ -98,6 +100,35 @@
   align-items: center;
   justify-content: center;
   position: relative;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+
+.welcomeVisible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Override the individual animations when using the visibility state */
+.welcomeVisible .welcomeCard {
+  animation: none;
+}
+
+.welcomeVisible .welcomeTitle {
+  animation: titleSlideIn 0.8s ease-out 0.2s both;
+}
+
+.welcomeVisible .welcomeSubtitle {
+  animation: subtitleSlideIn 0.8s ease-out 0.4s both;
+}
+
+.welcomeVisible .welcomeButton {
+  animation: buttonFadeIn 0.6s ease-out 0.6s both;
+}
+
+.welcomeVisible .welcomeSwitchAccountContainer {
+  animation: switchAccountFadeIn 0.6s ease-out 0.8s both;
 }
 
 .welcomeTitle {
@@ -106,6 +137,7 @@
   color: #311F62;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
   direction: rtl;
+  animation: titleSlideIn 0.8s ease-out 0.4s both;
 }
 
 .welcomeSubtitle {
@@ -114,6 +146,7 @@
   margin-bottom: 50px;
   font-family: 'Assistant', Helvetica, sans-serif;
   direction: rtl;
+  animation: subtitleSlideIn 0.8s ease-out 0.6s both;
 }
 
 .welcomeButton {
@@ -121,7 +154,6 @@
   color: white;
   border: none;
   border-radius: 15px;
-  
   padding: 12px 30px;
   font-size: 30px;
   font-weight: 600;
@@ -129,12 +161,16 @@
   margin-top: 20px;
   min-width: 300px;
   min-height: 60px;
-  transition: background-color 0.2s;
+  transition: all 0.3s ease;
   font-family: 'Assistant-Bold', Helvetica, sans-serif;
+  transform: translateY(10px);
+  opacity: 0;
 }
 
 .welcomeButton:hover {
   background-color: #251749;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(49, 31, 98, 0.3);
 }
 
 .welcomeSwitchAccountContainer {
@@ -145,6 +181,7 @@
   text-align: center;
   direction: rtl;
   z-index: 0;
+  animation: switchAccountFadeIn 0.6s ease-out 1s both;
 }
 
 .welcomeSwitchAccount {
@@ -711,8 +748,8 @@ html body .completedTitle {
   width: 100%;
   height: 100%;
   opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+  transform: translateY(30px);
+  transition: opacity 0.4s ease-out, transform 0.4s ease-out;
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -788,6 +825,10 @@ html body .completedTitle {
 
 /* Adjust the container for the mobile view */
 @media (max-width: 768px) {
+  .stepContainer {
+    transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+  }
+  
   .onboardingContainer[data-step="2"] .contentCard {
     padding: 25px 15px;
     display: flex;
@@ -901,5 +942,146 @@ html body .completedTitle {
   
   .errorContainer p {
     font-size: 16px;
+  }
+}
+
+.loadingContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 20px;
+}
+
+.loadingSpinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid #311F62;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loadingText {
+  font-family: 'Assistant', sans-serif;
+  font-size: 18px;
+  color: #311F62;
+  margin: 0;
+  direction: rtl;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes welcomeEntry {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes titleSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes subtitleSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes buttonFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes switchAccountFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .loadingText {
+    font-size: 16px;
+  }
+  
+  .loadingSpinner {
+    width: 30px;
+    height: 30px;
+    border-width: 2px;
+  }
+}
+
+@keyframes pageEntry {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Enhanced mobile animations */
+@media (max-width: 768px) {
+  .welcomeContainer {
+    transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+  }
+  
+  .welcomeVisible .welcomeTitle {
+    animation: titleSlideIn 0.6s ease-out 0.1s both;
+  }
+
+  .welcomeVisible .welcomeSubtitle {
+    animation: subtitleSlideIn 0.6s ease-out 0.2s both;
+  }
+
+  .welcomeVisible .welcomeButton {
+    animation: buttonFadeIn 0.5s ease-out 0.3s both;
+  }
+
+  .welcomeVisible .welcomeSwitchAccountContainer {
+    animation: switchAccountFadeIn 0.5s ease-out 0.4s both;
   }
 } 

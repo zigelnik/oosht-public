@@ -34,6 +34,7 @@ const Onboarding = () => {
   const [animatingOut, setAnimatingOut] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [isInitializing, setIsInitializing] = useState(true);
 
   useEffect(() => {
     // Get pending user data from localStorage
@@ -51,13 +52,18 @@ const Onboarding = () => {
           return;
         }
       }
+      
+      // Add a small delay for smooth entry animation
+      setTimeout(() => {
+        setIsInitializing(false);
+      }, 300);
     }
   }, []);
 
   useEffect(() => {
     // Handle different user states
     const handleUserState = async () => {
-      if (loading) return; // Still loading auth state
+      if (loading || isInitializing) return; // Still loading auth state or initializing
       
       // Case 1: User is authenticated
       if (user) {
@@ -106,7 +112,7 @@ const Onboarding = () => {
     };
 
     handleUserState();
-  }, [user, loading, router]);
+  }, [user, loading, router, isInitializing]);
 
   useEffect(() => {
     // Check if device is mobile
@@ -241,8 +247,26 @@ const Onboarding = () => {
     router.push('/dashboard');
   };
 
-  if (loading || checkingUser) {
-    return <div className={styles.loadingContainer}>Loading...</div>;
+  if (loading || checkingUser || isInitializing) {
+    return (
+      <div className={styles.onboardingContainer} data-step={1}>
+        <div className={styles.logoContainer}>
+          <img 
+            src="/assets/oosht_logo.svg"
+            alt="Oosht Logo"
+            width={208}
+            height={79}
+            className={styles.logoImage}
+          />
+        </div>
+        <div className={styles.contentCard}>
+          <div className={styles.loadingContent}>
+            <div className={styles.loadingSpinner}></div>
+            <p className={styles.loadingText}>מכין את החוויה שלכם...</p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   // Show error if there's an auth error
