@@ -11,6 +11,7 @@ import Background from '@/components/onboarding/Background';
 import Completed from '@/components/onboarding/Completed';
 import styles from '@/components/onboarding/onboarding.module.css';
 import Link from 'next/link';
+import { getPendingUserData, createAccountAfterOnboarding, hasPendingUserData, clearPendingUserData } from '@/utils/authUtils';
 
 // Import the background SVG directly to ensure it's available
 import bgHiSvg from '../../public/assets/bg_hi.svg';
@@ -32,37 +33,49 @@ const Onboarding = () => {
   });
   const [animatingOut, setAnimatingOut] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [authError, setAuthError] = useState('');
 
   useEffect(() => {
     // Get pending user data from localStorage
     if (typeof window !== 'undefined') {
-      const pendingName = localStorage.getItem('pendingUserName') || '';
-      const pendingEmail = localStorage.getItem('pendingUserEmail') || '';
-      setPendingUserData({
-        name: pendingName,
-        email: pendingEmail,
-      });
+      const pendingData = getPendingUserData();
+      if (pendingData) {
+        setPendingUserData({
+          name: pendingData.name,
+          email: pendingData.email,
+        });
+      } else {
+        // No pending data and no user - redirect to signup
+        if (!loading && !user) {
+          router.push('/signup');
+          return;
+        }
+      }
     }
   }, []);
 
   useEffect(() => {
-    // Skip onboarding if user already has events or documents
-    const checkExistingUser = async () => {
-      if (!user) return;
+    // Handle different user states
+    const handleUserState = async () => {
+      if (loading) return; // Still loading auth state
       
-      try {
-        // Check if the user has any existing events
-        const eventsQuery = query(
-          collection(db, 'events'),
-          where('userId', '==', user.uid)
-        );
-        
-        const eventsSnapshot = await getDocs(eventsQuery);
-        
-        if (!eventsSnapshot.empty) {
-          // User already has events, redirect to dashboard
-          router.push('/dashboard');
-        } else {
+      // Case 1: User is authenticated
+      if (user) {
+        try {
+          // Check if the user has any existing events
+          const eventsQuery = query(
+            collection(db, 'events'),
+            where('userId', '==', user.uid)
+          );
+          
+          const eventsSnapshot = await getDocs(eventsQuery);
+          
+          if (!eventsSnapshot.empty) {
+            // User already has events, redirect to dashboard
+            router.push('/dashboard');
+            return;
+          }
+          
           // Check if user has a document, if yes, they've already completed onboarding
           const userDocRef = doc(db, 'users', user.uid);
           const userDocSnap = await getDoc(userDocRef);
@@ -70,23 +83,29 @@ const Onboarding = () => {
           if (userDocSnap.exists()) {
             // User has a document but no events, redirect to dashboard
             router.push('/dashboard');
+            return;
           }
+          
+          // User is authenticated but hasn't completed onboarding - continue
+          
+        } catch (err) {
+          console.error('Error checking existing events:', err);
         }
-      } catch (err) {
-        console.error('Error checking existing events:', err);
-      } finally {
-        setCheckingUser(false);
+      } 
+      // Case 2: No user but has pending data - continue with onboarding
+      else if (hasPendingUserData()) {
+        // Continue with onboarding flow
       }
+      // Case 3: No user and no pending data - redirect to signup
+      else {
+        router.push('/signup');
+        return;
+      }
+      
+      setCheckingUser(false);
     };
 
-    // Redirect if user is not logged in
-    if (!loading) {
-      if (!user) {
-        router.push('/login');
-      } else {
-        checkExistingUser();
-      }
-    }
+    handleUserState();
   }, [user, loading, router]);
 
   useEffect(() => {
@@ -140,24 +159,48 @@ const Onboarding = () => {
   };
 
   const createUserAndEvent = async () => {
-    if (!user) return;
-    
     setIsCreating(true);
+    setAuthError('');
+    
     try {
-      // First, create the user document if it doesn't exist
-      const userDocRef = doc(db, 'users', user.uid);
+      let currentUser = user;
       
-      // Get the name from pendingUserData or fallback to user displayName
-      const userName = pendingUserData.name || user.displayName || '';
-      const userEmail = pendingUserData.email || user.email || '';
+      // If no authenticated user, create account now
+      if (!currentUser) {
+        const accountResult = await createAccountAfterOnboarding();
+        
+        if (!accountResult.success) {
+          setAuthError(accountResult.error || 'Failed to create account');
+          setIsCreating(false);
+          return;
+        }
+        
+        currentUser = accountResult.user;
+      }
       
-      // Create the user document
-      await setDoc(userDocRef, {
-        name: userName,
-        email: userEmail,
-        role: 'eventManager',
-        createdAt: serverTimestamp(),
-      });
+      if (!currentUser) {
+        setAuthError('Failed to authenticate user');
+        setIsCreating(false);
+        return;
+      }
+      
+      // Create or update the user document if it doesn't exist
+      const userDocRef = doc(db, 'users', currentUser.uid);
+      const userDocSnap = await getDoc(userDocRef);
+      
+      if (!userDocSnap.exists()) {
+        // Get the name from pendingUserData or fallback to user displayName
+        const userName = pendingUserData.name || currentUser.displayName || '';
+        const userEmail = pendingUserData.email || currentUser.email || '';
+        
+        // Create the user document
+        await setDoc(userDocRef, {
+          name: userName,
+          email: userEmail,
+          role: 'eventManager',
+          createdAt: serverTimestamp(),
+        });
+      }
       
       // Now create the event document
       const eventRef = doc(collection(db, 'events'));
@@ -165,7 +208,7 @@ const Onboarding = () => {
         name: eventData.name,
         type: eventData.type,
         backgroundUrl: eventData.backgroundUrl || '',
-        userId: user.uid,
+        userId: currentUser.uid,
         createdAt: serverTimestamp(),
         date: new Date().toISOString().split('T')[0], // Today's date as default
         location: '',
@@ -178,16 +221,17 @@ const Onboarding = () => {
         }
       });
       
-      // Clear localStorage data
-      localStorage.removeItem('pendingUserName');
-      localStorage.removeItem('pendingUserEmail');
+      // Clear any remaining localStorage data
+      clearPendingUserData();
       
       // Use the smooth transition to step 5
       setTimeout(() => {
         changeStep(5);
       }, 100); // Small delay to ensure the creation is complete
+      
     } catch (error) {
       console.error('Error creating user and event:', error);
+      setAuthError('Failed to create event. Please try again.');
     } finally {
       setIsCreating(false);
     }
@@ -201,11 +245,18 @@ const Onboarding = () => {
     return <div className={styles.loadingContainer}>Loading...</div>;
   }
 
-  if (!user) {
-    return null; // Will redirect in useEffect
+  // Show error if there's an auth error
+  if (authError) {
+    return (
+      <div className={styles.errorContainer}>
+        <h2>שגיאה ביצירת החשבון</h2>
+        <p>{authError}</p>
+        <button onClick={() => router.push('/signup')}>חזור לרישום</button>
+      </div>
+    );
   }
 
-  const displayName = pendingUserData.name || user.displayName || '';
+  const displayName = pendingUserData.name || user?.displayName || '';
 
   return (
     <div className={styles.onboardingContainer} data-step={step} data-mobile={isMobile ? "true" : "false"}>
@@ -224,7 +275,7 @@ const Onboarding = () => {
           <Welcome 
             userName={displayName} 
             onContinue={() => changeStep(2)} 
-            hideSwitch={false}
+            hideSwitch={!user} // Hide switch account if user is not authenticated yet
           />
         </div>
         

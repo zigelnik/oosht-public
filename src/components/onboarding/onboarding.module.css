@@ -842,4 +842,64 @@ html body .completedTitle {
     align-items: center;
     min-height: auto;
   }
+}
+
+.errorContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 40px;
+  text-align: center;
+  background-image: url('/assets/bg_hi.svg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.errorContainer h2 {
+  font-family: 'Assistant-Bold', sans-serif;
+  font-size: 32px;
+  color: #311F62;
+  margin-bottom: 20px;
+}
+
+.errorContainer p {
+  font-family: 'Assistant', sans-serif;
+  font-size: 18px;
+  color: #666;
+  margin-bottom: 30px;
+  max-width: 400px;
+}
+
+.errorContainer button {
+  background-color: #FF066C;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 16px 32px;
+  font-family: 'Assistant-Bold', sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.errorContainer button:hover {
+  background-color: #e0055a;
+}
+
+@media (max-width: 768px) {
+  .errorContainer {
+    background-image: url('/assets/bg_hi_p.svg');
+    padding: 20px;
+  }
+  
+  .errorContainer h2 {
+    font-size: 24px;
+  }
+  
+  .errorContainer p {
+    font-size: 16px;
+  }
 } 
