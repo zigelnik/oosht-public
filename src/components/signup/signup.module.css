@@ -69,17 +69,19 @@
   }
   
   .signupCard {
-  width: 600px;
-  height: 600px;
+  width: 200%;
+  max-width: 700px;
+  min-height: 600px;
   border-radius: 40px;
   background-color: #F2F2F2;
     text-align: center;
     position: relative;
+    padding: 50px 60px;
   }
   
   .logoContainer {
   width: 208px;
-  height: 79px;
+  height: 80px;
     position: absolute;
   top: -50px;
     left: 50%;
@@ -99,8 +101,8 @@
   color: #311f62;
   font-size: 28px;
   text-align: right;
-  margin-top: 50px;
   margin-right: 40px;
+  
   direction: rtl;
   }
   
@@ -109,7 +111,8 @@
     flex-direction: column;
   text-align: right;
   gap: 20px;
-  width: 300px;
+  width: 90%;
+  max-width: 350px;
   margin: 0 auto;
   }
   
@@ -197,7 +200,6 @@
   width: 220px;
   margin: 0 auto;
   margin-bottom: 30px;
-  margin-top:20px;
   }
   
   .primaryBtn:hover {
@@ -208,7 +210,8 @@
     display: flex;
     align-items: center;
   gap: 24px;
-  width: 369px;
+  width: 90%;
+  max-width: 369px;
   margin: 0 auto;
 }
 
@@ -235,8 +238,9 @@
     border-radius: 50px;
     cursor: pointer;
   transition: background-color 0.3s ease;
-  width: 369px;
-  height: 36px;
+  width: 90%;
+  max-width: 369px;
+  min-height: 36px;
   margin: 0 auto;
     display: flex;
   margin-top: 35px;
@@ -259,7 +263,6 @@
   border-radius: 10px;
   background-color: transparent;
   line-height: 28px;
-  margin-top: 20px;
 }
 
 .link {
@@ -272,16 +275,16 @@
 
 @media (max-width: 768px) {
   .logoContainer {
-    width: 20px;
-    height: 20px;
+    width: 208px;
+    height: 80px;
     top: -75px;
     margin-left: 60px; 
 
   }
 
   .logo {
-    width: 700%;
-    height: 700%;
+    width: 100%;
+    height: 100%;
   }
 
   .formWrapper {
@@ -322,17 +325,18 @@
 
   .termsContainer {
     font-size: 8.2px;
-    line-height: 20px;
-    width: 296px;
+    line-height: 10px;
+    width: auto;
     height: 0px;
   }
 
   .primaryBtn {
-    margin-top: 40px;
+    margin-top: 20px;
     width: 219px;
     height: 45px;
     font-size: 20px;
     padding: 10px 14px;
+    margin-bottom: 0;
   }
 
   .separator {
@@ -360,7 +364,6 @@
     left: 46px;
     top: 640px;
     font-size: 15px;
-    
     line-height: 28px;
   }
 
@@ -384,4 +387,201 @@
     display: block;
   }
   }
+
+@media (max-width: 420px) {
+  .signupContainer {
+    padding: 10px;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .formWrapper {
+    width: 95%;
+    min-height: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-top: 0;
+  }
+
+  .signupCard {
+    width: 100%;
+    max-width: 350px;
+    height: 80%;
+    min-height: 550px;
+    border-radius: 20px;
+    padding: 20px 15px 30px 15px;
+    margin-top: 20px;
+  }
+
+  .logoContainer {
+    width: 120px;
+    height: 65px;
+    top: -40px;
+    margin-left: 0;
+  }
+
+  .logo {
+    width: 100%;
+    height: 100%;
+  }
+
+  .formTitle {
+    font-size: 20px;
+    margin: 15px 15px 10px 15px;
+    text-align: center;
+  }
+
+  .form {
+    width: 95%;
+    max-width: 280px;
+    gap: 15px;
+  }
+
+  .inputLabel {
+    font-size: 12px;
+  }
+
+  .inputField {
+    min-height: 40px;
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+
+  .termsContainer {
+    font-size: 8px;
+    width: 100%;
+    padding: 0 10px;
+  }
+
+  .primaryBtn {
+    width: 90%;
+    max-width: 200px;
+    min-height: 40px;
+    font-size: 16px;
+    margin-bottom: 0;
+
+  }
+
+  .separator {
+    width: 80%;
+    max-width: 180px;
+    gap: 12px;
+    margin: 15px auto;
+  }
+
+  .separator .orText {
+    font-size: 12px;
+  }
+
+  .googleBtn {
+    width: 90%;
+    max-width: 200px;
+    min-height: 35px;
+    font-size: 14px;
+    margin-top: 20px;
+  }
+
+  .signInLink {
+    position: static;
+    width: 100%;
+    font-size: 13px;
+    text-align: center;
+    padding-bottom: 20px;
+  }
+}
+
+/* Specific media query for iPhone 14 Plus and similar larger mobile screens */
+@media (min-width: 421px) and (max-width: 480px) {
+  .signupContainer {
+    padding: 15px;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .formWrapper {
+    width: 90%;
+    min-height: auto;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-top: 0;
+  }
+
+  .signupCard {
+    width: 100%;
+    max-width: 380px;
+    min-height: 580px;
+    border-radius: 25px;
+    padding: 25px 20px 35px 20px;
+    margin-top: 25px;
+  }
+
+  .logoContainer {
+    width: 140px;
+    height: 75px;
+    top: -45px;
+    margin-left: 0;
+  }
+
+  .formTitle {
+    font-size: 20px;
+    margin: 20px 20px 35px 20px;
+    text-align: center;
+  }
+
+  .form {
+    width: 90%;
+    max-width: 320px;
+    gap: 18px;
+  }
+
+  .inputLabel {
+    font-size: 14px;
+  }
+
+  .inputField {
+    min-height: 42px;
+    font-size: 15px;
+    padding: 10px 14px;
+  }
+
+  .primaryBtn {
+    width: 85%;
+    max-width: 220px;
+    min-height: 42px;
+    font-size: 17px;
+    margin: 22px auto;
+    margin-bottom: 0;
+
+  }
+
+  .separator {
+    width: 85%;
+    max-width: 200px;
+    gap: 14px;
+    margin: 18px auto;
+  }
+
+  .googleBtn {
+    width: 85%;
+    max-width: 220px;
+    min-height: 38px;
+    font-size: 15px;
+    margin-top: 22px;
+  }
+
+  .signInLink {
+    position: static;
+    width: 100%;
+    font-size: 14px;
+    text-align: center;
+  }
+}
   
