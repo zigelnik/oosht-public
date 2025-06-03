@@ -557,14 +557,13 @@
   .eventNameTitle {
     font-size: 24px;
     width: 100%;
-    line-height: 1.3;
+    line-height: 1.0;
   }
   
   .eventNameSubtitle {
     font-size: 14px;
-    margin-bottom: 20px;
     width: 100%;
-    line-height: 1.3;
+    line-height: 1.0;
   }
   
   .eventNameForm {
@@ -586,7 +585,6 @@
     min-width: 60%;
     border-radius: 15px;
     background-color: #311F62;
-    margin-top: 10px;
   }
   
   .backgroundContainer {
