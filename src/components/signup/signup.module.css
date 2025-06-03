@@ -328,10 +328,10 @@
   }
 
   .primaryBtn {
+    margin-top: 40px;
     width: 219px;
     height: 45px;
     font-size: 20px;
-    line-height: 28px;
     padding: 10px 14px;
   }
 
