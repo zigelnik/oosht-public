@@ -4,7 +4,7 @@ import styles from './onboarding.module.css';
 interface EventTypeProps {
   onSelect: (type: string) => void;
 }
-
+ 
 const EventType: React.FC<EventTypeProps> = ({ onSelect }) => {
   const [isMobile, setIsMobile] = useState(false);
   
