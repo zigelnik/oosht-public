@@ -69,6 +69,29 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
     gap: '8px'
   };
 
+  const redDotStyle: React.CSSProperties = {
+    width: '15px',
+    height: '15px',
+    marginTop: '5px',
+    marginRight: '10px',
+    animation: 'blink 2000ms infinite'
+  };
+
+  // Add keyframes style to the document
+  useEffect(() => {
+    const styleSheet = document.createElement("style");
+    styleSheet.textContent = `
+      @keyframes blink {
+        0%, 49% { opacity: 1; }
+        50%, 100% { opacity: 0; }
+      }
+    `;
+    document.head.appendChild(styleSheet);
+    return () => {
+      document.head.removeChild(styleSheet);
+    };
+  }, []);
+
   return (
     <div style={messagesContainerStyle}>
       <div style={headerStyle}>
@@ -84,8 +107,16 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
             fontWeight: 'bold',
             color: '#fff',
             flex: 1,
-            textAlign: 'right'
+            textAlign: 'right',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end'
           }}>
+            <img 
+              src="/assets/red_dot.svg" 
+              alt="Live"
+              style={redDotStyle}
+            />
             לייב צ׳אט
           </h2>
         </div>
@@ -117,8 +148,8 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
             >
               <div style={{
                 ...messageStyle,
-                backgroundColor: post.guestId === guestId ? '#FF066C' : '#F0F0F0',
-                color: post.guestId === guestId ? '#fff' : '#000',
+                backgroundColor: post.guestId === guestId ? '#a787ff' : '#e0d4ff',
+                color: '#473575',
                 marginLeft: post.guestId === guestId ? '0' : 'auto',
                 marginRight: post.guestId === guestId ? 'auto' : '0',
               }}>
@@ -126,24 +157,15 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
                   fontWeight: '600',
                   marginBottom: '4px',
                   fontSize: '0.9rem',
+                  fontFamily: 'Arial',
                   letterSpacing: '0.3px',
-                  color: post.guestId === guestId ? '#fff' : '#311F62',
+                  color: '#f5066c',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px'
                 }}>
                   {post.guestName}
-                  {post.guestId === guestId && (
-                    <span style={{
-                      fontSize: '0.75rem',
-                      backgroundColor: post.guestId === guestId ? 'rgba(255, 255, 255, 0.2)' : '#311F62',
-                      padding: '2px 6px',
-                      borderRadius: '12px',
-                      color: '#fff'
-                    }}>
-                      את/ה
-                    </span>
-                  )}
+      
                 </div>
                 <div style={{ 
                   marginBottom: '4px',
