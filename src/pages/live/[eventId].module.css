@@ -1,0 +1,187 @@
+/* Base styles for the live event page */
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: #f9f9f9;
+}
+
+/* Responsive styles for larger screens */
+@media (min-width: 768px) {
+  .container {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 40px;
+  }
+}
+
+/* Styles for the header */
+.header {
+  width: 100%;
+  background-color: #2196F3;
+  color: white;
+  text-align: center;
+  padding: 10px 0;
+}
+
+/* Styles for the footer */
+.footer {
+  width: 100%;
+  background-color: #2196F3;
+  color: white;
+  text-align: center;
+  padding: 10px 0;
+  position: fixed;
+  bottom: 0;
+}
+
+/* Styles for the main content area */
+.mainContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 1200px;
+  margin: 20px 0;
+}
+
+/* Responsive styles for the main content area */
+@media (min-width: 768px) {
+  .mainContent {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
+
+/* Styles for the image carousel */
+.imageCarousel {
+  flex: 1;
+  margin-right: 20px;
+}
+
+/* Styles for the messages list */
+.messagesList {
+  flex: 1;
+  margin-left: 20px;
+}
+
+/* Responsive styles for the image carousel and messages list */
+@media (max-width: 767px) {
+  .imageCarousel,
+  .messagesList {
+    margin: 0;
+  }
+}
+
+/* QR Code Container Styles */
+.qrCodeContainer {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  background-color: white;
+  padding: 10px;
+  padding-bottom: 0;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  text-align: center;
+  z-index: 100;
+  transition: transform 0.3s ease;
+  width: fit-content;
+  height: fit-content;
+}
+
+.qrCodeContainer.hidden {
+  transform: translateX(-120%);
+}
+
+.qrCodeTitle {
+  margin-bottom: 8px;
+  font-weight: bold;
+  color: #333;
+}
+
+.qrCodeSubtitle {
+  font-size: 12px;
+  margin-top: 8px;
+  color: #666;
+}
+
+/* QR Code Size Controls */
+.sizeControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  gap: 5px;
+}
+
+.sizeButton {
+  background-color: #eaeaea;
+  color: #333;
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 0;
+  margin: 0 5px;
+  user-select: none;
+}
+
+.sizeButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Toggle Button Styles */
+.qrToggleButton {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  background-color: #2196F3;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  z-index: 101;
+  transition: left 0.3s ease;
+}
+
+.qrToggleButton.expanded {
+  left: calc(100% + 85px);
+}
+
+/* Responsive adjustments for QR code */
+@media (max-width: 768px) {
+  .qrCodeContainer {
+    left: 15px;
+    bottom: 15px;
+    padding: 10px;
+  }
+
+  .qrToggleButton {
+    left: 15px;
+    bottom: 15px;
+    width: 35px;
+    height: 35px;
+  }
+
+  .qrToggleButton.expanded {
+    left: calc(100% + 65px);
+  }
+} 

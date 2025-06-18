@@ -132,46 +132,9 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
         />
       </div>
 
-      <div style={carouselCaptionStyle}>
-        <div style={{ 
-          fontWeight: 'bold',
-          fontSize: '1.1rem',
-          marginBottom: '4px'
-        }}>
-          {currentImage?.guestName}
-          <span style={{ 
-            fontWeight: 'normal', 
-            fontSize: '0.9rem', 
-            opacity: 0.8, 
-            marginRight: '10px'
-          }}>
-            {formatPostTime(currentImage?.createdAt)}
-          </span>
-        </div>
-        {currentImage?.content && (
-          <div style={{ 
-            marginTop: '8px',
-            opacity: 0.9,
-            fontSize: '1rem'
-          }}>
-            {currentImage.content}
-          </div>
-        )}
-      </div>
 
-      <div style={carouselButtonsStyle}>
-        <div style={carouselInfoStyle}>
-          {currentImageIndex + 1} מתוך {imagePosts.length}
-        </div>
-        {imagePosts.length > 1 && (
-          <button 
-            onClick={toggleSlideshow} 
-            style={playPauseButtonStyle}
-          >
-            {isSlideShowPaused ? 'המשך' : 'עצור'}
-          </button>
-        )}
-      </div>
+
+
     </div>
   );
 };

@@ -43,6 +43,7 @@ import MessagesList from '@/components/liveFeed/MessagesList';
 import PostCreationModal from '@/components/liveFeed/PostCreationModal';
 import NameSetupForm from '@/components/liveFeed/NameSetupForm';
 import FloatingActionButton from '@/components/liveFeed/FloatingActionButton';
+import styles from './[eventId].module.css';
 
 const LiveFeedPage = () => {
   const router = useRouter();
@@ -65,7 +66,7 @@ const LiveFeedPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showQRCode, setShowQRCode] = useState(true);
   const [pageUrl, setPageUrl] = useState('');
-  const [qrSize, setQrSize] = useState(150); // Default QR code size
+  const [qrSize, setQrSize] = useState(120); // Default QR code size
   const [posts, setPosts] = useState<Post[]>([]);
   const [isPostsLoading, setIsPostsLoading] = useState(true);
   const [nsfwModelReady, setNsfwModelReady] = useState<boolean>(false);
@@ -594,42 +595,36 @@ const LiveFeedPage = () => {
       {/* QR Code Display */}
       {pageUrl && (
         <>
-          <div style={{
-            ...qrCodeContainerStyle,
-            zIndex: 20,
-            left: '20px'
-          }}>
-            <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>Share This Event</div>
+          <div className={`${styles.qrCodeContainer} ${!showQRCode ? styles.hidden : ''}`}>
             <QRCodeSVG value={pageUrl} size={qrSize} />
-            <div style={{ fontSize: '12px', marginTop: '8px' }}>Scan to join</div>
             
             {/* Size controls */}
-            <div style={sizeControlsStyle}>
+            <div className={styles.sizeControls}>
+              {/* adjust size of QR code  -------------------
+
               <button 
-                style={sizeButtonStyle} 
+                className={styles.sizeButton}
                 onClick={decreaseQrSize}
                 disabled={qrSize <= 90}
                 aria-label="Decrease QR code size"
               >
                 −
               </button>
-              <span style={{ fontSize: '12px' }}>Size</span>
               <button 
-                style={sizeButtonStyle} 
+                className={styles.sizeButton}
                 onClick={increaseQrSize}
                 disabled={qrSize >= 250}
                 aria-label="Increase QR code size"
               >
                 +
               </button>
+              ------------------
+              */}
+
             </div>
           </div>
           <button 
-            style={{
-              ...qrToggleButtonStyle,
-              zIndex: 20,
-              left: showQRCode ? `${qrSize + 85}px` : '20px'
-            }}
+            className={`${styles.qrToggleButton} ${showQRCode ? styles.expanded : ''}`}
             onClick={() => setShowQRCode(!showQRCode)}
             aria-label={showQRCode ? "Hide QR Code" : "Show QR Code"}
           >
@@ -703,7 +698,7 @@ const LiveFeedPage = () => {
             combinedStyles={combinedStyles}
           />
         )}
-      </div>
+    </div>
     </>
   );
 };
