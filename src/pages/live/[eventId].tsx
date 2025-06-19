@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { db } from '@/lib/firebaseConfig';
+import { auth } from '@/lib/firebaseConfig';
+import { signOut } from 'firebase/auth';
 import Head from 'next/head';
 import { useAuth } from '@/hooks/useAuth';
 import { 
@@ -79,12 +81,37 @@ const LiveFeedPage = () => {
 
   // Check authentication status and handle guest flow
   useEffect(() => {
+    // Add debugging for Safari issue
+    console.log('Auth Debug - authLoading:', authLoading, 'user:', !!user, 'profile:', !!profile);
+    if (user) {
+      console.log('Auth Debug - user details:', {
+        uid: user.uid,
+        email: user.email,
+        isAnonymous: user.isAnonymous,
+        providerData: user.providerData
+      });
+    }
+    
     if (!authLoading) {
-      const isUserAuthenticated = !!user;
+      // Safari fix: Check for both authenticated user AND valid profile
+      // If user exists but no profile, treat as guest (common Safari private browsing issue)
+      const isUserAuthenticated = !!user && !user.isAnonymous && !!profile;
+      
+      // Special handling for Safari users who have auth state but no profile
+      if (user && !user.isAnonymous && !profile) {
+        console.log('Safari Fix - User has auth state but no profile, signing out...');
+        signOut(auth).catch(error => {
+          console.error('Error signing out:', error);
+        });
+        return; // Exit early, let the auth state change trigger this effect again
+      }
+      
       setIsAuthenticated(isUserAuthenticated);
       
+      console.log('Auth Debug - Final isAuthenticated:', isUserAuthenticated);
+      
       if (!isUserAuthenticated) {
-        // For non-authenticated users, check if they have completed guest onboarding
+        // For non-authenticated users or users without profiles, check if they have completed guest onboarding
         const storedGuestName = localStorage.getItem('guestName');
         if (!storedGuestName) {
           setShowGuestOnboarding(true);
