@@ -628,7 +628,7 @@ const LiveFeedPage = () => {
   }, []);
 
   // Show guest onboarding for non-authenticated users who haven't set up their name
-  if (showGuestOnboarding && !authLoading) {
+  if (showGuestOnboarding && !authLoading && !isLoading && event) {
     return (
       <>
         <Head>
@@ -636,7 +636,7 @@ const LiveFeedPage = () => {
           <meta name="description" content={`Live feed for ${event?.name || 'event'}`} />
         </Head>
         <GuestOnboarding 
-          eventName={event?.name || 'Event'}
+          eventName={event.name}
           onComplete={handleGuestOnboardingComplete}
           eventStyles={createEventStyles(event, createBaseStyles(event).messageStyle, createBaseStyles(event).buttonStyle)}
           combinedStyles={createCombinedStyles(createBaseStyles(event), getThemeStyles(event?.designSettings?.theme))}
@@ -672,8 +672,8 @@ const LiveFeedPage = () => {
         <meta name="description" content={`Live feed for ${event?.name || 'event'}`} />
       </Head>
 
-      {/* QR Code Display */}
-      {pageUrl && (
+      {/* QR Code Display - Only show for authenticated users, hide for guests */}
+      {pageUrl && isAuthenticated && (
         <>
           <div className={`${styles.qrCodeContainer} ${!showQRCode ? styles.hidden : ''}`}>
             <QRCodeSVG value={pageUrl} size={qrSize} />
