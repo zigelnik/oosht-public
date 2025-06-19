@@ -19,116 +19,144 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles }:
     
     const trimmedName = guestName.trim();
     if (!trimmedName) {
-      setNameError('Please enter your name');
+      setNameError('אנא הכניסו שם');
       return;
     }
     
     if (trimmedName.length < 2) {
-      setNameError('Name must be at least 2 characters');
+      setNameError('השם חייב להכיל לפחות 2 תווים');
       return;
     }
     
     if (trimmedName.length > 50) {
-      setNameError('Name must be less than 50 characters');
+      setNameError('השם חייב להיות פחות מ-50 תווים');
       return;
     }
     
-    onComplete(trimmedName);
+    setStep(3); // Move to explanation step
+  };
+
+  const handleFinalSubmit = () => {
+    onComplete(guestName);
   };
 
   const nextStep = () => {
     setStep(2);
   };
 
+  // Step 1: Simple Welcome
   if (step === 1) {
     return (
       <div className={styles.onboardingContainer}>
-        <div className={styles.onboardingCard}>
-          <div className={styles.welcome}>
-            <h1 className={styles.title}>Welcome to</h1>
-            <h2 className={styles.eventName} style={{ color: eventStyles?.primaryColor }}>{eventName}</h2>
-            <p className={styles.subtitle}>Live Feed Experience</p>
-          </div>
-          
-          <div className={styles.features}>
-            <div className={styles.feature}>
-              <div className={styles.featureIcon}>📸</div>
-              <div className={styles.featureText}>
-                <h3>Share Photos</h3>
-                <p>Upload and share your favorite moments from the event</p>
-              </div>
-            </div>
-            
-            <div className={styles.feature}>
-              <div className={styles.featureIcon}>💬</div>
-              <div className={styles.featureText}>
-                <h3>Send Messages</h3>
-                <p>Connect with other guests and share your thoughts</p>
-              </div>
-            </div>
-            
-            <div className={styles.feature}>
-              <div className={styles.featureIcon}>⚡</div>
-              <div className={styles.featureText}>
-                <h3>Real-time Updates</h3>
-                <p>See posts from other guests as they happen</p>
-              </div>
-            </div>
+        <div className={styles.backgroundBlur}></div>
+        <div className={styles.welcomeCard}>
+          <div className={styles.simpleWelcome}>
+            <h1 className={styles.welcomeTitle}>ברוכים הבאים לחתונה של</h1>
+            <h2 className={styles.eventName} style={{ color: eventStyles?.primaryColor || '#e91e63' }}>
+              {eventName}
+            </h2>
           </div>
           
           <button 
-            className={styles.continueButton}
-            style={{ backgroundColor: eventStyles?.primaryColor }}
+            className={styles.enterButton}
+            style={{ backgroundColor: eventStyles?.primaryColor || '#6750a4' }}
             onClick={nextStep}
           >
-            Continue
+            כניסה ללייב צ'אט
           </button>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className={styles.onboardingContainer}>
-      <div className={styles.onboardingCard}>
-        <div className={styles.nameSetup}>
-          <h2 className={styles.setupTitle}>Let's get you set up!</h2>
-          <p className={styles.setupSubtitle}>
-            Tell us your name so other guests can see who's sharing the memories
-          </p>
-          
+  // Step 2: Name Input
+  if (step === 2) {
+    return (
+      <div className={styles.onboardingContainer}>
+        <div className={styles.backgroundBlur}></div>
+        <div className={styles.nameCard}>
           <form onSubmit={handleNameSubmit} className={styles.nameForm}>
             <div className={styles.inputGroup}>
-              <label htmlFor="guestName" className={styles.label}>Your Name</label>
               <input
-                id="guestName"
                 type="text"
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
-                placeholder="Enter your name..."
+                placeholder="שם או כינוי"
                 className={styles.nameInput}
                 maxLength={50}
                 required
+                dir="rtl"
               />
               {nameError && <p className={styles.error}>{nameError}</p>}
             </div>
             
             <button 
               type="submit"
-              className={styles.joinButton}
-              style={{ backgroundColor: eventStyles?.primaryColor }}
+              className={styles.startButton}
+              style={{ backgroundColor: eventStyles?.primaryColor || '#6750a4' }}
             >
-              Join the Live Feed
+              בואו נתחיל
             </button>
           </form>
-          
-          <p className={styles.privacy}>
-            Your name will only be visible to other guests participating in this event.
-          </p>
         </div>
       </div>
-    </div>
-  );
+    );
+  }
+
+  // Step 3: Features Explanation
+  if (step === 3) {
+    return (
+      <div className={styles.onboardingContainer}>
+        <div className={styles.backgroundBlur}></div>
+        <div className={styles.explanationCard}>
+          <div className={styles.appHeader}>
+            <h1 className={styles.appTitle}>
+              ברוכים הבאים ל-
+              <span className={styles.appName} style={{ color: eventStyles?.primaryColor || '#e91e63' }}>
+                Oosht!
+              </span>
+            </h1>
+            <p className={styles.appSubtitle}>
+              פלטפורמת אלבום דיגיטלי ולייב צ'אט הראשונה מסוגה
+            </p>
+          </div>
+
+          <div className={styles.featuresGrid}>
+            <div className={styles.featureHighlight}>
+              🎉 אורחים יקרים, ברוכים הבאים!
+            </div>
+            
+            <div className={styles.featuresList}>
+              <div className={styles.featureItem}>
+                <span className={styles.featureEmoji}>📸</span>
+                <span>האירוע הזה הוא לא רק חוויה - הוא גם יכניס תיעודים חיותיים במידה</span>
+              </div>
+              
+              <div className={styles.featureItem}>
+                <span className={styles.featureEmoji}>💬</span>
+                <span>הצטרפו לליב צ'אט היילי שלנו שתמר ברכות ממקורבים בתוכנות ברמות וכמויות מגן על הטקסים באירוע בליילי!</span>
+              </div>
+            </div>
+
+            <div className={styles.instructionsBox}>
+              <h3>להנחיותיכם:</h3>
+              <p>מ 5 עד 10 דקות לטליפה תצירת רגשני מסיחותי, מושמט, ברגש רלחותי ברק שבח! הלוו מציע שלטכתם באווירת</p>
+            </div>
+          </div>
+
+          <button 
+            className={styles.enterChatButton}
+            style={{ backgroundColor: eventStyles?.primaryColor || '#e91e63' }}
+            onClick={handleFinalSubmit}
+          >
+            כניסה לצ'אט
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
 };
 
 export default GuestOnboarding; 
