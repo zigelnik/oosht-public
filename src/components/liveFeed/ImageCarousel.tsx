@@ -5,7 +5,7 @@
  */
 import React, { useState, useEffect } from 'react';
 import { ImageCarouselProps } from './types';
-import type { CSSProperties } from 'react';
+import styles from './ImageCarousel.module.css';
 
 const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }: ImageCarouselProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -31,7 +31,13 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
   };
 
   if (imagePosts.length === 0) {
-    return null;
+    return (
+      <div className={styles.carouselContainer}>
+        <div className={styles.noImages}>
+          !אין תמונות עדיין. היה הראשון להעלות
+        </div>
+      </div>
+    );
   }
 
   const currentImage = imagePosts[currentImageIndex];
@@ -123,54 +129,14 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
   };
 
   return (
-    <div style={carouselContainerStyle}>
-      <div style={carouselImageContainerStyle}>
+    <div className={styles.carouselContainer}>
+      <div className={styles.imageContainer}>
         <img
           src={currentImage?.imageData}
           alt={`Photo by ${currentImage?.guestName}`}
-          style={carouselImageStyle}
+          className={styles.carouselImage}
         />
-      </div>
 
-      <div style={carouselCaptionStyle}>
-        <div style={{ 
-          fontWeight: 'bold',
-          fontSize: '1.1rem',
-          marginBottom: '4px'
-        }}>
-          {currentImage?.guestName}
-          <span style={{ 
-            fontWeight: 'normal', 
-            fontSize: '0.9rem', 
-            opacity: 0.8, 
-            marginRight: '10px'
-          }}>
-            {formatPostTime(currentImage?.createdAt)}
-          </span>
-        </div>
-        {currentImage?.content && (
-          <div style={{ 
-            marginTop: '8px',
-            opacity: 0.9,
-            fontSize: '1rem'
-          }}>
-            {currentImage.content}
-          </div>
-        )}
-      </div>
-
-      <div style={carouselButtonsStyle}>
-        <div style={carouselInfoStyle}>
-          {currentImageIndex + 1} מתוך {imagePosts.length}
-        </div>
-        {imagePosts.length > 1 && (
-          <button 
-            onClick={toggleSlideshow} 
-            style={playPauseButtonStyle}
-          >
-            {isSlideShowPaused ? 'המשך' : 'עצור'}
-          </button>
-        )}
       </div>
     </div>
   );
