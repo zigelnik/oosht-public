@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { db } from '@/lib/firebaseConfig';
 import Head from 'next/head';
+import { useAuth } from '@/hooks/useAuth';
 import { 
   doc, 
   getDoc, 
@@ -43,11 +44,13 @@ import MessagesList from '@/components/liveFeed/MessagesList';
 import PostCreationModal from '@/components/liveFeed/PostCreationModal';
 import NameSetupForm from '@/components/liveFeed/NameSetupForm';
 import FloatingActionButton from '@/components/liveFeed/FloatingActionButton';
+import GuestOnboarding from '@/components/liveFeed/GuestOnboarding';
 import styles from './[eventId].module.css';
 
 const LiveFeedPage = () => {
   const router = useRouter();
   const { eventId } = router.query;
+  const { user, loading: authLoading, profile } = useAuth();
   const [event, setEvent] = useState<EventData | null>(null);
   const [imagePosts, setImagePosts] = useState<Post[]>([]);
   const [textPosts, setTextPosts] = useState<Post[]>([]);
@@ -70,6 +73,40 @@ const LiveFeedPage = () => {
   const [posts, setPosts] = useState<Post[]>([]);
   const [isPostsLoading, setIsPostsLoading] = useState(true);
   const [nsfwModelReady, setNsfwModelReady] = useState<boolean>(false);
+  const [showGuestOnboarding, setShowGuestOnboarding] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  // Check authentication status and handle guest flow
+  useEffect(() => {
+    if (!authLoading) {
+      const isUserAuthenticated = !!user;
+      setIsAuthenticated(isUserAuthenticated);
+      
+      if (!isUserAuthenticated) {
+        // For non-authenticated users, check if they have completed guest onboarding
+        const storedGuestName = localStorage.getItem('guestName');
+        if (!storedGuestName) {
+          setShowGuestOnboarding(true);
+        } else {
+          setGuestName(storedGuestName);
+          setShowGuestOnboarding(false);
+        }
+      } else {
+        // For authenticated users, use their profile name and skip guest setup
+        if (profile?.name) {
+          setGuestName(profile.name);
+        }
+        setShowGuestOnboarding(false);
+      }
+    }
+  }, [user, authLoading, profile]);
+
+  // Handle guest onboarding completion
+  const handleGuestOnboardingComplete = (name: string) => {
+    setGuestName(name);
+    localStorage.setItem('guestName', name);
+    setShowGuestOnboarding(false);
+  };
 
   // Initialize NSFW detection model
   useEffect(() => {
@@ -160,12 +197,14 @@ const LiveFeedPage = () => {
       setGuestId(newGuestId);
     }
 
-    // Try to get saved guest name if available
-    const storedGuestName = localStorage.getItem('guestName');
-    if (storedGuestName) {
-      setGuestName(storedGuestName);
+    // For guest users only - try to get saved guest name
+    if (!isAuthenticated) {
+      const storedGuestName = localStorage.getItem('guestName');
+      if (storedGuestName) {
+        setGuestName(storedGuestName);
+      }
     }
-  }, []);
+  }, [isAuthenticated]);
 
   // Fetch event data
   useEffect(() => {
@@ -338,12 +377,16 @@ const LiveFeedPage = () => {
     setModerationError(null);
     setImageError(null);
     
-    // Validate that we have content (text or image)
-    if (!eventId || (!newMessage.trim() && !selectedImage) || !guestName.trim() || !guestId) {
+    // For authenticated users, use their profile name; for guests, use guestName
+    const senderName = isAuthenticated && profile?.name ? profile.name : guestName;
+    const senderId = isAuthenticated && user?.uid ? user.uid : guestId;
+    
+    // Validate that we have content (text or image) and sender info
+    if (!eventId || (!newMessage.trim() && !selectedImage) || !senderName.trim() || !senderId) {
       return;
     }
     
-    // Check for profanity in the message and guest name
+    // Check for profanity in the message and sender name
     if (newMessage.trim()) {
       const messageModeration = moderateContent(newMessage.trim());
       if (!messageModeration.isClean) {
@@ -352,7 +395,7 @@ const LiveFeedPage = () => {
       }
     }
     
-    const nameModeration = moderateContent(guestName.trim());
+    const nameModeration = moderateContent(senderName.trim());
     if (!nameModeration.isClean) {
       setModerationError('Your name contains inappropriate content. Please change your name and try again.');
       return;
@@ -400,13 +443,15 @@ const LiveFeedPage = () => {
       // Add new post to the posts collection
       await addDoc(collection(db, 'posts'), {
         content: newMessage.trim(),
-        guestName: guestName.trim(),
-        guestId: guestId,
+        guestName: senderName.trim(),
+        guestId: senderId,
         eventId: eventId,
         createdAt: serverTimestamp(),
         type: postType,
         imageData: imageData,
-        status: postStatus
+        status: postStatus,
+        isAuthenticated: isAuthenticated,
+        userId: isAuthenticated ? user?.uid : null
       });
       
       // Show notification if post is pending approval
@@ -565,9 +610,27 @@ const LiveFeedPage = () => {
     checkModelStatus();
   }, []);
 
-  if (isLoading) {
+  // Show guest onboarding for non-authenticated users who haven't set up their name
+  if (showGuestOnboarding && !authLoading) {
     return (
-      <div style={baseStyles.containerStyle}>
+      <>
+        <Head>
+          <title>{event?.name || 'Event Live Feed'}</title>
+          <meta name="description" content={`Live feed for ${event?.name || 'event'}`} />
+        </Head>
+        <GuestOnboarding 
+          eventName={event?.name || 'Event'}
+          onComplete={handleGuestOnboardingComplete}
+          eventStyles={createEventStyles(event, createBaseStyles(event).messageStyle, createBaseStyles(event).buttonStyle)}
+          combinedStyles={createCombinedStyles(createBaseStyles(event), getThemeStyles(event?.designSettings?.theme))}
+        />
+      </>
+    );
+  }
+
+  if (isLoading || authLoading) {
+    return (
+      <div style={createBaseStyles(event).containerStyle}>
         <div style={{ textAlign: 'center', padding: '50px' }}>
           Loading event details...
         </div>
@@ -577,7 +640,7 @@ const LiveFeedPage = () => {
 
   if (error) {
     return (
-      <div style={baseStyles.containerStyle}>
+      <div style={createBaseStyles(event).containerStyle}>
         <div style={{ color: 'red', textAlign: 'center', padding: '50px' }}>
           {error}
         </div>
@@ -653,12 +716,12 @@ const LiveFeedPage = () => {
         {/* Text Messages List */}
         <MessagesList 
           textPosts={textPosts} 
-          guestId={guestId} 
+          guestId={isAuthenticated ? user?.uid || guestId : guestId} 
           eventStyles={eventStyles} 
           formatPostTime={formatPostTime} 
         />
         
-        {/* Floating Action Button - Only show if user has set their name */}
+        {/* Floating Action Button - Show for both authenticated and guest users once they have a name */}
         {guestName && (
           <FloatingActionButton 
             onClick={openModal} 
@@ -687,8 +750,8 @@ const LiveFeedPage = () => {
           MAX_IMAGE_SIZE={MAX_IMAGE_SIZE}
         />
         
-        {/* Name input form (when the user hasn't set their name) */}
-        {!guestName && (
+        {/* Name input form (only for non-authenticated users who haven't completed onboarding) */}
+        {!isAuthenticated && !guestName && !showGuestOnboarding && (
           <NameSetupForm 
             tempName={tempName}
             setTempName={setTempName}
