@@ -80,8 +80,8 @@
 /* QR Code Container Styles */
 .qrCodeContainer {
   position: fixed;
-  left: 20px;
-  bottom: 20px;
+  left: 10px;
+  bottom: calc(60% + 10px);
   background-color: white;
   padding: 10px;
   padding-bottom: 0;
@@ -145,14 +145,14 @@
 /* Toggle Button Styles */
 .qrToggleButton {
   position: fixed;
-  left: 20px;
-  bottom: 20px;
+  left: 10px;
+  bottom: calc(60% + 10px);
   background-color: #2196F3;
   color: white;
   border: none;
   border-radius: 50%;
-  width: 40px;
-  height: 40px;
+  width: 35px;
+  height: 35px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -163,25 +163,87 @@
 }
 
 .qrToggleButton.expanded {
-  left: calc(100% + 85px);
+  left: 150px;
 }
 
-/* Responsive adjustments for QR code */
-@media (max-width: 768px) {
+/* Extra small devices (phones, 600px and down) */
+@media only screen and (max-width: 600px) {
+  .qrCodeContainer {
+    left: 10px;
+    bottom: calc(60% + 10px);
+    padding: 8px;
+    padding-bottom: 0;
+  }
+
+  .qrToggleButton {
+    left: 10px;
+    bottom: calc(60% + 10px);
+    width: 30px;
+    height: 30px;
+  }
+
+  .qrToggleButton.expanded {
+    left: 140px;
+  }
+}
+
+/* Small devices (portrait tablets and large phones, 600px and up) */
+@media only screen and (min-width: 600px) {
   .qrCodeContainer {
     left: 15px;
-    bottom: 15px;
+    bottom: calc(60% + 15px);
     padding: 10px;
+    padding-bottom: 0;
   }
 
   .qrToggleButton {
     left: 15px;
-    bottom: 15px;
+    bottom: calc(60% + 15px);
     width: 35px;
     height: 35px;
   }
 
   .qrToggleButton.expanded {
-    left: calc(100% + 65px);
+    left: 155px;
+  }
+}
+
+/* Medium devices (landscape tablets, 768px and up) */
+@media only screen and (min-width: 768px) {
+  .qrCodeContainer {
+    left: 20px;
+    bottom: 20px;
+    padding: 12px;
+    padding-bottom: 0;
+  }
+
+  .qrToggleButton {
+    left: 20px;
+    bottom: 20px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .qrToggleButton.expanded {
+    left: 170px;
+  }
+}
+
+/* Large devices (laptops/desktops, 992px and up) */
+@media only screen and (min-width: 992px) {
+  .qrCodeContainer {
+    left: 25px;
+    bottom: 25px;
+    padding: 12px;
+    padding-bottom: 0;
+  }
+
+  .qrToggleButton {
+    left: 25px;
+    bottom: 25px;
+  }
+
+  .qrToggleButton.expanded {
+    left: 175px;
   }
 } 

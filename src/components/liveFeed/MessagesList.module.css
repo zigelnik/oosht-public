@@ -1,0 +1,151 @@
+.messagesContainer {
+  position: fixed;
+  right: 0;
+  width: 100%;
+  height: 60%;
+  bottom: 0;
+  background-color: #fff;
+  display: flex;
+  flex-direction: column;
+  color: #000;
+}
+
+@media (min-width: 768px) {
+  .messagesContainer {
+    width: 30%;
+    height: 100%;
+    top: 0;
+    bottom: auto;
+  }
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background-color: #311F62;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+  position: relative;
+  z-index: 1;
+}
+
+.headerTitle {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #fff;
+  flex: 1;
+  text-align: right;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.redDot {
+  width: 15px;
+  height: 15px;
+  margin-top: 5px;
+  margin-right: 10px;
+  animation: blink 2000ms infinite;
+}
+
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.messagesArea {
+  flex: 1;
+  overflow-y: auto;
+  direction: rtl;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background-color: #fff;
+}
+
+.messageWrapper {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+}
+
+.messageWrapperSent {
+  align-items: flex-start;
+}
+
+.messageWrapperReceived {
+  align-items: flex-end;
+}
+
+.message {
+  padding: 12px 16px;
+  border-radius: 16px;
+  max-width: 75%;
+  word-wrap: break-word;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  position: relative;
+}
+
+.messageSent {
+  background-color: #a787ff;
+  margin-right: auto;
+}
+
+.messageReceived {
+  background-color: #e0d4ff;
+  margin-left: auto;
+}
+
+.messageAuthor {
+  font-weight: 600;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+  font-family: Arial;
+  letter-spacing: 0.3px;
+  color: #f5066c;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.messageContent {
+  margin-bottom: 4px;
+  line-height: 1.5;
+  color: #473575;
+}
+
+.messageTime {
+  font-size: 0.75rem;
+  opacity: 0.8;
+  text-align: left;
+  margin-top: 4px;
+}
+
+.emptyMessages {
+  text-align: center;
+  padding: 20px 15px;
+  color: #666;
+  background-color: rgba(0, 0, 0, 0.05);
+  border-radius: 8px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+
+.footer {
+  background-color: #311F62;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.footerLogo {
+  height: 24px;
+  width: auto;
+} 

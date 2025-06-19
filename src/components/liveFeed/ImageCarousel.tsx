@@ -5,7 +5,7 @@
  */
 import React, { useState, useEffect } from 'react';
 import { ImageCarouselProps } from './types';
-import type { CSSProperties } from 'react';
+import styles from './ImageCarousel.module.css';
 
 const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }: ImageCarouselProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -31,7 +31,13 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
   };
 
   if (imagePosts.length === 0) {
-    return null;
+    return (
+      <div className={styles.carouselContainer}>
+        <div className={styles.noImages}>
+          !אין תמונות עדיין. היה הראשון להעלות
+        </div>
+      </div>
+    );
   }
 
   const currentImage = imagePosts[currentImageIndex];
@@ -123,18 +129,15 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
   };
 
   return (
-    <div style={carouselContainerStyle}>
-      <div style={carouselImageContainerStyle}>
+    <div className={styles.carouselContainer}>
+      <div className={styles.imageContainer}>
         <img
           src={currentImage?.imageData}
           alt={`Photo by ${currentImage?.guestName}`}
-          style={carouselImageStyle}
+          className={styles.carouselImage}
         />
+
       </div>
-
-
-
-
     </div>
   );
 };

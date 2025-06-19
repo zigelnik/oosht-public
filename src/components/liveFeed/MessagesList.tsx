@@ -5,7 +5,7 @@
  */
 import React, { useRef, useEffect } from 'react';
 import { MessagesListProps } from './types';
-import Image from 'next/image';
+import styles from './MessagesList.module.css';
 
 const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: MessagesListProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -15,168 +15,49 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [textPosts]);
 
-  // Base styles
-  const messagesContainerStyle: React.CSSProperties = {
-    position: 'fixed',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    width: '30%',
-    backgroundColor: '#fff',
-    display: 'flex',
-    flexDirection: 'column',
-    color: '#000'
-  };
-
-  const headerStyle: React.CSSProperties = {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '15px 20px',
-    backgroundColor: '#311F62',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-    boxShadow: '0 6px 15px rgba(0, 0, 0, 0.15)',
-    position: 'relative',
-    zIndex: 1
-  };
-
-  const footerStyle: React.CSSProperties = {
-    backgroundColor: '#311F62',
-    padding: '10px',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center'
-  };
-
-  const messageStyle: React.CSSProperties = {
-    padding: '12px 16px',
-    borderRadius: '16px',
-    maxWidth: '75%',
-    wordWrap: 'break-word',
-    fontSize: '13px',
-    lineHeight: '1.4',
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
-    position: 'relative'
-  };
-
-  const messagesAreaStyle: React.CSSProperties = {
-    flex: 1,
-    overflowY: 'auto',
-    direction: 'rtl',
-    padding: '15px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px'
-  };
-
-  const redDotStyle: React.CSSProperties = {
-    width: '15px',
-    height: '15px',
-    marginTop: '5px',
-    marginRight: '10px',
-    animation: 'blink 2000ms infinite'
-  };
-
-  // Add keyframes style to the document
-  useEffect(() => {
-    const styleSheet = document.createElement("style");
-    styleSheet.textContent = `
-      @keyframes blink {
-        0%, 49% { opacity: 1; }
-        50%, 100% { opacity: 0; }
-      }
-    `;
-    document.head.appendChild(styleSheet);
-    return () => {
-      document.head.removeChild(styleSheet);
-    };
-  }, []);
-
   return (
-    <div style={messagesContainerStyle}>
-      <div style={headerStyle}>
+    <div className={styles.messagesContainer}>
+      <div className={styles.header}>
         <div style={{ 
           display: 'flex',
           alignItems: 'center',
           gap: '10px',
           width: '100%'
         }}>
-          <h2 style={{ 
-            margin: 0,
-            fontSize: '1.75rem',
-            fontWeight: 'bold',
-            color: '#fff',
-            flex: 1,
-            textAlign: 'right',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-end'
-          }}>
+          <h2 className={styles.headerTitle}>
             <img 
               src="/assets/red_dot.svg" 
               alt="Live"
-              style={redDotStyle}
+              className={styles.redDot}
             />
             לייב צ׳אט
           </h2>
         </div>
       </div>
       
-      <div style={messagesAreaStyle}>
+      <div className={styles.messagesArea}>
         {textPosts.length === 0 ? (
-          <div style={{ 
-            textAlign: 'center', 
-            padding: '30px 15px',
-            color: '#666',
-            backgroundColor: 'rgba(0, 0, 0, 0.05)',
-            borderRadius: '8px',
-            margin: '15px 0',
-            fontSize: '13px'
-          }}>
+          <div className={styles.emptyMessages}>
             !אין הודעות עדיין. היה הראשון לכתוב
           </div>
         ) : (
           textPosts.map(post => (
             <div 
               key={post.id}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: post.guestId === guestId ? 'flex-start' : 'flex-end',
-                marginBottom: '12px'
-              }}
+              className={`${styles.messageWrapper} ${
+                post.guestId === guestId ? styles.messageWrapperSent : styles.messageWrapperReceived
+              }`}
             >
-              <div style={{
-                ...messageStyle,
-                backgroundColor: post.guestId === guestId ? '#a787ff' : '#e0d4ff',
-                color: '#473575',
-                marginLeft: post.guestId === guestId ? '0' : 'auto',
-                marginRight: post.guestId === guestId ? 'auto' : '0',
-              }}>
-                <div style={{ 
-                  fontWeight: '600',
-                  marginBottom: '4px',
-                  fontSize: '0.9rem',
-                  fontFamily: 'Arial',
-                  letterSpacing: '0.3px',
-                  color: '#f5066c',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}>
+              <div className={`${styles.message} ${
+                post.guestId === guestId ? styles.messageSent : styles.messageReceived
+              }`}>
+                <div className={styles.messageAuthor}>
                   {post.guestName}
-      
                 </div>
-                <div style={{ 
-                  marginBottom: '4px',
-                  lineHeight: '1.5'
-                }}>{post.content}</div>
-                <div style={{ 
-                  fontSize: '0.75rem',
-                  opacity: 0.8,
-                  textAlign: 'left',
-                  marginTop: '4px'
-                }}>
+                <div className={styles.messageContent}>
+                  {post.content}
+                </div>
+                <div className={styles.messageTime}>
                   {formatPostTime(post.createdAt)}
                 </div>
               </div>
@@ -186,14 +67,11 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
         <div ref={messagesEndRef} />
       </div>
 
-      <div style={footerStyle}>
+      <div className={styles.footer}>
         <img 
           src="/assets/oosht_logo.svg" 
           alt="Oosht Logo"
-          style={{
-            height: '30px',
-            width: 'auto'
-          }}
+          className={styles.footerLogo}
         />
       </div>
     </div>
