@@ -113,7 +113,7 @@ const FloatingActionButton = ({
         aria-label="Upload from gallery"
         title="Upload from gallery"
       >
-        🖼️
+        <img src="/assets/gallery.svg" alt="Gallery" />
       </button>
 
       {/* Camera Capture Button */}
@@ -123,7 +123,8 @@ const FloatingActionButton = ({
         aria-label="Take photo with camera"
         title="Take photo with camera"
       >
-        📷
+        <img src="/assets/camera.svg" alt="Camera" />
+        
       </button>
 
       {/* Main Toggle Button */}
