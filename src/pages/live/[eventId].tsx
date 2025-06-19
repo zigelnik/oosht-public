@@ -75,6 +75,7 @@ const LiveFeedPage = () => {
   const [nsfwModelReady, setNsfwModelReady] = useState<boolean>(false);
   const [showGuestOnboarding, setShowGuestOnboarding] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [modalType, setModalType] = useState<'text' | 'gallery' | 'camera'>('text');
 
   // Check authentication status and handle guest flow
   useEffect(() => {
@@ -504,9 +505,25 @@ const LiveFeedPage = () => {
     }
   };
 
-  // Open modal
-  const openModal = () => {
+  // Open modal with specific type
+  const openModal = (type: 'text' | 'gallery' | 'camera' = 'text') => {
+    setModalType(type);
     setIsModalOpen(true);
+  };
+
+  // Handle text message action
+  const handleTextMessage = () => {
+    openModal('text');
+  };
+
+  // Handle gallery upload action
+  const handleGalleryUpload = () => {
+    openModal('gallery');
+  };
+
+  // Handle camera capture action
+  const handleCameraCapture = () => {
+    openModal('camera');
   };
 
   // Close modal
@@ -721,11 +738,13 @@ const LiveFeedPage = () => {
           formatPostTime={formatPostTime} 
         />
         
-        {/* Floating Action Button - Show for both authenticated and guest users once they have a name */}
-        {guestName && (
+        {/* Floating Action Button - Show only for guest users who have a name, hide for authenticated users */}
+        {!isAuthenticated && guestName && (
           <FloatingActionButton 
-            onClick={openModal} 
-            primaryColor={event?.designSettings?.primaryColor} 
+            onTextMessage={handleTextMessage}
+            onGalleryUpload={handleGalleryUpload}
+            onCameraCapture={handleCameraCapture}
+            primaryColor="#f4066b"
           />
         )}
         
@@ -748,6 +767,7 @@ const LiveFeedPage = () => {
           eventStyles={eventStyles}
           combinedStyles={combinedStyles}
           MAX_IMAGE_SIZE={MAX_IMAGE_SIZE}
+          modalType={modalType}
         />
         
         {/* Name input form (only for non-authenticated users who haven't completed onboarding) */}
