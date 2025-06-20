@@ -1,0 +1,187 @@
+/* src/styles/Dashboard.module.css */
+
+.container {
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  direction: rtl; /* Right-to-left for Hebrew */
+  font-family: 'Assistant', sans-serif; /* Assuming Assistant font is available */
+}
+
+.welcomeBox {
+  background-color: #dcd6f7;
+  border-radius: 15px;
+  padding: 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  color: #333;
+}
+
+.welcomeText h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin: 0 0 10px 0;
+  color: #4a4a4a;
+}
+
+.welcomeText p {
+  font-size: 1.1rem;
+  color: #555;
+}
+
+.welcomeIllustration {
+  /* You can add a background image here if you have one */
+  width: 250px;
+  height: 150px;
+  background-image: url('/path-to-your-illustration.svg'); /* Replace with actual path */
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.navButtons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.navButton {
+  padding: 20px;
+  border-radius: 10px;
+  text-align: center;
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.navButton:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+.settings { background-color: #a391d4; }
+.packages { background-color: #f73d91; }
+.gallery { background-color: #8c76c2; }
+.events { background-color: #c71585; }
+
+
+.mainContent {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 30px;
+}
+
+.chatBox, .upcomingEventBox {
+  border-radius: 15px;
+  padding: 25px;
+}
+
+.chatBox {
+  background-color: #e0f8e0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #333;
+}
+
+.chatBox h2 {
+  font-size: 1.8rem;
+  margin-bottom: 15px;
+}
+
+.chatBox p {
+  margin-bottom: 25px;
+}
+
+.chatButton {
+  background-color: #4CAF50;
+  color: white;
+  border: 2px solid white;
+  padding: 12px 30px;
+  border-radius: 25px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.chatButton:hover {
+  background-color: #45a049;
+}
+
+.upcomingEventBox {
+  background-color: #ece9f9;
+  color: #333;
+}
+
+.upcomingEventHeader {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #dcd6f7;
+  padding-bottom: 15px;
+}
+
+.eventDetails {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.eventInfo {
+  flex-grow: 1;
+}
+
+.eventInfo h3 {
+  color: #c71585;
+  font-size: 1.6rem;
+  margin: 0 0 15px 0;
+}
+
+.eventInfo p {
+  margin: 5px 0;
+  font-size: 1.1rem;
+}
+
+.eventPhoto {
+  width: 120px;
+  height: 120px;
+  border-radius: 10px;
+  background-color: #ccc; /* Placeholder */
+  overflow: hidden;
+}
+
+.eventPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.specialNotes {
+  border-right: 1px solid #dcd6f7;
+  padding-right: 20px;
+  margin-right: 20px;
+}
+
+.specialNotes h4 {
+  font-size: 1.1rem;
+  margin-bottom: 10px;
+}
+
+.noEvents {
+  text-align: center;
+  padding: 30px;
+  font-size: 1.2rem;
+} 

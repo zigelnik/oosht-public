@@ -4,8 +4,8 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-rgb: 217, 217, 217;
+  --foreground-rgb: 49  , 31, 98;
+  --background-rgb: 255, 255, 255;
 }
 
 html,
