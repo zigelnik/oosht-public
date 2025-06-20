@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth'; // Import the useAuth hook
 import { auth } from '@/lib/firebaseConfig'; // Import auth instance
 import { signOut } from 'firebase/auth'; // Import signOut function
@@ -9,8 +10,25 @@ import { useRouter } from 'next/router'; // Import useRouter
 
 const Sidebar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false); // State to manage sidebar visibility
+  const [isMobile, setIsMobile] = useState(false); // State to track mobile view
   const { user, role, loading } = useAuth(); // Get user and role from auth hook
   const router = useRouter(); // Initialize router
+
+  // Handle window resize for mobile responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= 768;
+      setIsMobile(mobile);
+      if (mobile && isOpen) {
+        // Close sidebar when switching to mobile if it's open
+        // This prevents layout issues
+      }
+    };
+
+    handleResize(); // Check on mount
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isOpen]);
 
   // --- Add this useEffect for logging ---
   useEffect(() => {
@@ -36,96 +54,157 @@ const Sidebar: React.FC = () => {
     setIsOpen(!isOpen);
   };
 
-  // Define base navigation items
+  // Define base navigation items with Hebrew labels
   const baseNavItems = [
-    { href: '/dashboard', label: 'Dashboard' },
-    { href: '/events', label: 'Events' },
-    { href: '/albums', label: 'Albums' },
-    { href: '/packages', label: 'Packages' },
-    { href: '/settings', label: 'Settings' },
-    // Admin panel is handled separately below
+    { href: '/dashboard', label: 'עמוד הבית', icon: '' },
+    { href: '/events', label: 'ניהול אירועים', icon: '' },
+    { href: '/albums', label: 'אלבומים', icon: '' },
+    { href: '/packages', label: 'חבילות', icon: '👑' },
+    { href: '/settings', label: 'הגדרות', icon: '' },
   ];
 
   // Conditionally add admin panel item
   const navItems = [...baseNavItems];
-  // --- Add logging before the check ---
-  // console.log(`Sidebar Check: User exists? ${!!user}, Role === 'admin'? ${role === 'admin'}, Role value: ${role}`);
-  // ---
   if (user && role === 'admin') { // Check if user exists and role is admin
-    navItems.push({ href: '/admin', label: 'Admin Panel' });
+    navItems.push({ href: '/admin', label: 'Admin Panel', icon: '' });
   }
 
-
-  // Basic styles (consider moving to a CSS module or styled-components)
+  // Updated styles to match the purple design with mobile responsiveness
   const sidebarStyle: React.CSSProperties = {
-    position: 'fixed', // Or 'absolute' depending on layout needs
+    position: 'fixed',
     top: 0,
-    left: isOpen ? 0 : '-250px', // Slide in/out effect
-    width: '250px',
+    left: isOpen ? 0 : (isMobile ? '-100vw' : '-280px'),
+    width: isMobile ? '100vw' : '280px',
     height: '100vh',
-    backgroundColor: '#f8f9fa', // Example background color
-    padding: '1rem',
+    background: '#5651ab', // Purple gradient
+    padding: '0',
     transition: 'left 0.3s ease-in-out',
-    zIndex: 1000, // Ensure it's above other content
-    borderRight: '1px solid #dee2e6', // Example border
+    zIndex: 1000,
     display: 'flex',
     flexDirection: 'column',
+    fontFamily: 'Arial, sans-serif',
+    direction: 'rtl', // Right-to-left for Hebrew
+    overflowY: 'auto', // Allow scrolling on mobile
   };
 
   const toggleButtonStyle: React.CSSProperties = {
-    position: 'fixed', // Keep button fixed even when sidebar is closed
+    position: 'fixed',
     top: '1rem',
-    left: isOpen ? '260px' : '1rem', // Adjust position based on sidebar state
-    zIndex: 1001, // Above the sidebar
-    background: 'none',
+    left: isOpen ? (isMobile ? 'calc(100vw - 60px)' : '290px') : '1rem',
+    zIndex: 1001,
+    background: '#6B5B95',
     border: 'none',
-    fontSize: '1.5rem', // Adjust size as needed
+    fontSize: isMobile ? '1.2rem' : '1.5rem',
     cursor: 'pointer',
     transition: 'left 0.3s ease-in-out',
+    color: 'white',
+    borderRadius: '50%',
+    width: isMobile ? '50px' : '40px',
+    height: isMobile ? '50px' : '40px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
   };
 
-   const navLinkStyle: React.CSSProperties = {
-    display: 'block',
-    padding: '0.75rem 1rem',
-    color: '#343a40',
-    textDecoration: 'none',
-    borderRadius: '4px',
+  const headerStyle: React.CSSProperties = {
+    padding: isMobile ? '1.5rem 1rem 1rem' : '2rem 1.5rem 1rem',
+    borderBottom: '1px solid rgba(255, 255, 255, 0.2)',
+    marginBottom: '1rem',
+  };
+
+  const titleStyle: React.CSSProperties = {
+    color: 'white',
+    fontSize: isMobile ? '1.3rem' : '1.5rem',
+    fontWeight: 'bold',
+    margin: 0,
+    textAlign: 'center',
+  };
+
+  const navListStyle: React.CSSProperties = {
+    listStyle: 'none',
+    padding: 0,
+    margin: 0,
+    flex: 1,
+  };
+
+  const navItemStyle: React.CSSProperties = {
     marginBottom: '0.5rem',
   };
 
-   const activeNavLinkStyle: React.CSSProperties = { // Example active style
-     ...navLinkStyle,
-     backgroundColor: '#e9ecef',
-     fontWeight: 'bold',
-   };
-
-  // --- Style for Logout Button ---
-  const logoutButtonStyle: React.CSSProperties = {
-      display: 'block',
-      width: '100%', // Make button fill width
-      padding: '0.75rem 1rem',
-      marginTop: 'auto', // Push to the bottom
-      marginBottom: '1rem', // Add some space at the very bottom
-      color: '#dc3545', // Example danger color
-      backgroundColor: 'transparent',
-      border: '1px solid #dc3545',
-      borderRadius: '4px',
-      textAlign: 'center',
-      textDecoration: 'none',
-      cursor: 'pointer',
-      fontWeight: 'bold',
+  const navLinkStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    padding: isMobile ? '1.2rem 1rem' : '1rem 1.5rem',
+    color: 'white',
+    textDecoration: 'none',
+    fontSize: isMobile ? '1.2rem' : '1.1rem',
+    transition: 'background-color 0.2s ease',
+    gap: '0.5rem',
+    minHeight: isMobile ? '60px' : 'auto',
   };
-  // --- End of Style ---
+
+  const activeNavLinkStyle: React.CSSProperties = {
+    ...navLinkStyle,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  };
+
+  const brandingStyle: React.CSSProperties = {
+    padding: isMobile ? '1.5rem 1rem' : '2rem 1.5rem',
+    textAlign: 'center',
+    borderTop: '1px solid rgba(255, 255, 255, 0.2)',
+    marginTop: 'auto', // Push to bottom
+  };
+
+  const logoContainerStyle: React.CSSProperties = {
+    display: 'flex',
+    justifyContent: 'center',
+    marginBottom: '2rem',
+  };
+
+  const logoutButtonStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 'calc(100% - 2rem)',
+    margin: '0 1rem 1rem',
+    padding: isMobile ? '1rem 1rem' : '0.75rem 1rem',
+    color: 'white',
+    backgroundColor: 'transparent',
+    border: '2px solid #dc3545',
+    borderRadius: '25px',
+    textAlign: 'center',
+    textDecoration: 'none',
+    cursor: 'pointer',
+    fontWeight: 'bold',
+    fontSize: isMobile ? '1.1rem' : '1rem',
+    transition: 'all 0.2s ease',
+    gap: '0.5rem',
+    minHeight: isMobile ? '50px' : 'auto',
+  };
+
+  const logoutButtonHoverStyle: React.CSSProperties = {
+    backgroundColor: '#dc3545',
+  };
+
+  // Mobile overlay style
+  const overlayStyle: React.CSSProperties = {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    width: '100vw',
+    height: '100vh',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    zIndex: 999,
+    opacity: isOpen && isMobile ? 1 : 0,
+    visibility: isOpen && isMobile ? 'visible' : 'hidden',
+    transition: 'opacity 0.3s ease-in-out, visibility 0.3s ease-in-out',
+  };
 
   // Don't render the sidebar toggle or nav until auth state is loaded
   if (loading) {
-    return <div style={{ width: '250px', height: '100vh', backgroundColor: '#f8f9fa' }} />;
+    return <div style={{ width: '280px', height: '100vh', backgroundColor: '#6B5B95' }} />;
   }
-
-  // Don't render sidebar if user is not logged in (optional, depends on desired UX)
-  // if (!user) {
-  //    return null;
-  // }
 
   // Add logging inside the return statement before the navItems.map
   if (user && !loading) { // Only log when relevant data might be present
@@ -134,37 +213,85 @@ const Sidebar: React.FC = () => {
 
   return (
     <>
+      {/* Mobile Overlay */}
+      {isMobile && (
+        <div 
+          style={overlayStyle} 
+          onClick={() => setIsOpen(false)}
+        />
+      )}
+
       {/* Toggle Button - Only show if user is logged in */}
       {user && (
           <button onClick={toggleSidebar} style={toggleButtonStyle} aria-label="Toggle Sidebar">
-          {/* You can use an icon library here */}
-          {/* {isOpen ? <FiX /> : <FiMenu />} */}
-          {isOpen ? '✕' : '☰'} {/* Basic text icons */}
+          {isOpen ? '✕' : '☰'}
         </button>
       )}
-
 
       {/* Sidebar Navigation - Only show if user is logged in */}
        {user && (
          <nav style={sidebarStyle}>
-            <h2 style={{ marginBottom: '2rem', borderBottom: '1px solid #ccc', paddingBottom: '0.5rem' }}>Menu</h2>
-            <ul>
-              {navItems.map((item) => (
-                 // The conditional logic is now handled when building navItems array
-                <li key={item.href} style={{ listStyle: 'none' }}>
+            <div style={headerStyle}>
+              <h2 style={titleStyle}>תפריט צד</h2>
+            </div>
+            
+            <ul style={navListStyle}>
+              {navItems.map((item, index) => (
+                <li key={item.href + index} style={navItemStyle}>
                   <Link href={item.href} passHref legacyBehavior>
-                     <a style={navLinkStyle} onClick={() => setIsOpen(false)}>{item.label}</a>
+                     <a 
+                       style={router.pathname === item.href ? activeNavLinkStyle : navLinkStyle} 
+                       onClick={() => setIsOpen(false)}
+                       onMouseEnter={(e) => {
+                         if (router.pathname !== item.href) {
+                           e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+                         }
+                       }}
+                       onMouseLeave={(e) => {
+                         if (router.pathname !== item.href) {
+                           e.currentTarget.style.backgroundColor = 'transparent';
+                         }
+                       }}
+                     >
+                       <span>{item.label}</span>
+                       {item.icon && <span style={{ marginLeft: '0.5rem' }}>{item.icon}</span>}
+                     </a>
                   </Link>
                 </li>
               ))}
             </ul>
-             {/* Optional: Add Logout button or other elements at the bottom */}
-             {/* <button style={{marginTop: 'auto'}}>Logout</button> */}
-             {/* --- Add Logout Button --- */}
-             <button onClick={handleLogout} style={logoutButtonStyle}>
-                Logout
-             </button>
-             {/* --- End of Logout Button --- */}
+
+            {/* Branding Section */}
+            <div style={brandingStyle}>
+              <div style={logoContainerStyle}>
+                <Image 
+                  src="/assets/oosht_logo.svg" 
+                  alt="Oosht Logo" 
+                  width={120} 
+                  height={45}
+                />
+              </div>
+              
+              {/* Logout Button */}
+              <button 
+                onClick={handleLogout} 
+                style={logoutButtonStyle}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#dc3545';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+              >
+                <Image 
+                  src="/assets/logout.svg" 
+                  alt="Logout" 
+                  width={16} 
+                  height={16}
+                />
+                התנתקות
+              </button>
+            </div>
           </nav>
        )}
     </>
