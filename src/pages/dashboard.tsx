@@ -28,6 +28,7 @@ const Dashboard: NextPage = () => {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [upcomingEvent, setUpcomingEvent] = useState<Event | null>(null);
+  const [recentEvent, setRecentEvent] = useState<Event | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,6 +75,10 @@ const Dashboard: NextPage = () => {
         const nextEvent = eventsData.find(event => new Date(event.date) >= today);
         setUpcomingEvent(nextEvent || null);
         
+        // Get the most recent event (for thumbnail and chat link)
+        const mostRecentEvent = eventsData.length > 0 ? eventsData[eventsData.length - 1] : null;
+        setRecentEvent(mostRecentEvent);
+        
       } catch (err: any) {
         console.error("Error fetching dashboard data:", err);
         setError("Failed to load dashboard data");
@@ -112,8 +117,9 @@ const Dashboard: NextPage = () => {
             <h1>שלום {user.displayName || user.email}</h1>
             <p>בואו נריץ את האירוע כמו שצריך - מכאן תוכלו להגדיר, לעצב ולשלוט באירוע שלכם.</p>
           </div>
-          {/* You can add an illustration here if you have one */}
-          {/* <div className={styles.welcomeIllustration}></div> */}
+          <div className={styles.welcomeIllustration}>
+            <img src="/assets/party.svg" alt="Party illustration" />
+          </div>
         </div>
         
         <div className={styles.navButtons}>
@@ -152,15 +158,31 @@ const Dashboard: NextPage = () => {
               <p>בואו לראות מה האורחים שלכם כותבים ממש עכשיו בלייב</p>
               <button 
                 className={styles.chatButton}
-                onClick={() => upcomingEvent?.liveFeedUrl && router.push(upcomingEvent.liveFeedUrl)}
-                disabled={!upcomingEvent?.liveFeedUrl}
+                onClick={() => {
+                  const chatUrl = recentEvent?.liveFeedUrl || `/live/${recentEvent?.id}`;
+                  if (recentEvent) router.push(chatUrl);
+                }}
+                disabled={!recentEvent}
               >
                 לייב צ'אט
               </button>
             </div>
             
             <div className={styles.upcomingEventBox}>
-              <h2 className={styles.upcomingEventHeader}>האירוע הקרוב</h2>
+              <div className={styles.upcomingEventHeader}>
+                <h2>האירוע הקרוב</h2>
+                {recentEvent && (
+                  <div className={styles.eventThumbnail}>
+                    {recentEvent.imageUrl ? (
+                      <img src={recentEvent.imageUrl} alt={recentEvent.name} />
+                    ) : (
+                      <div className={styles.defaultThumbnail}>
+                        <span>{recentEvent.name.charAt(0)}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
               {upcomingEvent ? (
                 <div className={styles.eventDetails}>
                   <div className={styles.eventInfo}>
@@ -168,23 +190,32 @@ const Dashboard: NextPage = () => {
                     <p><strong>תאריך:</strong> {formatDate(upcomingEvent.date)}</p>
                     {upcomingEvent.time && <p><strong>שעה:</strong> {upcomingEvent.time}</p>}
                     <p><strong>מיקום:</strong> {upcomingEvent.location}</p>
+                    {upcomingEvent.specialNotes && (
+                      <div className={styles.specialNotes}>
+                        <h4>הערות מיוחדות</h4>
+                        <p>{upcomingEvent.specialNotes}</p>
+                      </div>
+                    )}
+                    <button 
+                      className={styles.eventButton}
+                      onClick={() => router.push(`/events/${upcomingEvent.id}`)}
+                    >
+                      עבור לעמוד האירוע
+                    </button>
                   </div>
-                  {upcomingEvent.specialNotes && (
-                    <div className={styles.specialNotes}>
-                      <h4>הערות מיוחדות</h4>
-                      <p>{upcomingEvent.specialNotes}</p>
-                    </div>
-                  )}
-                  {upcomingEvent.imageUrl && (
-                    <div className={styles.eventPhoto}>
+                  <div className={styles.eventPhotoLarge}>
+                    {upcomingEvent.imageUrl ? (
                       <img src={upcomingEvent.imageUrl} alt={upcomingEvent.name} />
-                    </div>
-                  )}
+                    ) : (
+                      <div className={styles.defaultEventPhoto}>
+                        <span>{upcomingEvent.name.charAt(0)}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className={styles.noEvents}>
                   <p>לא נמצאו אירועים קרובים.</p>
-                  <Link href="/events/create" passHref><button className={`${styles.navButton}`} style={{backgroundColor: '#2196F3', marginTop: '15px', color: 'white'}}>צרו אירוע חדש</button></Link>
                 </div>
               )}
             </div>

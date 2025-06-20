@@ -10,8 +10,25 @@ import { useRouter } from 'next/router'; // Import useRouter
 
 const Sidebar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false); // State to manage sidebar visibility
+  const [isMobile, setIsMobile] = useState(false); // State to track mobile view
   const { user, role, loading } = useAuth(); // Get user and role from auth hook
   const router = useRouter(); // Initialize router
+
+  // Handle window resize for mobile responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= 768;
+      setIsMobile(mobile);
+      if (mobile && isOpen) {
+        // Close sidebar when switching to mobile if it's open
+        // This prevents layout issues
+      }
+    };
+
+    handleResize(); // Check on mount
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isOpen]);
 
   // --- Add this useEffect for logging ---
   useEffect(() => {
@@ -52,12 +69,12 @@ const Sidebar: React.FC = () => {
     navItems.push({ href: '/admin', label: 'Admin Panel', icon: '' });
   }
 
-  // Updated styles to match the purple design
+  // Updated styles to match the purple design with mobile responsiveness
   const sidebarStyle: React.CSSProperties = {
     position: 'fixed',
     top: 0,
-    left: isOpen ? 0 : '-280px', // Increased width
-    width: '280px',
+    left: isOpen ? 0 : (isMobile ? '-100vw' : '-280px'),
+    width: isMobile ? '100vw' : '280px',
     height: '100vh',
     background: '#5651ab', // Purple gradient
     padding: '0',
@@ -67,36 +84,38 @@ const Sidebar: React.FC = () => {
     flexDirection: 'column',
     fontFamily: 'Arial, sans-serif',
     direction: 'rtl', // Right-to-left for Hebrew
+    overflowY: 'auto', // Allow scrolling on mobile
   };
 
   const toggleButtonStyle: React.CSSProperties = {
     position: 'fixed',
     top: '1rem',
-    left: isOpen ? '290px' : '1rem',
+    left: isOpen ? (isMobile ? 'calc(100vw - 60px)' : '290px') : '1rem',
     zIndex: 1001,
     background: '#6B5B95',
     border: 'none',
-    fontSize: '1.5rem',
+    fontSize: isMobile ? '1.2rem' : '1.5rem',
     cursor: 'pointer',
     transition: 'left 0.3s ease-in-out',
     color: 'white',
     borderRadius: '50%',
-    width: '40px',
-    height: '40px',
+    width: isMobile ? '50px' : '40px',
+    height: isMobile ? '50px' : '40px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
   };
 
   const headerStyle: React.CSSProperties = {
-    padding: '2rem 1.5rem 1rem',
+    padding: isMobile ? '1.5rem 1rem 1rem' : '2rem 1.5rem 1rem',
     borderBottom: '1px solid rgba(255, 255, 255, 0.2)',
     marginBottom: '1rem',
   };
 
   const titleStyle: React.CSSProperties = {
     color: 'white',
-    fontSize: '1.5rem',
+    fontSize: isMobile ? '1.3rem' : '1.5rem',
     fontWeight: 'bold',
     margin: 0,
     textAlign: 'center',
@@ -116,12 +135,13 @@ const Sidebar: React.FC = () => {
   const navLinkStyle: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
-    padding: '1rem 1.5rem',
+    padding: isMobile ? '1.2rem 1rem' : '1rem 1.5rem',
     color: 'white',
     textDecoration: 'none',
-    fontSize: '1.1rem',
+    fontSize: isMobile ? '1.2rem' : '1.1rem',
     transition: 'background-color 0.2s ease',
     gap: '0.5rem',
+    minHeight: isMobile ? '60px' : 'auto',
   };
 
   const activeNavLinkStyle: React.CSSProperties = {
@@ -130,9 +150,10 @@ const Sidebar: React.FC = () => {
   };
 
   const brandingStyle: React.CSSProperties = {
-    padding: '2rem 1.5rem',
+    padding: isMobile ? '1.5rem 1rem' : '2rem 1.5rem',
     textAlign: 'center',
     borderTop: '1px solid rgba(255, 255, 255, 0.2)',
+    marginTop: 'auto', // Push to bottom
   };
 
   const logoContainerStyle: React.CSSProperties = {
@@ -147,7 +168,7 @@ const Sidebar: React.FC = () => {
     justifyContent: 'center',
     width: 'calc(100% - 2rem)',
     margin: '0 1rem 1rem',
-    padding: '0.75rem 1rem',
+    padding: isMobile ? '1rem 1rem' : '0.75rem 1rem',
     color: 'white',
     backgroundColor: 'transparent',
     border: '2px solid #dc3545',
@@ -156,13 +177,28 @@ const Sidebar: React.FC = () => {
     textDecoration: 'none',
     cursor: 'pointer',
     fontWeight: 'bold',
-    fontSize: '1rem',
+    fontSize: isMobile ? '1.1rem' : '1rem',
     transition: 'all 0.2s ease',
     gap: '0.5rem',
+    minHeight: isMobile ? '50px' : 'auto',
   };
 
   const logoutButtonHoverStyle: React.CSSProperties = {
     backgroundColor: '#dc3545',
+  };
+
+  // Mobile overlay style
+  const overlayStyle: React.CSSProperties = {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    width: '100vw',
+    height: '100vh',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    zIndex: 999,
+    opacity: isOpen && isMobile ? 1 : 0,
+    visibility: isOpen && isMobile ? 'visible' : 'hidden',
+    transition: 'opacity 0.3s ease-in-out, visibility 0.3s ease-in-out',
   };
 
   // Don't render the sidebar toggle or nav until auth state is loaded
@@ -177,6 +213,14 @@ const Sidebar: React.FC = () => {
 
   return (
     <>
+      {/* Mobile Overlay */}
+      {isMobile && (
+        <div 
+          style={overlayStyle} 
+          onClick={() => setIsOpen(false)}
+        />
+      )}
+
       {/* Toggle Button - Only show if user is logged in */}
       {user && (
           <button onClick={toggleSidebar} style={toggleButtonStyle} aria-label="Toggle Sidebar">
