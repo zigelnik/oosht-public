@@ -264,7 +264,7 @@ const Sidebar: React.FC = () => {
             {/* Branding Section */}
             <div style={brandingStyle}>
               <div style={logoContainerStyle}>
-                <Image 
+                <img
                   src="/assets/oosht_logo.svg" 
                   alt="Oosht Logo" 
                   width={120} 
@@ -283,7 +283,7 @@ const Sidebar: React.FC = () => {
                   e.currentTarget.style.backgroundColor = 'transparent';
                 }}
               >
-                <Image 
+                <img 
                   src="/assets/logout.svg" 
                   alt="Logout" 
                   width={16} 
