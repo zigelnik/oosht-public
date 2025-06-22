@@ -40,19 +40,19 @@ jobs:
         # Run the build script defined in your package.json
         run: npm run build
 
-      - name: Install Firebase CLI
-        # Installs the Firebase command-line tool needed for deployment
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: npm install -g firebase-tools
+    #  - name: Install Firebase CLI
+     #   # Installs the Firebase command-line tool needed for deployment
+     #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+     #   run: npm install -g firebase-tools
 
-      - name: Deploy to Firebase Hosting
+      # name: Deploy to Firebase Hosting
         # Deploys the 'out' directory to Firebase Hosting
         # Only runs on push events to the main branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      # if: github.event_name == 'push' && github.ref == 'refs/heads/main'
        #oldi# run: firebase deploy --only hosting --project event-live-feed-dd16c --token ${{ secrets.FIREBASE_TOKEN }}
-        env:
+      # env:
           # Make the Firebase token available to the deploy command
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+      #   FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
 
       # Optional: Uncomment the step below if you need to upload build artifacts 
       # for a separate deployment job.
