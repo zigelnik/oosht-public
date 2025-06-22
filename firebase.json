@@ -2,23 +2,5 @@
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
-  },
-  "hosting": {
-    "public": "out",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
-"rewrites": [
-      {
-        "source": "/live/**",
-        "destination": "/live/[eventId].html"
-      },
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
-    ]
   }
 }
