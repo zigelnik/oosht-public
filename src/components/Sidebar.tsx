@@ -160,7 +160,6 @@ const Sidebar: React.FC = () => {
   const brandingStyle: React.CSSProperties = {
     padding: isMobile ? '1.5rem 1rem' : '2rem 1.5rem',
     textAlign: 'center',
-    borderTop: '1px solid rgba(255, 255, 255, 0.2)',
     marginTop: 'auto', // Push to bottom
   };
 
@@ -179,13 +178,13 @@ const Sidebar: React.FC = () => {
     padding: isMobile ? '1rem 1rem' : '0.75rem 1rem',
     color: 'white',
     backgroundColor: 'transparent',
-    border: '2px solid #dc3545',
-    borderRadius: '25px',
+    border: '2px solid #ffffff',
+    borderRadius: '15px',
     textAlign: 'center',
     textDecoration: 'none',
     cursor: 'pointer',
     fontWeight: 'bold',
-    fontSize: isMobile ? '1.1rem' : '1rem',
+    fontSize: isMobile ? '1.1rem' : '1.3rem',
     transition: 'all 0.2s ease',
     gap: '0.5rem',
     minHeight: isMobile ? '50px' : 'auto',
@@ -285,7 +284,7 @@ const Sidebar: React.FC = () => {
                 onClick={handleLogout} 
                 style={logoutButtonStyle}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#dc3545';
+                  e.currentTarget.style.backgroundColor = '#FF066C';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.backgroundColor = 'transparent';
