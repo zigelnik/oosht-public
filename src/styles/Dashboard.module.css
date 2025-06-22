@@ -6,6 +6,7 @@
   margin: 0 auto;
   direction: rtl; /* Right-to-left for Hebrew */
   font-family: 'Assistant', sans-serif; /* Assuming Assistant font is available */
+  margin-left: 300px; /* Account for always-visible sidebar on desktop */
 }
 
 /* Mobile responsiveness */
@@ -13,6 +14,7 @@
   .container {
     padding: 15px;
     margin-top: 60px; /* Account for mobile sidebar toggle */
+    margin-left: 0; /* Remove sidebar margin on mobile */
   }
 }
 
@@ -343,6 +345,18 @@
   color: white;
   font-weight: bold;
   font-size: 4rem;
+}
+
+@media (max-width: 768px) {
+  .defaultEventPhoto {
+    font-size: 3rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .defaultEventPhoto {
+    font-size: 2.5rem;
+  }
 }
 
 .eventButton {
