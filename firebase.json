@@ -2,16 +2,5 @@
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
-  },
-"rewrites": [
-      {
-        "source": "/live/**",
-        "destination": "/live/[eventId].html"
-      },
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
-    ]
   }
 }
