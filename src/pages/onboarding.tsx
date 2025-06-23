@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import { useAuth } from '@/hooks/useAuth';
 import { doc, setDoc, serverTimestamp, collection, query, where, getDocs, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
-import Image from 'next/image';
 import Welcome from '@/components/onboarding/Welcome';
 import EventType from '@/components/onboarding/EventType';
 import EventName from '@/components/onboarding/EventName';
@@ -12,6 +11,7 @@ import Completed from '@/components/onboarding/Completed';
 import styles from '@/components/onboarding/onboarding.module.css';
 import Link from 'next/link';
 import { getPendingUserData, createAccountAfterOnboarding, hasPendingUserData, clearPendingUserData } from '@/utils/authUtils';
+import { useEffect as useEffectPreload } from 'react';
 
 // Import the background SVG directly to ensure it's available
 import bgHiSvg from '../../public/assets/bg_hi.svg';
@@ -128,6 +128,24 @@ const Onboarding = () => {
     
     // Cleanup
     return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  useEffectPreload(() => {
+    // Preload all onboarding background images to avoid white flash between steps
+    const imagesToPreload = [
+      '/assets/bg_hi.svg',
+      '/assets/bg_type.svg',
+      '/assets/bg_eventname.svg',
+      '/assets/bg_bgchoose.svg',
+      '/assets/bg_completed.svg',
+      '/assets/bg_hi_p.svg',
+      '/assets/bg_completed_p.svg',
+    ];
+
+    imagesToPreload.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
   }, []);
 
   const changeStep = (newStep: number) => {
