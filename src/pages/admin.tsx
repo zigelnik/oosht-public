@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import type { NextPage } from 'next';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/router';
-import AppLayout from '@/components/layouts/AppLayout';
 import { db } from '@/lib/firebaseConfig';
 import {
   collection,
@@ -751,199 +750,195 @@ const AdminPanelPage: NextPage = () => {
 
   if (authLoading || !authUser || role !== 'admin') {
     return (
-      <AppLayout>
-        <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />
-      </AppLayout>
+      <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />
     );
   }
 
   return (
-    <AppLayout>
-      <div style={containerStyle}>
-        <h1>Admin Panel</h1>
+    <div style={containerStyle}>
+      <h1>Admin Panel</h1>
 
-        {error && (
-          <div style={{ color: 'red', marginBottom: '20px', padding: '10px', backgroundColor: '#ffe6e6', borderRadius: '4px' }}>
-            Error: {error} <button onClick={() => setError(null)} style={{ marginLeft: '10px', border: 'none', background: 'transparent', color: 'red', cursor: 'pointer' }}>Dismiss</button>
-          </div>
-        )}
+      {error && (
+        <div style={{ color: 'red', marginBottom: '20px', padding: '10px', backgroundColor: '#ffe6e6', borderRadius: '4px' }}>
+          Error: {error} <button onClick={() => setError(null)} style={{ marginLeft: '10px', border: 'none', background: 'transparent', color: 'red', cursor: 'pointer' }}>Dismiss</button>
+        </div>
+      )}
 
-        {isLoading ? (
-          <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />
-        ) : (
-          <div style={treeContainerStyle}>
-            {/* Users Section */}
-            <h2 
-              style={{...sectionHeaderStyle, borderTop: 'none'}} 
-              onClick={() => setIsUsersCollapsed(!isUsersCollapsed)}
-            >
-              Users ({filteredUsers.length})
-              <span style={sectionToggleIconStyle}>{isUsersCollapsed ? '►' : '▼'}</span>
-            </h2>
-            {!isUsersCollapsed && (
-              <>
-                <AdminSearchFilters
-                    entityType="users"
-                    searchTerm={userSearch}
-                    onSearchTermChange={setUserSearch}
-                    searchContainerStyle={searchContainerStyle}
-                    searchInputStyle={searchInputStyle}
-                    inputStyle={inputStyle} // Not used for users, but required by type
-                />
-                {filteredUsers.length === 0 && <div style={{padding: '10px 15px'}}>No users found matching criteria.</div>}
-                {filteredUsers.map(user => (
-                  <TreeNode
-                    key={user.id}
-                    item={user}
-                    type="users"
-                    level={0}
-                    isExpanded={expandedUsers.has(user.id)}
-                    onToggleExpand={(id: string) => toggleNodeExpand(id, 'users')}
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                    isDeleting={isDeleting}
-                    isAdminUser={user.role === 'admin'}
-                    formatTimestamp={formatTimestamp}
-                    renderSubItems={(_item: User | Event, subLevel: number) => { // Render events under user
-                        const eventsForUser = getEventsByUserId(user.id);
-                        if (eventsForUser.length === 0) {
-                          return <div style={levelStyle(subLevel)}>No events found for this user.</div>;
-                        }
-                        return eventsForUser.map(event => renderEventNode(event, subLevel, true));
-                    }}
-                    // Pass required styles
-                    treeNodeStyle={treeNodeStyle}
-                    levelStyle={levelStyle}
-                    expandIconStyle={expandIconStyle}
-                    editButtonStyle={editButtonStyle}
-                    deleteButtonStyle={deleteButtonStyle}
-                  />
-                ))}
-              </>
-            )}
-
-            {/* Events Section */}
-            <h2 
-              style={{...sectionHeaderStyle, borderTop: '1px solid #ddd'}} 
-              onClick={() => setIsEventsCollapsed(!isEventsCollapsed)}
-            >
-              All Events ({filteredEvents.length})
-              <span style={sectionToggleIconStyle}>{isEventsCollapsed ? '►' : '▼'}</span>
-            </h2>
-            {!isEventsCollapsed && (
-              <>
-                <AdminSearchFilters
-                    entityType="events"
-                    searchTerm={eventSearch}
-                    onSearchTermChange={setEventSearch}
-                    searchContainerStyle={searchContainerStyle}
-                    searchInputStyle={searchInputStyle}
-                    inputStyle={inputStyle} // Not used for events
-                />
-                {filteredEvents.length === 0 && <div style={{padding: '10px 15px'}}>No events found matching criteria.</div>}
-                {filteredEvents.map(event => renderEventNode(event, 0))} {/* Render top-level events */}
-              </>
-            )}
-
-            {/* Posts Section */}
-            <h2 
-              style={{...sectionHeaderStyle, borderTop: '1px solid #ddd'}} 
-              onClick={() => setIsPostsCollapsed(!isPostsCollapsed)}
-            >
-              All Posts ({filteredPosts.length})
-              <span style={sectionToggleIconStyle}>{isPostsCollapsed ? '►' : '▼'}</span>
-            </h2>
-            {!isPostsCollapsed && (
-              <>
-                <AdminSearchFilters
-                  entityType="posts"
-                  searchTerm={postSearch}
-                  onSearchTermChange={setPostSearch}
-                  postTypeFilter={postTypeFilter}
-                  onPostTypeChange={setPostTypeFilter}
-                  postStatusFilter={postStatusFilter}
-                  onPostStatusChange={setPostStatusFilter}
-                  postDateFilter={postDateFilter}
-                  onPostDateChange={setPostDateFilter}
+      {isLoading ? (
+        <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />
+      ) : (
+        <div style={treeContainerStyle}>
+          {/* Users Section */}
+          <h2 
+            style={{...sectionHeaderStyle, borderTop: 'none'}} 
+            onClick={() => setIsUsersCollapsed(!isUsersCollapsed)}
+          >
+            Users ({filteredUsers.length})
+            <span style={sectionToggleIconStyle}>{isUsersCollapsed ? '►' : '▼'}</span>
+          </h2>
+          {!isUsersCollapsed && (
+            <>
+              <AdminSearchFilters
+                  entityType="users"
+                  searchTerm={userSearch}
+                  onSearchTermChange={setUserSearch}
                   searchContainerStyle={searchContainerStyle}
                   searchInputStyle={searchInputStyle}
-                  inputStyle={inputStyle}
+                  inputStyle={inputStyle} // Not used for users, but required by type
+              />
+              {filteredUsers.length === 0 && <div style={{padding: '10px 15px'}}>No users found matching criteria.</div>}
+              {filteredUsers.map(user => (
+                <TreeNode
+                  key={user.id}
+                  item={user}
+                  type="users"
+                  level={0}
+                  isExpanded={expandedUsers.has(user.id)}
+                  onToggleExpand={(id: string) => toggleNodeExpand(id, 'users')}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  isDeleting={isDeleting}
+                  isAdminUser={user.role === 'admin'}
+                  formatTimestamp={formatTimestamp}
+                  renderSubItems={(_item: User | Event, subLevel: number) => { // Render events under user
+                      const eventsForUser = getEventsByUserId(user.id);
+                      if (eventsForUser.length === 0) {
+                        return <div style={levelStyle(subLevel)}>No events found for this user.</div>;
+                      }
+                      return eventsForUser.map(event => renderEventNode(event, subLevel, true));
+                  }}
+                  // Pass required styles
+                  treeNodeStyle={treeNodeStyle}
+                  levelStyle={levelStyle}
+                  expandIconStyle={expandIconStyle}
+                  editButtonStyle={editButtonStyle}
+                  deleteButtonStyle={deleteButtonStyle}
                 />
-                
-                {/* Batch selection and actions */}
-                <div style={batchActionsStyle}>
-                  <div>
-                    <input
-                      type="checkbox"
-                      id="select-all-posts"
-                      checked={selectedPosts.size > 0 && selectedPosts.size === filteredPosts.length}
-                      onChange={(e) => handleSelectAllPosts(e.target.checked)}
-                      style={checkboxStyle}
-                      disabled={filteredPosts.length === 0 || isBatchDeleting}
-                    />
-                    <label htmlFor="select-all-posts" style={{ cursor: 'pointer' }}>
-                      {selectedPosts.size === 0 
-                        ? `Select All (${filteredPosts.length})` 
-                        : `Selected ${selectedPosts.size} of ${filteredPosts.length}`}
-                    </label>
-                  </div>
-                  
-                  {selectedPosts.size > 0 && (
-                    <button
-                      onClick={handleBatchDelete}
-                      disabled={isBatchDeleting}
-                      style={batchDeleteButtonStyle}
-                    >
-                      {isBatchDeleting ? 'Deleting...' : `Delete Selected (${selectedPosts.size})`}
-                    </button>
-                  )}
+              ))}
+            </>
+          )}
+
+          {/* Events Section */}
+          <h2 
+            style={{...sectionHeaderStyle, borderTop: '1px solid #ddd'}} 
+            onClick={() => setIsEventsCollapsed(!isEventsCollapsed)}
+          >
+            All Events ({filteredEvents.length})
+            <span style={sectionToggleIconStyle}>{isEventsCollapsed ? '►' : '▼'}</span>
+          </h2>
+          {!isEventsCollapsed && (
+            <>
+              <AdminSearchFilters
+                  entityType="events"
+                  searchTerm={eventSearch}
+                  onSearchTermChange={setEventSearch}
+                  searchContainerStyle={searchContainerStyle}
+                  searchInputStyle={searchInputStyle}
+                  inputStyle={inputStyle} // Not used for events
+              />
+              {filteredEvents.length === 0 && <div style={{padding: '10px 15px'}}>No events found matching criteria.</div>}
+              {filteredEvents.map(event => renderEventNode(event, 0))} {/* Render top-level events */}
+            </>
+          )}
+
+          {/* Posts Section */}
+          <h2 
+            style={{...sectionHeaderStyle, borderTop: '1px solid #ddd'}} 
+            onClick={() => setIsPostsCollapsed(!isPostsCollapsed)}
+          >
+            All Posts ({filteredPosts.length})
+            <span style={sectionToggleIconStyle}>{isPostsCollapsed ? '►' : '▼'}</span>
+          </h2>
+          {!isPostsCollapsed && (
+            <>
+              <AdminSearchFilters
+                entityType="posts"
+                searchTerm={postSearch}
+                onSearchTermChange={setPostSearch}
+                postTypeFilter={postTypeFilter}
+                onPostTypeChange={setPostTypeFilter}
+                postStatusFilter={postStatusFilter}
+                onPostStatusChange={setPostStatusFilter}
+                postDateFilter={postDateFilter}
+                onPostDateChange={setPostDateFilter}
+                searchContainerStyle={searchContainerStyle}
+                searchInputStyle={searchInputStyle}
+                inputStyle={inputStyle}
+              />
+              
+              {/* Batch selection and actions */}
+              <div style={batchActionsStyle}>
+                <div>
+                  <input
+                    type="checkbox"
+                    id="select-all-posts"
+                    checked={selectedPosts.size > 0 && selectedPosts.size === filteredPosts.length}
+                    onChange={(e) => handleSelectAllPosts(e.target.checked)}
+                    style={checkboxStyle}
+                    disabled={filteredPosts.length === 0 || isBatchDeleting}
+                  />
+                  <label htmlFor="select-all-posts" style={{ cursor: 'pointer' }}>
+                    {selectedPosts.size === 0 
+                      ? `Select All (${filteredPosts.length})` 
+                      : `Selected ${selectedPosts.size} of ${filteredPosts.length}`}
+                  </label>
                 </div>
                 
-                {filteredPosts.length === 0 && 
-                  <div style={{padding: '10px 15px'}}>No posts found matching criteria.</div>
-                }
-                
-                {filteredPosts.map(post => (
-                  <div key={post.id} style={{ display: 'flex', alignItems: 'center' }}>
-                    <input
-                      type="checkbox"
-                      checked={selectedPosts.has(post.id)}
-                      onChange={(e) => handlePostSelection(post.id, e.target.checked)}
-                      style={{ margin: '0 8px', cursor: 'pointer' }}
-                      disabled={isBatchDeleting || isDeleting}
+                {selectedPosts.size > 0 && (
+                  <button
+                    onClick={handleBatchDelete}
+                    disabled={isBatchDeleting}
+                    style={batchDeleteButtonStyle}
+                  >
+                    {isBatchDeleting ? 'Deleting...' : `Delete Selected (${selectedPosts.size})`}
+                  </button>
+                )}
+              </div>
+              
+              {filteredPosts.length === 0 && 
+                <div style={{padding: '10px 15px'}}>No posts found matching criteria.</div>
+              }
+              
+              {filteredPosts.map(post => (
+                <div key={post.id} style={{ display: 'flex', alignItems: 'center' }}>
+                  <input
+                    type="checkbox"
+                    checked={selectedPosts.has(post.id)}
+                    onChange={(e) => handlePostSelection(post.id, e.target.checked)}
+                    style={{ margin: '0 8px', cursor: 'pointer' }}
+                    disabled={isBatchDeleting || isDeleting}
+                  />
+                  <div style={{ flexGrow: 1 }}>
+                    <PostItem
+                      post={post}
+                      getEventById={getEventById}
+                      formatTimestamp={formatTimestamp}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                      isDeleting={isDeleting || isBatchDeleting}
+                      style={treeNodeStyle}
+                      editButtonStyle={editButtonStyle}
+                      deleteButtonStyle={deleteButtonStyle}
                     />
-                    <div style={{ flexGrow: 1 }}>
-                      <PostItem
-                        post={post}
-                        getEventById={getEventById}
-                        formatTimestamp={formatTimestamp}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        isDeleting={isDeleting || isBatchDeleting}
-                        style={treeNodeStyle}
-                        editButtonStyle={editButtonStyle}
-                        deleteButtonStyle={deleteButtonStyle}
-                      />
-                    </div>
                   </div>
-                ))}
-              </>
-            )}
-          </div>
-        )}
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      )}
 
-        {/* Edit Modal */}
-        <EditModal
-          isOpen={isEditing}
-          entity={editingEntity}
-          formData={editFormData}
-          onFormChange={handleFormChange}
-          onSubmit={handleSubmit}
-          onCancel={handleCancel}
-          isSaving={isSaving}
-        />
-      </div>
-    </AppLayout>
+      {/* Edit Modal */}
+      <EditModal
+        isOpen={isEditing}
+        entity={editingEntity}
+        formData={editFormData}
+        onFormChange={handleFormChange}
+        onSubmit={handleSubmit}
+        onCancel={handleCancel}
+        isSaving={isSaving}
+      />
+    </div>
   );
 };
 

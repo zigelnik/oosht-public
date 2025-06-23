@@ -2,7 +2,6 @@ import type { NextPage } from 'next';
 import { useAuth } from '@/hooks/useAuth'; // Adjust path if necessary
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
-import AppLayout from '@/components/layouts/AppLayout';
 import { CreateEventButton } from '@/components/events'; // Import the CreateEventButton component
 import { db } from '@/lib/firebaseConfig';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
@@ -113,67 +112,65 @@ const EventsPage: NextPage = () => {
   return (
     // Wrap with AuthenticatedLayout if desired
     // <AuthenticatedLayout>
-    <AppLayout>
-      <div>
-        <h1>Events</h1>
-        <p>Manage your events here.</p>
-        
-        <div style={{ marginTop: '1.5rem' }}>
-          <CreateEventButton onEventCreated={fetchUserEvents} />
-        </div>
-        
-        {isLoading ? (
-          <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-            Loading your events...
-          </div>
-        ) : error ? (
-          <div style={{ marginTop: '2rem', color: 'red' }}>
-            {error}
-          </div>
-        ) : events.length === 0 ? (
-          <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-            <p>You haven't created any events yet.</p>
-            <p>Click the button above to create your first event!</p>
-          </div>
-        ) : (
-          <div style={cardContainerStyle}>
-            {events.map(event => (
-              <div
-                key={event.id}
-                style={cardStyle}
-                onClick={() => handleEventClick(event.id)}
-                onMouseEnter={(e) => {
-                  Object.assign(e.currentTarget.style, cardHoverStyle);
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = '';
-                  e.currentTarget.style.boxShadow = cardStyle.boxShadow as string;
-                }}
-              >
-                <h3 style={{ margin: '0 0 10px 0' }}>{event.name}</h3>
-                <p style={{ margin: '5px 0', color: '#666' }}>
-                  <strong>Date:</strong> {new Date(event.date).toLocaleDateString()}
-                </p>
-                <p style={{ margin: '5px 0', color: '#666' }}>
-                  <strong>Type:</strong> {event.type}
-                </p>
-                <p style={{ margin: '5px 0', color: '#666' }}>
-                  <strong>Location:</strong> {event.location}
-                </p>
-                <div style={{ 
-                  marginTop: '15px', 
-                  fontSize: '14px',
-                  color: '#4CAF50',
-                  textAlign: 'right'
-                }}>
-                  Click to manage →
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+    <div>
+      <h1>Events</h1>
+      <p>Manage your events here.</p>
+      
+      <div style={{ marginTop: '1.5rem' }}>
+        <CreateEventButton onEventCreated={fetchUserEvents} />
       </div>
-    </AppLayout>
+      
+      {isLoading ? (
+        <div style={{ marginTop: '2rem', textAlign: 'center' }}>
+          Loading your events...
+        </div>
+      ) : error ? (
+        <div style={{ marginTop: '2rem', color: 'red' }}>
+          {error}
+        </div>
+      ) : events.length === 0 ? (
+        <div style={{ marginTop: '2rem', textAlign: 'center' }}>
+          <p>You haven't created any events yet.</p>
+          <p>Click the button above to create your first event!</p>
+        </div>
+      ) : (
+        <div style={cardContainerStyle}>
+          {events.map(event => (
+            <div
+              key={event.id}
+              style={cardStyle}
+              onClick={() => handleEventClick(event.id)}
+              onMouseEnter={(e) => {
+                Object.assign(e.currentTarget.style, cardHoverStyle);
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = '';
+                e.currentTarget.style.boxShadow = cardStyle.boxShadow as string;
+              }}
+            >
+              <h3 style={{ margin: '0 0 10px 0' }}>{event.name}</h3>
+              <p style={{ margin: '5px 0', color: '#666' }}>
+                <strong>Date:</strong> {new Date(event.date).toLocaleDateString()}
+              </p>
+              <p style={{ margin: '5px 0', color: '#666' }}>
+                <strong>Type:</strong> {event.type}
+              </p>
+              <p style={{ margin: '5px 0', color: '#666' }}>
+                <strong>Location:</strong> {event.location}
+              </p>
+              <div style={{ 
+                marginTop: '15px', 
+                fontSize: '14px',
+                color: '#4CAF50',
+                textAlign: 'right'
+              }}>
+                Click to manage →
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
     // </AuthenticatedLayout>
   );
 };

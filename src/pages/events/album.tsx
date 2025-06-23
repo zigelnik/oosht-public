@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/hooks/useAuth';
-import AppLayout from '@/components/layouts/AppLayout';
 import Link from 'next/link';
 import { collection, query, where, getDocs, orderBy, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
@@ -143,49 +142,47 @@ const AlbumGenerationPage = () => {
   const pageTitle = action === 'edit' ? 'Edit Album' : 'Create New Album';
 
   return (
-    <AppLayout>
-      <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h1>{pageTitle}</h1>
-          <Link href="/albums">
-            <button style={{ 
-              padding: '8px 16px',
-              background: '#f0f0f0',
-              border: '1px solid #ddd',
-              borderRadius: '4px',
-              cursor: 'pointer'
-            }}>
-              Back to Albums
-            </button>
-          </Link>
-        </div>
-        
-        {error && (
-          <div style={{ 
-            padding: '12px', 
-            backgroundColor: '#ffebee', 
-            color: '#c62828', 
-            borderRadius: '4px', 
-            marginBottom: '20px' 
+    <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <h1>{pageTitle}</h1>
+        <Link href="/albums">
+          <button style={{ 
+            padding: '8px 16px',
+            background: '#f0f0f0',
+            border: '1px solid #ddd',
+            borderRadius: '4px',
+            cursor: 'pointer'
           }}>
-            {error}
-          </div>
-        )}
-
-        {isLoading ? (
-          <div style={{ textAlign: 'center', padding: '40px' }}>
-            Loading...
-          </div>
-        ) : (
-          <AlbumCreationWizard 
-            events={events} 
-            existingAlbum={existingAlbum} 
-            preselectedEventId={eventId as string}
-            editMode={action === 'edit'}
-          />
-        )}
+            Back to Albums
+          </button>
+        </Link>
       </div>
-    </AppLayout>
+      
+      {error && (
+        <div style={{ 
+          padding: '12px', 
+          backgroundColor: '#ffebee', 
+          color: '#c62828', 
+          borderRadius: '4px', 
+          marginBottom: '20px' 
+        }}>
+          {error}
+        </div>
+      )}
+
+      {isLoading ? (
+        <div style={{ textAlign: 'center', padding: '40px' }}>
+          Loading...
+        </div>
+      ) : (
+        <AlbumCreationWizard 
+          events={events} 
+          existingAlbum={existingAlbum} 
+          preselectedEventId={eventId as string}
+          editMode={action === 'edit'}
+        />
+      )}
+    </div>
   );
 };
 

@@ -3,6 +3,10 @@ import { Roboto, Assistant } from 'next/font/google';
 import Head from 'next/head';
 import '../styles/globals.css';
 import LoadingBar from '@/components/LoadingBar';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useRouter } from 'next/router';
+import Sidebar from '@/components/Sidebar';
+import React from 'react';
 
 // Define the fonts
 const roboto = Roboto({
@@ -20,6 +24,15 @@ const assistant = Assistant({
 });
 
 export default function App({ Component, pageProps }: AppProps) {
+  const router = useRouter();
+
+  const mainContentStyle: React.CSSProperties = {
+    paddingTop: '1rem',
+    paddingLeft: '270px',
+    paddingRight: '1rem',
+    transition: 'padding-left 0.3s ease-in-out',
+  };
+
   return (
     <>
       <Head>
@@ -28,7 +41,19 @@ export default function App({ Component, pageProps }: AppProps) {
       </Head>
       <main className={`${roboto.variable} ${assistant.variable}`}>
         <LoadingBar />
-        <Component {...pageProps} />
+        <Sidebar />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={router.asPath}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.25 }}
+            style={mainContentStyle}
+          >
+            <Component {...pageProps} />
+          </motion.div>
+        </AnimatePresence>
       </main>
     </>
   );
