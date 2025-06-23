@@ -2,10 +2,11 @@
 
 .container {
   padding: 20px;
-  max-width: 1200px;
+  max-width: 120vh;
   margin: 0 auto;
   direction: rtl; /* Right-to-left for Hebrew */
   font-family: 'Assistant', sans-serif; /* Assuming Assistant font is available */
+  margin-left: 300px; /* Account for always-visible sidebar on desktop */
 }
 
 /* Mobile responsiveness */
@@ -13,13 +14,14 @@
   .container {
     padding: 15px;
     margin-top: 60px; /* Account for mobile sidebar toggle */
+    margin-left: 0; /* Remove sidebar margin on mobile */
   }
 }
 
 .welcomeBox {
   background-color: #dcd6f7;
   border-radius: 15px;
-  padding: 30px;
+  padding: 40px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -61,39 +63,54 @@
 }
 
 .welcomeIllustration {
-  width: 250px;
-  height: 150px;
+  width: 220px;
+  height: 130px;
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  margin-right: -30px; /* Makes the image overflow to the right */
+  margin-top: -60px; /* Makes the image overflow to the top */
 }
 
 .welcomeIllustration img {
-  max-width: 100%;
-  max-height: 100%;
+  max-width: 120%;
+  max-height: 120%;
   object-fit: contain;
+  transform: scale(1.2); /* Makes the image slightly larger */
 }
 
 @media (max-width: 768px) {
   .welcomeIllustration {
-    width: 180px;
-    height: 120px;
-    margin-top: 15px;
+    width: 220px;
+    height: 160px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+  }
+  
+  .welcomeIllustration img {
+    max-width: 110%;
+    max-height: 110%;
+    transform: scale(1.1);
   }
 }
 
 .navButtons {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 20px;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 10px;
   margin-bottom: 30px;
 }
 
 @media (max-width: 768px) {
   .navButtons {
+    display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 15px;
     margin-bottom: 20px;
+    margin-top: 0;
   }
 }
 
@@ -105,19 +122,21 @@
 }
 
 .navButton {
-  padding: 20px;
-  border-radius: 10px;
+  flex: 1;
+  padding: 20px 20px;
+  border-radius: 4px;
   text-align: center;
   color: white;
-  font-size: 1.5rem;
+  font-size: 1.2rem;
   font-weight: 600;
   border: none;
   cursor: pointer;
   transition: transform 0.2s;
-  display: flex;
+  display: flexbox;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 10vh;
+  min-width: 100%;
 }
 
 @media (max-width: 768px) {
@@ -343,6 +362,18 @@
   color: white;
   font-weight: bold;
   font-size: 4rem;
+}
+
+@media (max-width: 768px) {
+  .defaultEventPhoto {
+    font-size: 3rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .defaultEventPhoto {
+    font-size: 2.5rem;
+  }
 }
 
 .eventButton {

@@ -9,7 +9,7 @@ import { useRouter } from 'next/router'; // Import useRouter
 // import { FiMenu, FiX } from 'react-icons/fi';
 
 const Sidebar: React.FC = () => {
-  const [isOpen, setIsOpen] = useState(false); // State to manage sidebar visibility
+  const [isOpen, setIsOpen] = useState(false); // State to manage sidebar visibility on mobile
   const [isMobile, setIsMobile] = useState(false); // State to track mobile view
   const { user, role, loading } = useAuth(); // Get user and role from auth hook
   const router = useRouter(); // Initialize router
@@ -19,16 +19,19 @@ const Sidebar: React.FC = () => {
     const handleResize = () => {
       const mobile = window.innerWidth <= 768;
       setIsMobile(mobile);
-      if (mobile && isOpen) {
-        // Close sidebar when switching to mobile if it's open
-        // This prevents layout issues
+      // On desktop, sidebar should always be visible
+      if (!mobile) {
+        setIsOpen(true);
+      } else {
+        // On mobile, start with sidebar closed
+        setIsOpen(false);
       }
     };
 
     handleResize(); // Check on mount
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [isOpen]);
+  }, []);
 
   // --- Add this useEffect for logging ---
   useEffect(() => {
@@ -41,7 +44,9 @@ const Sidebar: React.FC = () => {
     try {
       await signOut(auth);
       console.log("User signed out successfully");
-      setIsOpen(false); // Close sidebar on logout
+      if (isMobile) {
+        setIsOpen(false); // Close sidebar on logout only on mobile
+      }
       router.push('/'); // Redirect to index page
     } catch (error) {
       console.error("Error signing out: ", error);
@@ -51,7 +56,10 @@ const Sidebar: React.FC = () => {
   // --- End of Logout Handler ---
 
   const toggleSidebar = () => {
-    setIsOpen(!isOpen);
+    // Only allow toggling on mobile
+    if (isMobile) {
+      setIsOpen(!isOpen);
+    }
   };
 
   // Define base navigation items with Hebrew labels
@@ -73,12 +81,12 @@ const Sidebar: React.FC = () => {
   const sidebarStyle: React.CSSProperties = {
     position: 'fixed',
     top: 0,
-    left: isOpen ? 0 : (isMobile ? '-100vw' : '-280px'),
+    left: isMobile ? (isOpen ? 0 : '-100vw') : 0, // Always visible on desktop
     width: isMobile ? '100vw' : '280px',
     height: '100vh',
     background: '#5651ab', // Purple gradient
     padding: '0',
-    transition: 'left 0.3s ease-in-out',
+    transition: isMobile ? 'left 0.3s ease-in-out' : 'none', // No transition on desktop
     zIndex: 1000,
     display: 'flex',
     flexDirection: 'column',
@@ -101,7 +109,7 @@ const Sidebar: React.FC = () => {
     borderRadius: '50%',
     width: isMobile ? '50px' : '40px',
     height: isMobile ? '50px' : '40px',
-    display: 'flex',
+    display: isMobile ? 'flex' : 'none', // Hide toggle button on desktop
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
@@ -152,7 +160,6 @@ const Sidebar: React.FC = () => {
   const brandingStyle: React.CSSProperties = {
     padding: isMobile ? '1.5rem 1rem' : '2rem 1.5rem',
     textAlign: 'center',
-    borderTop: '1px solid rgba(255, 255, 255, 0.2)',
     marginTop: 'auto', // Push to bottom
   };
 
@@ -171,13 +178,13 @@ const Sidebar: React.FC = () => {
     padding: isMobile ? '1rem 1rem' : '0.75rem 1rem',
     color: 'white',
     backgroundColor: 'transparent',
-    border: '2px solid #dc3545',
-    borderRadius: '25px',
+    border: '2px solid #ffffff',
+    borderRadius: '15px',
     textAlign: 'center',
     textDecoration: 'none',
     cursor: 'pointer',
     fontWeight: 'bold',
-    fontSize: isMobile ? '1.1rem' : '1rem',
+    fontSize: isMobile ? '1.1rem' : '1.3rem',
     transition: 'all 0.2s ease',
     gap: '0.5rem',
     minHeight: isMobile ? '50px' : 'auto',
@@ -213,7 +220,7 @@ const Sidebar: React.FC = () => {
 
   return (
     <>
-      {/* Mobile Overlay */}
+      {/* Mobile Overlay - Only show on mobile */}
       {isMobile && (
         <div 
           style={overlayStyle} 
@@ -221,14 +228,14 @@ const Sidebar: React.FC = () => {
         />
       )}
 
-      {/* Toggle Button - Only show if user is logged in */}
-      {user && (
+      {/* Toggle Button - Only show on mobile when user is logged in */}
+      {user && isMobile && (
           <button onClick={toggleSidebar} style={toggleButtonStyle} aria-label="Toggle Sidebar">
           {isOpen ? '✕' : '☰'}
         </button>
       )}
 
-      {/* Sidebar Navigation - Only show if user is logged in */}
+      {/* Sidebar Navigation - Always show on desktop when user is logged in */}
        {user && (
          <nav style={sidebarStyle}>
             <div style={headerStyle}>
@@ -241,7 +248,7 @@ const Sidebar: React.FC = () => {
                   <Link href={item.href} passHref legacyBehavior>
                      <a 
                        style={router.pathname === item.href ? activeNavLinkStyle : navLinkStyle} 
-                       onClick={() => setIsOpen(false)}
+                       onClick={() => isMobile && setIsOpen(false)} // Only close on mobile
                        onMouseEnter={(e) => {
                          if (router.pathname !== item.href) {
                            e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
@@ -277,7 +284,7 @@ const Sidebar: React.FC = () => {
                 onClick={handleLogout} 
                 style={logoutButtonStyle}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#dc3545';
+                  e.currentTarget.style.backgroundColor = '#FF066C';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.backgroundColor = 'transparent';
