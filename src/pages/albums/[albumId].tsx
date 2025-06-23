@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { doc, getDoc, deleteDoc, updateDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { useAuth } from '@/hooks/useAuth';
+import AppLayout from '@/components/layouts/AppLayout';
 import Link from 'next/link';
 import jsPDF from 'jspdf';
 
@@ -980,181 +981,195 @@ const AlbumDetailsPage = () => {
 
   if (loading) {
     return (
-      <div>Loading album details...</div>
+      <AppLayout>
+        <div>Loading album details...</div>
+      </AppLayout>
     );
   }
 
   if (error) {
     return (
-      <div style={{ color: 'red' }}>{error}</div>
+      <AppLayout>
+        <div style={{ color: 'red' }}>{error}</div>
+        <Link href="/albums">
+          <button>Back to Albums</button>
+        </Link>
+      </AppLayout>
     );
   }
 
   if (!album) {
     return (
-      <div>Album not found</div>
+      <AppLayout>
+        <div>Album not found</div>
+        <Link href="/albums">
+          <button>Back to Albums</button>
+        </Link>
+      </AppLayout>
     );
   }
 
   return (
-    <div style={styles.container}>
-      <div style={styles.header}>
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <h1 style={styles.title}>{album?.title}</h1>
-          <span style={statusTagStyle}>{album?.status}</span>
+    <AppLayout>
+      <div style={styles.container}>
+        <div style={styles.header}>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <h1 style={styles.title}>{album?.title}</h1>
+            <span style={statusTagStyle}>{album?.status}</span>
+          </div>
+          <div>
+            <Link href="/albums">
+              <button style={{...styles.button, ...styles.secondaryButton, marginRight: '10px'}}>
+                Back to Albums
+              </button>
+            </Link>
+          </div>
         </div>
-        <div>
-          <Link href="/albums">
-            <button style={{...styles.button, ...styles.secondaryButton, marginRight: '10px'}}>
-              Back to Albums
-            </button>
-          </Link>
-        </div>
-      </div>
 
-      <div style={styles.detailsContainer}>
-        <div style={styles.coverPreview}>
-          <div style={{ textAlign: 'center' }}>
-            {album?.title}
+        <div style={styles.detailsContainer}>
+          <div style={styles.coverPreview}>
+            <div style={{ textAlign: 'center' }}>
+              {album?.title}
+            </div>
           </div>
-        </div>
-        <div style={styles.albumDetails}>
-          <div style={styles.detailsRow}>
-            <div style={styles.detailsLabel}>Event:</div>
-            <div style={styles.detailsValue}>{album?.eventName}</div>
-          </div>
-          <div style={styles.detailsRow}>
-            <div style={styles.detailsLabel}>Created:</div>
-            <div style={styles.detailsValue}>{createdDate}</div>
-          </div>
-          <div style={styles.detailsRow}>
-            <div style={styles.detailsLabel}>Last Updated:</div>
-            <div style={styles.detailsValue}>{updatedDate}</div>
-          </div>
-          <div style={styles.detailsRow}>
-            <div style={styles.detailsLabel}>Status:</div>
-            <div style={styles.detailsValue}>
-              <span style={statusTagStyle}>{album?.status}</span>
+          <div style={styles.albumDetails}>
+            <div style={styles.detailsRow}>
+              <div style={styles.detailsLabel}>Event:</div>
+              <div style={styles.detailsValue}>{album?.eventName}</div>
+            </div>
+            <div style={styles.detailsRow}>
+              <div style={styles.detailsLabel}>Created:</div>
+              <div style={styles.detailsValue}>{createdDate}</div>
+            </div>
+            <div style={styles.detailsRow}>
+              <div style={styles.detailsLabel}>Last Updated:</div>
+              <div style={styles.detailsValue}>{updatedDate}</div>
+            </div>
+            <div style={styles.detailsRow}>
+              <div style={styles.detailsLabel}>Status:</div>
+              <div style={styles.detailsValue}>
+                <span style={statusTagStyle}>{album?.status}</span>
+                {album?.status === 'draft' && (
+                  <span style={{ marginLeft: '10px', fontSize: '12px', color: '#666' }}>
+                    (Draft albums can be edited and published)
+                  </span>
+                )}
+              </div>
+            </div>
+            <div style={styles.detailsRow}>
+              <div style={styles.detailsLabel}>Cover Style:</div>
+              <div style={styles.detailsValue}>{album?.designSettings?.cover || 'Default'}</div>
+            </div>
+            <div style={styles.detailsRow}>
+              <div style={styles.detailsLabel}>Layout:</div>
+              <div style={styles.detailsValue}>{album?.designSettings?.layout || 'Default'}</div>
+            </div>
+            <div style={styles.detailsRow}>
+              <div style={styles.detailsLabel}>Total Pages:</div>
+              <div style={styles.detailsValue}>{album?.pages?.length || 0}</div>
+            </div>
+
+            <div style={styles.buttonsContainer}>
+              <div style={styles.buttonWrapper}>
+                <button 
+                  style={{
+                    ...styles.button, 
+                    ...styles.primaryButton,
+                    ...(album?.status !== 'published' ? styles.disabledButton : {})
+                  }}
+                  onClick={handleGeneratePDF}
+                  disabled={isGeneratingPdf || album?.status !== 'published'}
+                >
+                  {isGeneratingPdf ? 'Generating...' : 'Download PDF'}
+                </button>
+                {album?.status !== 'published' && (
+                  <span style={styles.lockedBadge}>Locked</span>
+                )}
+              </div>
+              
+              <div style={styles.buttonWrapper}>
+                <button 
+                  style={{
+                    ...styles.button, 
+                    ...styles.primaryButton, 
+                    backgroundColor: album?.status === 'published' ? '#2196f3' : '#ccc',
+                    ...(album?.status !== 'published' ? styles.disabledButton : {})
+                  }}
+                  onClick={handleGenerateShareableLink}
+                  disabled={isGeneratingShareLink || album?.status !== 'published'}
+                >
+                  {isGeneratingShareLink ? 'Generating...' : 'Create Share Link'}
+                </button>
+                {album?.status !== 'published' && (
+                  <span style={styles.lockedBadge}>Locked</span>
+                )}
+              </div>
+              
               {album?.status === 'draft' && (
-                <span style={{ marginLeft: '10px', fontSize: '12px', color: '#666' }}>
-                  (Draft albums can be edited and published)
-                </span>
+                <button 
+                  style={{...styles.button, ...styles.secondaryButton}} 
+                  onClick={handleEditAlbum}
+                >
+                  Edit Album
+                </button>
               )}
+              
+              {album?.status === 'draft' && (
+                <button 
+                  style={{...styles.button, ...styles.warningButton}} 
+                  onClick={handlePublishAlbum}
+                  disabled={isPublishing}
+                >
+                  {publishConfirm 
+                    ? 'Confirm Publish' 
+                    : isPublishing ? 'Publishing...' : 'Publish Album'}
+                </button>
+              )}
+              
+              <button 
+                style={{...styles.button, ...styles.dangerButton}} 
+                onClick={handleDeleteAlbum}
+                disabled={isDeleting}
+              >
+                {deleteConfirm 
+                  ? 'Confirm Delete' 
+                  : isDeleting ? 'Deleting...' : 'Delete Album'}
+              </button>
             </div>
-          </div>
-          <div style={styles.detailsRow}>
-            <div style={styles.detailsLabel}>Cover Style:</div>
-            <div style={styles.detailsValue}>{album?.designSettings?.cover || 'Default'}</div>
-          </div>
-          <div style={styles.detailsRow}>
-            <div style={styles.detailsLabel}>Layout:</div>
-            <div style={styles.detailsValue}>{album?.designSettings?.layout || 'Default'}</div>
-          </div>
-          <div style={styles.detailsRow}>
-            <div style={styles.detailsLabel}>Total Pages:</div>
-            <div style={styles.detailsValue}>{album?.pages?.length || 0}</div>
-          </div>
 
-          <div style={styles.buttonsContainer}>
-            <div style={styles.buttonWrapper}>
-              <button 
-                style={{
-                  ...styles.button, 
-                  ...styles.primaryButton,
-                  ...(album?.status !== 'published' ? styles.disabledButton : {})
-                }}
-                onClick={handleGeneratePDF}
-                disabled={isGeneratingPdf || album?.status !== 'published'}
-              >
-                {isGeneratingPdf ? 'Generating...' : 'Download PDF'}
-              </button>
-              {album?.status !== 'published' && (
-                <span style={styles.lockedBadge}>Locked</span>
-              )}
-            </div>
-            
-            <div style={styles.buttonWrapper}>
-              <button 
-                style={{
-                  ...styles.button, 
-                  ...styles.primaryButton, 
-                  backgroundColor: album?.status === 'published' ? '#2196f3' : '#ccc',
-                  ...(album?.status !== 'published' ? styles.disabledButton : {})
-                }}
-                onClick={handleGenerateShareableLink}
-                disabled={isGeneratingShareLink || album?.status !== 'published'}
-              >
-                {isGeneratingShareLink ? 'Generating...' : 'Create Share Link'}
-              </button>
-              {album?.status !== 'published' && (
-                <span style={styles.lockedBadge}>Locked</span>
-              )}
-            </div>
-            
-            {album?.status === 'draft' && (
-              <button 
-                style={{...styles.button, ...styles.secondaryButton}} 
-                onClick={handleEditAlbum}
-              >
-                Edit Album
-              </button>
+            {shareableLink && (
+              <div style={styles.shareContainer}>
+                <h3 style={{ marginTop: '0' }}>Share Your Album</h3>
+                <p>Anyone with this link can view your album:</p>
+                <input
+                  type="text"
+                  value={shareableLink}
+                  readOnly
+                  style={styles.linkInput}
+                  onClick={(e) => (e.target as HTMLInputElement).select()}
+                />
+                <button style={styles.copyButton} onClick={handleCopyShareLink}>
+                  Copy Link
+                </button>
+              </div>
             )}
             
             {album?.status === 'draft' && (
-              <button 
-                style={{...styles.button, ...styles.warningButton}} 
-                onClick={handlePublishAlbum}
-                disabled={isPublishing}
-              >
-                {publishConfirm 
-                  ? 'Confirm Publish' 
-                  : isPublishing ? 'Publishing...' : 'Publish Album'}
-              </button>
+              <div style={{
+                marginTop: '15px',
+                padding: '10px',
+                backgroundColor: '#fff3e0',
+                borderRadius: '4px',
+                fontSize: '14px',
+                color: '#e65100'
+              }}>
+                <p>This album is in draft status. Publish it to enable PDF download and sharing options.</p>
+              </div>
             )}
-            
-            <button 
-              style={{...styles.button, ...styles.dangerButton}} 
-              onClick={handleDeleteAlbum}
-              disabled={isDeleting}
-            >
-              {deleteConfirm 
-                ? 'Confirm Delete' 
-                : isDeleting ? 'Deleting...' : 'Delete Album'}
-            </button>
           </div>
-
-          {shareableLink && (
-            <div style={styles.shareContainer}>
-              <h3 style={{ marginTop: '0' }}>Share Your Album</h3>
-              <p>Anyone with this link can view your album:</p>
-              <input
-                type="text"
-                value={shareableLink}
-                readOnly
-                style={styles.linkInput}
-                onClick={(e) => (e.target as HTMLInputElement).select()}
-              />
-              <button style={styles.copyButton} onClick={handleCopyShareLink}>
-                Copy Link
-              </button>
-            </div>
-          )}
-          
-          {album?.status === 'draft' && (
-            <div style={{
-              marginTop: '15px',
-              padding: '10px',
-              backgroundColor: '#fff3e0',
-              borderRadius: '4px',
-              fontSize: '14px',
-              color: '#e65100'
-            }}>
-              <p>This album is in draft status. Publish it to enable PDF download and sharing options.</p>
-            </div>
-          )}
         </div>
       </div>
-    </div>
+    </AppLayout>
   );
 };
 

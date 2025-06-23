@@ -11,6 +11,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/hooks/useAuth';
+import AppLayout from '@/components/layouts/AppLayout';
 import Link from 'next/link';
 
 // Custom hooks
@@ -159,86 +160,88 @@ const EventPage = () => {
   };
 
   return (
-    <div style={styles.container}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h1>{event?.name || 'Event Details'}</h1>
-        <Link href="/events">
-          <button style={styles.backButton}>
-            Back to Events
-          </button>
-        </Link>
-      </div>
-      
-      {error && (
-        <div style={styles.errorMessage}>
-          {error}
+    <AppLayout>
+      <div style={styles.container}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <h1>{event?.name || 'Event Details'}</h1>
+          <Link href="/events">
+            <button style={styles.backButton}>
+              Back to Events
+            </button>
+          </Link>
         </div>
-      )}
-      
-      {isLoading ? (
-        <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />
-      ) : !event ? (
-        <div>Event not found</div>
-      ) : (
-        <div style={styles.card}>
-          <TabsContainer activeTab={activeTab} setActiveTab={setActiveTab} />
-          
-          {isEditing ? (
-            <form onSubmit={handleSubmit}>
-              {renderTabContent()}
-              
-              <div style={styles.sectionDivider}>
-                <button 
-                  type="submit" 
-                  style={{ 
-                    ...styles.button, 
-                    opacity: isSaving ? 0.7 : 1
-                  }}
-                  disabled={isSaving}
-                >
-                  {isSaving ? 'Saving...' : 'Save Changes'}
-                </button>
-                <button 
-                  type="button" 
-                  onClick={() => setIsEditing(false)}
-                  style={styles.deleteButton}
-                  disabled={isSaving}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          ) : (
-            <>
-              {renderTabContent()}
-              
-              <div style={{ ...styles.sectionDivider, display: 'flex' }}>
-                <button 
-                  onClick={() => setIsEditing(true)}
-                  style={styles.editButton}
-                >
-                  Edit {activeTab === 'general' ? 'Event' : activeTab === 'appearance' ? 'Appearance' : activeTab}
-                </button>
-                {activeTab === 'general' && (
+        
+        {error && (
+          <div style={styles.errorMessage}>
+            {error}
+          </div>
+        )}
+        
+        {isLoading ? (
+          <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />
+        ) : !event ? (
+          <div>Event not found</div>
+        ) : (
+          <div style={styles.card}>
+            <TabsContainer activeTab={activeTab} setActiveTab={setActiveTab} />
+            
+            {isEditing ? (
+              <form onSubmit={handleSubmit}>
+                {renderTabContent()}
+                
+                <div style={styles.sectionDivider}>
                   <button 
-                    onClick={handleDelete}
+                    type="submit" 
                     style={{ 
-                      ...styles.deleteButton, 
-                      opacity: isDeleting ? 0.7 : 1
+                      ...styles.button, 
+                      opacity: isSaving ? 0.7 : 1
                     }}
-                    disabled={isDeleting}
+                    disabled={isSaving}
                   >
-                    {isDeleting ? 'Deleting...' : 'Delete Event'}
+                    {isSaving ? 'Saving...' : 'Save Changes'}
                   </button>
-                )}
-              </div>
-            </>
-          )}
-          
-          {event && <LiveFeedSection event={event} />}
-        </div>
-      )}
-    </div>
+                  <button 
+                    type="button" 
+                    onClick={() => setIsEditing(false)}
+                    style={styles.deleteButton}
+                    disabled={isSaving}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                {renderTabContent()}
+                
+                <div style={{ ...styles.sectionDivider, display: 'flex' }}>
+                  <button 
+                    onClick={() => setIsEditing(true)}
+                    style={styles.editButton}
+                  >
+                    Edit {activeTab === 'general' ? 'Event' : activeTab === 'appearance' ? 'Appearance' : activeTab}
+                  </button>
+                  {activeTab === 'general' && (
+                    <button 
+                      onClick={handleDelete}
+                      style={{ 
+                        ...styles.deleteButton, 
+                        opacity: isDeleting ? 0.7 : 1
+                      }}
+                      disabled={isDeleting}
+                    >
+                      {isDeleting ? 'Deleting...' : 'Delete Event'}
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+            
+            {event && <LiveFeedSection event={event} />}
+          </div>
+        )}
+      </div>
+    </AppLayout>
   );
 };
 

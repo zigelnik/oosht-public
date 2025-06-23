@@ -2,9 +2,10 @@ import type { NextPage } from 'next';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import AppLayout from '@/components/layouts/AppLayout';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
+import Link from 'next/link';
 
 interface Album {
   id: string;
@@ -227,7 +228,7 @@ const AlbumsPage: NextPage = () => {
   };
 
   return (
-    <div className="album-page-container" style={{ maxWidth: '1200px', margin: '0 auto' }}>
+    <AppLayout>
       <div style={styles.container}>
         <div style={styles.header}>
           <h1>Photo Albums</h1>
@@ -339,7 +340,7 @@ const AlbumsPage: NextPage = () => {
           )}
         </div>
       </div>
-    </div>
+    </AppLayout>
   );
 };
 
