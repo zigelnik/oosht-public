@@ -19,14 +19,20 @@ interface AuthState {
   isIncompleteAccount: boolean; // New: indicates if user has Auth but no Firestore doc
 }
 
+// Add module-level cache so that the auth state persists across page navigations. This prevents the
+// short "loading" flash that occurs every time a new page mounts and calls the hook.
+let cachedAuthState: AuthState | null = null;
+
 export const useAuth = (): AuthState => {
-  const [authState, setAuthState] = useState<AuthState>({
-    user: null,
-    role: null,
-    profile: null,
-    loading: true, // Start in loading state
-    isIncompleteAccount: false,
-  });
+  const [authState, setAuthState] = useState<AuthState>(
+    cachedAuthState ?? {
+      user: null,
+      role: null,
+      profile: null,
+      loading: true, // Start in loading state only if we do not have cached data
+      isIncompleteAccount: false,
+    },
+  );
 
   useEffect(() => {
     // Listen for authentication state changes
@@ -45,8 +51,15 @@ export const useAuth = (): AuthState => {
               role: userRole,
               profile: profileData,
               loading: false,
-              isIncompleteAccount: false
+              isIncompleteAccount: false,
             });
+            cachedAuthState = {
+              user,
+              role: userRole,
+              profile: profileData,
+              loading: false,
+              isIncompleteAccount: false,
+            };
           } else {
             // User doc doesn't exist in Firestore - incomplete account
             console.warn("User document not found in Firestore for UID:", user.uid);
@@ -57,6 +70,13 @@ export const useAuth = (): AuthState => {
               loading: false,
               isIncompleteAccount: true 
             });
+            cachedAuthState = {
+              user,
+              role: null,
+              profile: null,
+              loading: false,
+              isIncompleteAccount: true,
+            };
           }
         } catch (error) {
           console.error("Error fetching user role:", error);
@@ -68,6 +88,13 @@ export const useAuth = (): AuthState => {
             loading: false,
             isIncompleteAccount: true // Assume incomplete on error
           });
+          cachedAuthState = {
+            user,
+            role: null,
+            profile: null,
+            loading: false,
+            isIncompleteAccount: true,
+          };
         }
       } else {
         // User is signed out
@@ -78,6 +105,13 @@ export const useAuth = (): AuthState => {
           loading: false,
           isIncompleteAccount: false 
         });
+        cachedAuthState = {
+          user: null,
+          role: null,
+          profile: null,
+          loading: false,
+          isIncompleteAccount: false,
+        };
       }
     });
 
