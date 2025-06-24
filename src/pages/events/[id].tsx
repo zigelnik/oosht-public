@@ -27,6 +27,8 @@ import { GeneralTab, AppearanceTab, PlaceholderTab, ModerateTab } from '@/compon
 // Types
 import { TabType } from '@/components/events/types';
 
+export const dynamic = 'force-dynamic';
+
 const EventPage = () => {
   const router = useRouter();
   const { id } = router.query;

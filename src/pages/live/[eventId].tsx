@@ -49,6 +49,8 @@ import FloatingActionButton from '@/components/liveFeed/FloatingActionButton';
 import GuestOnboarding from '@/components/liveFeed/GuestOnboarding';
 import styles from './[eventId].module.css';
 
+export const dynamic = 'force-dynamic';
+
 const LiveFeedPage = () => {
   const router = useRouter();
   const { eventId } = router.query;
