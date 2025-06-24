@@ -9,6 +9,7 @@ import styles from '@/styles/Dashboard.module.css'; // Import the CSS module
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCog, faBoxOpen, faImages, faCalendarAlt } from '@fortawesome/free-solid-svg-icons';
+import FirstTimeModal from '@/components/dashboard/FirstTimeModal';
 
 // Type definitions
 interface Event {
@@ -31,6 +32,7 @@ const Dashboard: NextPage = () => {
   const [recentEvent, setRecentEvent] = useState<Event | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [showIntroModal, setShowIntroModal] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -90,6 +92,19 @@ const Dashboard: NextPage = () => {
     fetchDashboardData();
   }, [user, loading]);
 
+  useEffect(() => {
+    // Show intro modal only the first time the dashboard is opened (per browser)
+    const seenFlag = typeof window !== 'undefined' && localStorage.getItem('dashboardIntroSeen');
+    if (!seenFlag) {
+      setShowIntroModal(true);
+    }
+  }, []);
+
+  const handleCloseIntro = () => {
+    localStorage.setItem('dashboardIntroSeen', 'true');
+    setShowIntroModal(false);
+  };
+
   const formatDate = (dateString: string) => {
     try {
       const date = new Date(dateString);
@@ -105,6 +120,7 @@ const Dashboard: NextPage = () => {
 
   return (
     <AppLayout>
+      {showIntroModal && <FirstTimeModal onClose={handleCloseIntro} firstEventId={upcomingEvent?.id || recentEvent?.id} />}
       <div className={styles.container}>
         {error && (
           <div style={{ color: 'red', marginBottom: '20px', padding: '10px', backgroundColor: '#ffe6e6', borderRadius: '4px' }}>
