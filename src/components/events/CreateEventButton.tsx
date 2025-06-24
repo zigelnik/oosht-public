@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import EventModal from './EventModal';
+import Image from 'next/image';
+import styles from '@/styles/Events.module.css';
 
 interface CreateEventButtonProps {
   onEventCreated?: () => void;
@@ -11,26 +13,24 @@ const CreateEventButton: React.FC<CreateEventButtonProps> = ({ onEventCreated })
   const openModal = () => setIsModalOpen(true);
   const closeModal = () => setIsModalOpen(false);
 
-  const buttonStyle: React.CSSProperties = {
-    backgroundColor: '#4CAF50',
-    color: 'white',
-    padding: '10px 20px',
-    border: 'none',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '16px',
-    fontWeight: 'bold',
-    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-  };
-
   return (
     <>
-      <button 
+      <div 
         onClick={openModal} 
-        style={buttonStyle}
+        className={styles.createEventCard}
       >
-        Create New Event
-      </button>
+        <div className={styles.createEventContent}>
+          <Image 
+            src="/assets/add_event.svg" 
+            alt="Add Event"
+            width={80}
+            height={80}
+          />
+          <div className={styles.createEventText}>
+            צור אירוע חדש
+          </div>
+        </div>
+      </div>
       {isModalOpen && <EventModal isOpen={isModalOpen} onClose={closeModal} onEventCreated={onEventCreated} />}
     </>
   );

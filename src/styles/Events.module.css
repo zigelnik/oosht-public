@@ -1,0 +1,315 @@
+/* Header Styles */
+.headerContainer {
+  width: 40.276rem;
+  height: 6.67025rem;
+  flex-shrink: 0;
+  border-radius: 0.87613rem;
+  background: #C4ADEF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+  margin: 0 auto 5rem auto;
+}
+
+.title {
+  display: flex;
+  width: 16.29563rem;
+  height: 3.67969rem;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #311F62;
+  text-align: right;
+  font-family: 'Assistant', sans-serif;
+  font-size: 2.76444rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.30681rem;
+}
+
+.svgContainer {
+  display: flex;
+  width: 19.45063rem;
+  padding: 1.47663rem 0.35569rem 0rem 0.3055rem;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Card Container */
+.cardContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 2rem;
+  align-items: center;
+}
+
+/* Card Styles */
+.card {
+  width: 34.1895rem;
+  height: 16.08588rem;
+  flex-shrink: 0;
+  border-radius: 0.41244rem;
+  background: #EDE4FF;
+  box-shadow: 
+    0.66px 0.66px 1.32px 0px rgba(251, 221, 255, 0.30),
+    -0.66px -0.66px 1.32px 0px rgba(141, 125, 172, 0.50),
+    -1.98px 1.98px 3.96px 0px rgba(141, 125, 172, 0.20) inset,
+    1.98px -1.98px 3.96px 0px rgba(141, 125, 172, 0.20) inset,
+    -1.98px -1.98px 3.96px 0px rgba(251, 221, 255, 0.90) inset,
+    1.98px 1.98px 5.279px 0px rgba(141, 125, 172, 0.90) inset;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  display: flex;
+  padding: 1.5rem;
+  position: relative;
+}
+
+.cardPast {
+  width: 34.1895rem;
+  height: 15.6375rem;
+  flex-shrink: 0;
+  border-radius: 0.41244rem;
+  background: rgba(0, 0, 0, 0.50);
+  box-shadow: none;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  display: flex;
+  padding: 1.5rem;
+  position: relative;
+}
+
+.card:hover,
+.cardPast:hover {
+  transform: translateY(-3px);
+}
+
+.cardContent {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  margin-right: 1rem;
+}
+
+.verticalDivider {
+  width: 0.04125rem;
+  height: 5.13938rem;
+  background: #311F62;
+  margin-right: 8rem;
+  align-self: center;
+}
+
+/* Event Title */
+.eventTitle {
+  display: flex;
+  width: 13.5285rem;
+  height: 1.60081rem;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #FF066C;
+  text-align: right;
+  font-family: 'Assistant', sans-serif;
+  font-size: 1.64981rem;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.23044rem;
+  margin-bottom: 1rem;
+}
+
+.eventTitlePast {
+  display: flex;
+  width: 13.5285rem;
+  height: 1.60081rem;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #000;
+  text-align: right;
+  font-family: 'Assistant', sans-serif;
+  font-size: 1.64981rem;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.23044rem;
+  margin-bottom: 1rem;
+}
+
+/* Event Details */
+.eventDetails {
+  display: flex;
+  width: 8.78525rem;
+  height: 4.63388rem;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.28869rem;
+  flex-shrink: 0;
+  margin-bottom: 1rem;
+}
+
+.detailItem {
+  color: #666;
+  font-family: 'Assistant', sans-serif;
+  font-size: 0.9rem;
+  text-align: right;
+  margin: 0;
+}
+
+.detailItemPast {
+  color: #000;
+  font-family: 'Assistant', sans-serif;
+  font-size: 0.9rem;
+  text-align: right;
+  margin: 0;
+}
+
+/* Edit Text */
+.editText {
+  display: flex;
+  width: 6.72581rem;
+  height: 1.11825rem;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #FF066C;
+  text-align: right;
+  font-family: 'Assistant', sans-serif;
+  font-size: 1.12094rem;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 0.85844rem;
+  align-self: flex-end;
+}
+
+.editTextPast {
+  display: flex;
+  width: 6.72581rem;
+  height: 1.11825rem;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #FFF;
+  text-align: right;
+  font-family: 'Assistant', sans-serif;
+  font-size: 1.12094rem;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 0.85844rem;
+  align-self: flex-end;
+}
+
+/* Thumbnail */
+.thumbnail {
+  display: flex;
+  width: 7.09419rem;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  border-radius: 0.41244rem;
+  background-color: rgba(255, 255, 255, 0.3);
+  min-height: 60%;
+  position: relative;
+}
+
+.thumbnailPlaceholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #999;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.thumbnailPlaceholderPast {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ccc;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Create Event Card */
+.createEventCard {
+  width: 34.1895rem;
+  height: 16.08588rem;
+  flex-shrink: 0;
+  border-radius: 0.41244rem;
+  background: #EDEDED;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.createEventCard:hover {
+  transform: translateY(-3px);
+}
+
+.createEventContent {
+  display: flex;
+  width: 9.58425rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.51331rem;
+}
+
+.createEventText {
+  display: flex;
+  height: 1.62538rem;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  color: #FF066C;
+  text-align: right;
+  font-family: 'Assistant', sans-serif;
+  font-size: 1.64981rem;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.23044rem;
+}
+
+/* Card Container for Both Event Cards and Create Button */
+.cardWithCreateContainer {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+  margin-top: 2rem;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.eventsColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+}
+
+/* Utility Classes */
+.createEventSection {
+  margin-top: 1.5rem;
+}
+
+.loadingText {
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.errorText {
+  margin-top: 2rem;
+  color: red;
+}
+
+.noEventsText {
+  margin-top: 2rem;
+  text-align: center;
+} 

@@ -6,6 +6,8 @@ import AppLayout from '@/components/layouts/AppLayout';
 import { CreateEventButton } from '@/components/events'; // Import the CreateEventButton component
 import { db } from '@/lib/firebaseConfig';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import Image from 'next/image';
+import styles from '@/styles/Events.module.css';
 // Import your Authenticated Layout if you have one
 // import AuthenticatedLayout from '@/components/layouts/AuthenticatedLayout';
 
@@ -63,6 +65,9 @@ const EventsPage: NextPage = () => {
         });
       });
 
+      // Sort events by date (newest first)
+      eventsList.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
       setEvents(eventsList);
     } catch (err: any) {
       console.error('Error fetching events:', err);
@@ -87,27 +92,11 @@ const EventsPage: NextPage = () => {
     return <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />;
   }
 
-  // Card styles
-  const cardContainerStyle: React.CSSProperties = {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-    gap: '20px',
-    marginTop: '2rem',
-  };
-
-  const cardStyle: React.CSSProperties = {
-    border: '1px solid #e0e0e0',
-    borderRadius: '8px',
-    padding: '20px',
-    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-    backgroundColor: 'white',
-    cursor: 'pointer',
-    transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-  };
-
-  const cardHoverStyle: React.CSSProperties = {
-    transform: 'translateY(-5px)',
-    boxShadow: '0 5px 10px rgba(0,0,0,0.15)',
+  // Helper function to check if event date has passed
+  const isEventPast = (eventDate: string) => {
+    const today = new Date();
+    const event = new Date(eventDate);
+    return event < today;
   };
 
   return (
@@ -115,61 +104,80 @@ const EventsPage: NextPage = () => {
     // <AuthenticatedLayout>
     <AppLayout>
       <div>
-        <h1>Events</h1>
-        <p>Manage your events here.</p>
-        
-        <div style={{ marginTop: '1.5rem' }}>
-          <CreateEventButton onEventCreated={fetchUserEvents} />
+        {/* Styled Header */}
+        <div className={styles.headerContainer}>
+          <div className={styles.title}>
+            ניהול אירועים
+          </div>
+          <div className={styles.svgContainer}>
+            <Image 
+              src="/assets/events_head.svg" 
+              alt="Events Header"
+              width={312}
+              height={227}
+              style={{ maxWidth: '100%', height: 'auto' }}
+            />
+          </div>
         </div>
         
         {isLoading ? (
-          <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-            Loading your events...
+          <div className={styles.loadingText}>
+           ...טוען אירועים
           </div>
         ) : error ? (
-          <div style={{ marginTop: '2rem', color: 'red' }}>
+          <div className={styles.errorText}>
             {error}
           </div>
         ) : events.length === 0 ? (
-          <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-            <p>You haven't created any events yet.</p>
-            <p>Click the button above to create your first event!</p>
+          <div className={styles.createEventSection}>
+            <CreateEventButton onEventCreated={fetchUserEvents} />
+            <div className={styles.noEventsText}>
+              <p>לא יצרת עדיין שום אירוע.</p>
+              <p>לחץ על הכרטיס כדי ליצור אירוע חדש!</p>
+            </div>
           </div>
         ) : (
-          <div style={cardContainerStyle}>
-            {events.map(event => (
-              <div
-                key={event.id}
-                style={cardStyle}
-                onClick={() => handleEventClick(event.id)}
-                onMouseEnter={(e) => {
-                  Object.assign(e.currentTarget.style, cardHoverStyle);
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = '';
-                  e.currentTarget.style.boxShadow = cardStyle.boxShadow as string;
-                }}
-              >
-                <h3 style={{ margin: '0 0 10px 0' }}>{event.name}</h3>
-                <p style={{ margin: '5px 0', color: '#666' }}>
-                  <strong>Date:</strong> {new Date(event.date).toLocaleDateString()}
-                </p>
-                <p style={{ margin: '5px 0', color: '#666' }}>
-                  <strong>Type:</strong> {event.type}
-                </p>
-                <p style={{ margin: '5px 0', color: '#666' }}>
-                  <strong>Location:</strong> {event.location}
-                </p>
-                <div style={{ 
-                  marginTop: '15px', 
-                  fontSize: '14px',
-                  color: '#4CAF50',
-                  textAlign: 'right'
-                }}>
-                  Click to manage →
-                </div>
-              </div>
-            ))}
+          <div className={styles.cardWithCreateContainer}>
+            <CreateEventButton onEventCreated={fetchUserEvents} />
+            <div className={styles.eventsColumn}>
+              {events.map(event => {
+                const isPast = isEventPast(event.date);
+                return (
+                  <div
+                    key={event.id}
+                    className={isPast ? styles.cardPast : styles.card}
+                    onClick={() => handleEventClick(event.id)}
+                  >
+                    <div className={styles.cardContent}>
+                      <div className={isPast ? styles.eventTitlePast : styles.eventTitle}>
+                        {event.name}
+                      </div>
+                      <div className={styles.eventDetails}>
+                        <div className={isPast ? styles.detailItemPast : styles.detailItem}>
+                          <strong>תאריך:</strong> {new Date(event.date).toLocaleDateString()}
+                        </div>
+                        <div className={isPast ? styles.detailItemPast : styles.detailItem}>
+                          <strong>סוג:</strong> {event.type}
+                        </div>
+                        <div className={isPast ? styles.detailItemPast : styles.detailItem}>
+                          <strong>מיקום:</strong> {event.location}
+                        </div>
+                      </div>
+                      <div className={isPast ? styles.editTextPast : styles.editText}>
+                        עריכת האירוע
+                      </div>
+                    </div>
+                    <div className={styles.verticalDivider}></div>
+                    <div className={styles.thumbnail}>
+                      {/* Thumbnail placeholder */}
+                      <div className={isPast ? styles.thumbnailPlaceholderPast : styles.thumbnailPlaceholder}>
+                        תמונה ממוזערת
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
