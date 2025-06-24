@@ -122,7 +122,7 @@ const EventsPage: NextPage = () => {
         
         {isLoading ? (
           <div className={styles.loadingText}>
-            Loading your events...
+           ...טוען אירועים
           </div>
         ) : error ? (
           <div className={styles.errorText}>
@@ -132,8 +132,8 @@ const EventsPage: NextPage = () => {
           <div className={styles.createEventSection}>
             <CreateEventButton onEventCreated={fetchUserEvents} />
             <div className={styles.noEventsText}>
-              <p>You haven't created any events yet.</p>
-              <p>Click the card above to create your first event!</p>
+              <p>לא יצרת עדיין שום אירוע.</p>
+              <p>לחץ על הכרטיס כדי ליצור אירוע חדש!</p>
             </div>
           </div>
         ) : (
