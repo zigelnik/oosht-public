@@ -51,6 +51,14 @@ import styles from './[eventId].module.css';
 
 export const dynamic = 'force-dynamic';
 
+export async function getServerSideProps() {
+  // Disable static optimisation so that this dynamic route is always
+  // rendered at request time (needed for Vercel deployment)
+  return {
+    props: {},
+  };
+}
+
 const LiveFeedPage = () => {
   const router = useRouter();
   const { eventId } = router.query;

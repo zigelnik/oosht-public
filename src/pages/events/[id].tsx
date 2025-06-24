@@ -29,6 +29,14 @@ import { TabType } from '@/components/events/types';
 
 export const dynamic = 'force-dynamic';
 
+export async function getServerSideProps() {
+  // Disable static optimisation so that this dynamic route is always
+  // rendered at request time (needed for Vercel deployment)
+  return {
+    props: {},
+  };
+}
+
 const EventPage = () => {
   const router = useRouter();
   const { id } = router.query;
