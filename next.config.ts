@@ -5,17 +5,16 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  output: 'export', // Enables static export
   
   // Add rewrites for Firebase Auth action links
   async rewrites() {
     return [
-      {
-        source: '/__/auth/action',
-        destination: '/auth/action',
-      },
+      { source: '/__/auth/action', destination: '/auth/action', },
+      { source: '/__/auth/handler', destination: '/auth/handler' },
     ];
   },
+
+  output: 'standalone', // ensures dynamic server functions are bundled
 };
 
 export default nextConfig;
