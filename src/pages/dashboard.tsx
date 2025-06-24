@@ -120,7 +120,7 @@ const Dashboard: NextPage = () => {
 
   return (
     <AppLayout>
-      {showIntroModal && <FirstTimeModal onClose={handleCloseIntro} />}
+      {showIntroModal && <FirstTimeModal onClose={handleCloseIntro} firstEventId={upcomingEvent?.id || recentEvent?.id} />}
       <div className={styles.container}>
         {error && (
           <div style={{ color: 'red', marginBottom: '20px', padding: '10px', backgroundColor: '#ffe6e6', borderRadius: '4px' }}>

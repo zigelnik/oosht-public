@@ -17,7 +17,7 @@
   border-radius: 10px;
   max-width: 800px;
   width: 90%;
-  padding: 2rem 1.5rem;
+  padding: 2.0rem 2.5rem;
   position: relative;
   text-align: center;
   direction: rtl; /* Hebrew support */
@@ -25,29 +25,32 @@
 
 .closeButton {
   position: absolute;
-  top: 1rem;
-  left: 1rem;
+  top: 0.1rem;
+  left: 0.5rem;
   background: transparent;
   border: none;
-  font-size: 1.8rem;
+  font-size: 4rem;
   cursor: pointer;
   color: #f44336;
 }
 
 .title {
-  font-size: 2rem;
+  font-size: 1.0rem;
   margin-bottom: 1rem;
   color: #312f62;
 }
 
-.description {
-  font-size: 1rem;
-  margin-bottom: 1.5rem;
+.subtitle {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  font-family: var(--font-assistant, "Assistant", sans-serif);
+
 }
 
 .imageContainer {
   margin: 0 auto 1.5rem;
-  max-width: 300px;
+  max-width: 100%;
 }
 
 .navDots {
@@ -84,4 +87,173 @@
   border-radius: 6px;
   font-size: 1rem;
   cursor: pointer;
+}
+
+/* First slide custom layout */
+.firstSlide {
+  display: flex;
+  flex-direction: row-reverse; /* RTL: image on left */
+  gap: 2rem;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.description {
+  font-size: 1rem;
+  font-weight: 400;
+  color: #311F62;
+  font-family: var(--font-assistant, "Assistant", sans-serif);
+}
+
+.imageSection {
+  flex: 0 0 45%;
+}
+
+.phonesImage {
+  margin-top: 10%;
+  width: 120%;
+  height: auto;
+}
+.bannerImage {
+  margin-top: 20%;
+  width: 160%;
+  height: auto;
+}
+
+.textSection {
+  flex: 0 0 50%;
+  text-align: right;
+  font-family: var(--font-assistant, "Assistant", sans-serif);
+
+}
+
+.welcomeTitle {
+  font-family: var(--font-assistant, "Assistant", sans-serif);
+  font-size: 2.2rem;
+  line-height: 1.2;
+  margin: 0 0 1rem 0;
+}
+
+.welcomeRegular {
+  color: #311F62;
+  font-weight: 400;
+}
+
+.brandName {
+  color: #FF066C;
+  font-weight: 700;
+}
+
+/* Second slide layout */
+.secondSlide {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 2rem;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.textList {
+  flex: 0 0 50%;
+  text-align: right;
+}
+
+.stepSubtitle {
+  font-size: 32px;
+  font-weight: 700;
+  color: #311F62;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.stepDescription {
+  font-size: 20px;
+  font-weight: 400;
+  color: #311F62;
+  margin-bottom: 1rem;
+}
+
+.bullet {
+  color: #FF066C;
+  margin-left: 0.5rem;
+}
+
+/* Third slide layout */
+.thirdSlide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.5rem;
+}
+
+.thirdBanner {
+  width: 80%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.primaryBtn {
+  background: #FF066C;
+  color: #ffffff;
+  border: none;
+  padding: 0.9rem 3rem;
+  border-radius: 20px;
+  font-size: 26px;
+  font-family: var(--font-assistant, "Assistant", sans-serif);
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 1rem;
+}
+
+.secondaryBtn {
+  background: #ffffff;
+  color: #311F62;
+  border: 2px solid #311F62;
+  padding: 0.9rem 3rem;
+  border-radius: 20px;
+  font-size: 26px;
+  font-family: var(--font-assistant, "Assistant", sans-serif);
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 1rem;
+}
+
+.btnGroup {
+  display: grid;
+  flex-direction: row-reverse;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 1.5rem;
+  max-width: 500px;
+  flex-wrap: wrap;
+}
+
+.smallModal {
+  max-width: 650px;
+}
+
+.arrowIcon {
+  width: 18px;
+  height: 24px;
+  margin-left: 0.25rem;
+}
+
+.thirdList {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.thirdItem {
+  display: flex;
+  flex-direction: row-reverse; /* arrow on right */
+  align-items: center;
+  font-size: 26px;
+  font-weight: 700;
+  color: #311F62;
 } 
