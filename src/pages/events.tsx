@@ -6,6 +6,7 @@ import AppLayout from '@/components/layouts/AppLayout';
 import { CreateEventButton } from '@/components/events'; // Import the CreateEventButton component
 import { db } from '@/lib/firebaseConfig';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import Image from 'next/image';
 // Import your Authenticated Layout if you have one
 // import AuthenticatedLayout from '@/components/layouts/AuthenticatedLayout';
 
@@ -87,6 +88,44 @@ const EventsPage: NextPage = () => {
     return <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }} />;
   }
 
+  // Header styles
+  const headerContainerStyle: React.CSSProperties = {
+    width: '40.276rem',
+    height: '6.67025rem',
+    flexShrink: 0,
+    borderRadius: '0.87613rem',
+    background: '#C4ADEF',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '0 1rem',
+    margin: '0 auto 2rem auto',
+  };
+
+  const titleStyle: React.CSSProperties = {
+    display: 'flex',
+    width: '16.29563rem',
+    height: '3.67969rem',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    flexShrink: 0,
+    color: '#311F62',
+    textAlign: 'right',
+    fontFamily: 'Assistant, sans-serif',
+    fontSize: '2.76444rem',
+    fontStyle: 'normal',
+    fontWeight: 700,
+    lineHeight: '1.30681rem',
+  };
+
+  const svgContainerStyle: React.CSSProperties = {
+    display: 'flex',
+    width: '19.45063rem',
+    padding: '1.47663rem 0.35569rem 0rem 0.3055rem',
+    justifyContent: 'center',
+    alignItems: 'center',
+  };
+
   // Card styles
   const cardContainerStyle: React.CSSProperties = {
     display: 'grid',
@@ -115,8 +154,21 @@ const EventsPage: NextPage = () => {
     // <AuthenticatedLayout>
     <AppLayout>
       <div>
-        <h1>Events</h1>
-        <p>Manage your events here.</p>
+        {/* Styled Header */}
+        <div style={headerContainerStyle}>
+          <div style={titleStyle}>
+            ניהול אירועים
+          </div>
+          <div style={svgContainerStyle}>
+            <Image 
+              src="/assets/events_head.svg" 
+              alt="Events Header"
+              width={312}
+              height={227}
+              style={{ maxWidth: '100%', height: 'auto' }}
+            />
+          </div>
+        </div>
         
         <div style={{ marginTop: '1.5rem' }}>
           <CreateEventButton onEventCreated={fetchUserEvents} />
