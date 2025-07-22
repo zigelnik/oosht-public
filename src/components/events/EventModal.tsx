@@ -210,14 +210,13 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
   const modalContentStyle: React.CSSProperties = {
     borderRadius: '2.5rem',
     background: '#F2F2F2',
-    width: '38rem',
-    maxHeight: '90vh',
-    maxWidth: '90vw',
+    width: 'min(38rem, 95vw)',
+    maxHeight: '95vh',
     flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    padding: '2rem',
+    padding: 'clamp(1rem, 4vw, 2rem)',
     boxShadow: '0 4px 8px rgba(0, 0, 0, 0.2)',
     position: 'relative',
     overflow: 'auto',
@@ -227,34 +226,33 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
 
   const titleStyle: React.CSSProperties = {
     color: '#311F62',
-    textAlign: 'right',
+    textAlign: 'center',
     fontFamily: 'Assistant',
-    fontSize: '1.875rem',
+    fontSize: 'clamp(1.25rem, 4vw, 1.875rem)',
     fontStyle: 'normal',
     fontWeight: 700,
-    lineHeight: '1.75rem',
-    width: '15.75rem',
-    height: '1.75rem',
+    lineHeight: '1.2',
+    maxWidth: '15.75rem',
     flexShrink: 0,
-    marginBottom: '1rem'
+    marginBottom: 'clamp(0.5rem, 2vw, 1rem)'
   };
 
   const mainFrameStyle: React.CSSProperties = {
     display: 'flex',
     width: '100%',
-    maxWidth: '25.4375rem',
+    maxWidth: 'min(25.4375rem, 90vw)',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: '2rem'
+    gap: 'clamp(1rem, 3vw, 2rem)'
   };
 
   const formContainerStyle: React.CSSProperties = {
     display: 'flex',
     width: '100%',
-    maxWidth: '25.4375rem',
+    maxWidth: 'min(25.4375rem, 90vw)',
     flexDirection: 'column',
     alignItems: 'flex-end',
-    gap: '1.5625rem'
+    gap: 'clamp(1rem, 3vw, 1.5625rem)'
   };
 
   const fieldGroupStyle: React.CSSProperties = {
@@ -269,36 +267,36 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
     color: '#333',
     textAlign: 'right',
     fontFamily: 'Roboto',
-    fontSize: '1rem',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
     fontStyle: 'normal',
     fontWeight: 400,
-    lineHeight: '1.75rem',
+    lineHeight: '1.5',
     alignSelf: 'stretch'
   };
 
   const inputStyle: React.CSSProperties = {
-    height: '2.625rem',
+    height: 'clamp(2.5rem, 6vw, 2.625rem)',
     flexShrink: 0,
     alignSelf: 'stretch',
     borderRadius: '0.625rem',
     border: '1px solid #D9D9D9',
     background: 'rgba(217, 217, 217, 0.00)',
-    padding: '0.6875rem 1.25rem',
-    fontSize: '1rem',
+    padding: 'clamp(0.5rem, 2vw, 0.6875rem) clamp(1rem, 3vw, 1.25rem)',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
     fontFamily: 'Roboto',
     textAlign: 'right',
     direction: 'rtl'
   };
 
   const selectStyle: React.CSSProperties = {
-    height: '2.625rem',
+    height: 'clamp(2.5rem, 6vw, 2.625rem)',
     flexShrink: 0,
     alignSelf: 'stretch',
     borderRadius: '0.625rem',
     border: '1px solid #D9D9D9',
     background: 'rgba(217, 217, 217, 0.00)',
-    padding: '0.6875rem 1.25rem',
-    fontSize: '1rem',
+    padding: 'clamp(0.5rem, 2vw, 0.6875rem) clamp(1rem, 3vw, 1.25rem)',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
     fontFamily: 'Roboto',
     textAlign: 'right',
     direction: 'rtl'
@@ -307,9 +305,9 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
   const designSettingsButtonStyle: React.CSSProperties = {
     display: 'flex',
     width: '100%',
-    maxWidth: '25.4375rem',
-    height: '3.75rem',
-    padding: '0.875rem 2rem',
+    maxWidth: 'min(25.4375rem, 90vw)',
+    height: 'clamp(3rem, 7vw, 3.75rem)',
+    padding: 'clamp(0.75rem, 2vw, 0.875rem) clamp(1rem, 4vw, 2rem)',
     justifyContent: 'center',
     alignItems: 'center',
     gap: '0.625rem',
@@ -318,7 +316,7 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
     background: '#F5066C',
     border: 'none',
     color: 'white',
-    fontSize: '1rem',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
     fontFamily: 'Assistant',
     fontWeight: 600,
     cursor: 'pointer'
@@ -326,15 +324,19 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
 
   const buttonContainerStyle: React.CSSProperties = {
     display: 'flex',
-    gap: '1rem',
-    marginTop: '1rem'
+    flexDirection: 'row',
+    gap: 'clamp(0.5rem, 2vw, 1rem)',
+    marginTop: 'clamp(0.5rem, 2vw, 1rem)',
+    flexWrap: 'wrap',
+    justifyContent: 'center'
   };
 
   const cancelButtonStyle: React.CSSProperties = {
     display: 'flex',
-    width: '11.4375rem',
-    height: '3.5rem',
-    padding: '0.875rem 6.5rem',
+    width: 'clamp(9rem, 25vw, 11.4375rem)',
+    minWidth: '8rem',
+    height: 'clamp(3rem, 7vw, 3.5rem)',
+    padding: 'clamp(0.75rem, 2vw, 0.875rem) clamp(1rem, 3vw, 2rem)',
     justifyContent: 'center',
     alignItems: 'center',
     gap: '0.625rem',
@@ -343,7 +345,7 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
     background: '#F00',
     border: 'none',
     color: 'white',
-    fontSize: '1rem',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
     fontFamily: 'Assistant',
     fontWeight: 600,
     cursor: 'pointer'
@@ -351,9 +353,10 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
 
   const createButtonStyle: React.CSSProperties = {
     display: 'flex',
-    width: '11.4375rem',
-    height: '3.5rem',
-    padding: '0.875rem 6.5rem',
+    width: 'clamp(9rem, 25vw, 11.4375rem)',
+    minWidth: '8rem',
+    height: 'clamp(3rem, 7vw, 3.5rem)',
+    padding: 'clamp(0.75rem, 2vw, 0.875rem) clamp(1rem, 3vw, 2rem)',
     justifyContent: 'center',
     alignItems: 'center',
     gap: '0.625rem',
@@ -362,7 +365,7 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
     background: '#311F62',
     border: 'none',
     color: 'white',
-    fontSize: '1rem',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
     fontFamily: 'Assistant',
     fontWeight: 600,
     cursor: 'pointer',
@@ -375,6 +378,24 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
         {`
           .modal-content::-webkit-scrollbar {
             display: none;
+          }
+          
+          @media (max-width: 480px) {
+            .button-container {
+              flex-direction: column !important;
+              align-items: center;
+              gap: 0.75rem !important;
+            }
+            
+            .action-button {
+              width: 100% !important;
+              max-width: 280px !important;
+            }
+            
+            .modal-content {
+              margin: 0.5rem !important;
+              border-radius: 1.5rem !important;
+            }
           }
         `}
       </style>
@@ -466,19 +487,19 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
                     onChange={handleChange}
                     style={{
                       ...inputStyle,
-                      paddingRight: '3rem' // Make space for the icon
+                      paddingRight: 'clamp(2.5rem, 7vw, 3rem)' // Make space for the icon
                     }}
                     placeholder="הכנס מיקום אירוע"
                     required
                   />
                   <div style={{
                     position: 'absolute',
-                    right: '1rem',
+                    right: 'clamp(0.75rem, 2.5vw, 1rem)',
                     top: '50%',
                     transform: 'translateY(-50%)',
                     pointerEvents: 'none'
                   }}>
-                    <svg width="22" height="25" viewBox="0 0 22 25" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg width="22" height="25" viewBox="0 0 22 25" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: 'clamp(16px, 4vw, 22px)', height: 'auto' }}>
                       <path d="M11 24.4444C12.5217 24.4444 13.9517 24.1236 15.29 23.4819C16.6283 22.8403 17.7925 21.9694 18.7825 20.8694C19.7725 19.7694 20.5563 18.4759 21.1338 16.9889C21.7113 15.5019 22 13.913 22 12.2222C22 10.5315 21.7113 8.94259 21.1338 7.45556C20.5563 5.96852 19.7725 4.675 18.7825 3.575C17.7925 2.475 16.6283 1.60417 15.29 0.962501C13.9517 0.320834 12.5217 8.28622e-07 11 9.6165e-07C9.47833 1.09468e-06 8.04834 0.320835 6.71 0.962501C5.37167 1.60417 4.2075 2.475 3.2175 3.575C2.2275 4.675 1.44375 5.96852 0.866254 7.45556C0.288752 8.94259 2.82804e-06 10.5315 2.97585e-06 12.2222C3.12366e-06 13.913 0.288753 15.5019 0.866254 16.9889C1.44375 18.4759 2.2275 19.7694 3.2175 20.8694C4.2075 21.9694 5.37167 22.8403 6.71 23.4819C8.04834 24.1236 9.47834 24.4444 11 24.4444ZM11 18.9444C10.175 18.0278 9.44167 17.0806 8.8 16.1028C8.25 15.2676 7.74584 14.3509 7.2875 13.3528C6.82917 12.3546 6.6 11.3667 6.6 10.3889C6.6 9.04445 7.03084 7.89352 7.8925 6.93611C8.75417 5.97871 9.79 5.5 11 5.5C12.21 5.5 13.2458 5.9787 14.1075 6.93611C14.9692 7.89352 15.4 9.04444 15.4 10.3889C15.4 11.3667 15.1708 12.3546 14.7125 13.3528C14.2542 14.3509 13.75 15.2676 13.2 16.1028C12.5583 17.0806 11.825 18.0278 11 18.9444ZM11 12.2222C11.4583 12.2222 11.8479 12.044 12.1688 11.6875C12.4896 11.331 12.65 10.8981 12.65 10.3889C12.65 9.87963 12.4896 9.44676 12.1688 9.09028C11.8479 8.7338 11.4583 8.55556 11 8.55556C10.5417 8.55556 10.1521 8.7338 9.83125 9.09028C9.51042 9.44676 9.35 9.87963 9.35 10.3889C9.35 10.8981 9.51042 11.331 9.83125 11.6875C10.1521 12.044 10.5417 12.2222 11 12.2222Z" fill="#311F62"/>
                     </svg>
                   </div>
@@ -637,11 +658,12 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
             )}
             
             {/* Action Buttons */}
-            <div style={buttonContainerStyle}>
+            <div style={buttonContainerStyle} className="button-container">
               <button 
                 type="button" 
                 onClick={onClose}
                 style={cancelButtonStyle}
+                className="action-button"
                 disabled={isSubmitting}
               >
                 ביטול
@@ -649,6 +671,7 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
               <button 
                 type="submit" 
                 style={createButtonStyle}
+                className="action-button"
                 disabled={isSubmitting}
               >
                 {isSubmitting ? 'יוצר...' : 'צור אירוע'}
