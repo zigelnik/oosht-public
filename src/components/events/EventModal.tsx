@@ -35,30 +35,29 @@ interface EventFormData {
 }
 
 const eventTypes = [
-  'Wedding',
-  'Birthday',
-  'Conference',
-  'Corporate',
-  'Party',
-  'Other'
+  'חתונה',
+  'יום הולדת',
+  'כנס',
+  'אירוע עסקי',
+  'מסיבה',
+  'אחר'
 ];
 
 const themeOptions = [
-  'Default',
-  'Modern',
-  'Classic',
-  'Elegant',
-  'Playful',
-  'Minimal'
+  'ברירת מחדל',
+  'מודרני',
+  'קלאסי',
+  'אלגנטי',
+  'שובב',
+  'מינימלי'
 ];
 
 const fontOptions = [
-  'Arial, sans-serif',
-  'Verdana, sans-serif',
-  'Helvetica, sans-serif',
-  'Georgia, serif',
-  'Times New Roman, serif',
-  'Courier New, monospace'
+  'Assistant, sans-serif',
+  'Roboto, sans-serif',
+  'Heebo, sans-serif',
+  'Open Sans Hebrew, sans-serif',
+  'Noto Sans Hebrew, sans-serif'
 ];
 
 const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated }) => {
@@ -67,13 +66,13 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
   const [formData, setFormData] = useState<EventFormData>({
     name: '',
     date: '',
-    type: 'Wedding', // Default value
+    type: 'חתונה', // Default value
     location: '',
     designSettings: {
-      theme: 'Default',
+      theme: 'ברירת מחדל',
       primaryColor: '#4CAF50',
       secondaryColor: '#2196F3',
-      font: 'Arial, sans-serif',
+      font: 'Assistant, sans-serif',
       logoUrl: '',
     }
   });
@@ -111,90 +110,72 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
     const file = e.target.files?.[0];
     if (file) {
       setLogoFile(file);
-      const fileReader = new FileReader();
-      fileReader.onloadend = () => {
-        setLogoPreview(fileReader.result as string);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setLogoPreview(e.target?.result as string);
       };
-      fileReader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const uploadLogo = async (eventId: string): Promise<string> => {
+    if (!logoFile) return '';
+    
+    const storage = getStorage();
+    const storageRef = ref(storage, `event-logos/${eventId}/${logoFile.name}`);
+    
+    try {
+      const uploadResult = await uploadBytes(storageRef, logoFile);
+      const downloadURL = await getDownloadURL(uploadResult.ref);
+      return downloadURL;
+    } catch (error) {
+      console.error('Error uploading logo:', error);
+      throw new Error('Failed to upload logo');
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccess(false);
     
     if (!user) {
       setError('You must be logged in to create an event');
       return;
     }
-    
-    // Validate form data
-    if (!formData.name || !formData.date || !formData.type || !formData.location) {
-      setError('Please fill out all required fields');
-      return;
-    }
-    
+
+    setIsSubmitting(true);
+    setError('');
+
     try {
-      setIsSubmitting(true);
-      
-      // If logo file is selected, upload it to Firebase Storage
-      let logoUrl = formData.designSettings.logoUrl;
-      if (logoFile) {
-        const storage = getStorage();
-        const storageRef = ref(storage, `eventLogos/${user.uid}/${Date.now()}_${logoFile.name}`);
-        await uploadBytes(storageRef, logoFile);
-        logoUrl = await getDownloadURL(storageRef);
-      }
-      
-      // Create event document in 'events' collection
-      const eventRef = await addDoc(collection(db, 'events'), {
+      // Create event document in Firestore
+      const eventDoc = await addDoc(collection(db, 'events'), {
         name: formData.name,
         date: formData.date,
         type: formData.type,
         location: formData.location,
         userId: user.uid,
         createdAt: serverTimestamp(),
-        designSettings: {
-          ...formData.designSettings,
-          logoUrl
-        }
+        designSettings: formData.designSettings,
+        // Initialize empty arrays for posts and attendees
+        posts: [],
+        attendees: []
       });
-      
-      // Update user document to add this event to their events array
-      const userRef = doc(db, 'users', user.uid);
-      
-      // Use a different approach that works whether or not the array exists yet
-      try {
-        // First try to update assuming the array exists
-        await updateDoc(userRef, {
-          events: arrayUnion(eventRef.id)
-        });
-      } catch (error) {
-        // If that fails, set the events field with a new array containing just this event
-        await updateDoc(userRef, {
-          events: [eventRef.id]
-        });
+
+      // Upload logo if provided and update event document
+      if (logoFile) {
+        try {
+          const logoUrl = await uploadLogo(eventDoc.id);
+          await updateDoc(doc(db, 'events', eventDoc.id), {
+            'designSettings.logoUrl': logoUrl
+          });
+        } catch (logoError) {
+          console.error('Error uploading logo, but event was created:', logoError);
+          // Don't fail the entire operation if logo upload fails
+        }
       }
-      
+
       setSuccess(true);
-      setFormData({
-        name: '',
-        date: '',
-        type: 'Wedding',
-        location: '',
-        designSettings: {
-          theme: 'Default',
-          primaryColor: '#4CAF50',
-          secondaryColor: '#2196F3',
-          font: 'Arial, sans-serif',
-          logoUrl: '',
-        }
-      });
-      setLogoFile(null);
-      setLogoPreview('');
       
-      // Call the callback if provided to refresh the events list
+      // Call the callback to refresh the events list
       if (onEventCreated) {
         onEventCreated();
       }
@@ -222,150 +203,348 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 1000
+    zIndex: 1000,
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const modalContentStyle: React.CSSProperties = {
-    backgroundColor: 'white',
-    padding: '20px',
-    borderRadius: '8px',
-    maxWidth: '500px',
-    width: '100%',
-    boxShadow: '0 4px 8px rgba(0, 0, 0, 0.2)'
+    borderRadius: '2.5rem',
+    background: '#F2F2F2',
+    width: 'min(38rem, 95vw)',
+    maxHeight: '95vh',
+    flexShrink: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    padding: 'clamp(1rem, 4vw, 2rem)',
+    boxShadow: '0 4px 8px rgba(0, 0, 0, 0.2)',
+    position: 'relative',
+    overflow: 'auto',
+    scrollbarWidth: 'none', // Firefox
+    msOverflowStyle: 'none' // IE/Edge
   };
 
-  const formGroupStyle: React.CSSProperties = {
-    marginBottom: '15px'
+  const titleStyle: React.CSSProperties = {
+    color: '#311F62',
+    textAlign: 'center',
+    fontFamily: 'Assistant',
+    fontSize: 'clamp(1.25rem, 4vw, 1.875rem)',
+    fontStyle: 'normal',
+    fontWeight: 700,
+    lineHeight: '1.2',
+    maxWidth: '15.75rem',
+    flexShrink: 0,
+    marginBottom: 'clamp(0.5rem, 2vw, 1rem)'
+  };
+
+  const mainFrameStyle: React.CSSProperties = {
+    display: 'flex',
+    width: '100%',
+    maxWidth: 'min(25.4375rem, 90vw)',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 'clamp(1rem, 3vw, 2rem)'
+  };
+
+  const formContainerStyle: React.CSSProperties = {
+    display: 'flex',
+    width: '100%',
+    maxWidth: 'min(25.4375rem, 90vw)',
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    gap: 'clamp(1rem, 3vw, 1.5625rem)'
+  };
+
+  const fieldGroupStyle: React.CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: '0.5rem',
+    alignSelf: 'stretch'
+  };
+
+  const labelStyle: React.CSSProperties = {
+    color: '#333',
+    textAlign: 'right',
+    fontFamily: 'Roboto',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
+    fontStyle: 'normal',
+    fontWeight: 400,
+    lineHeight: '1.5',
+    alignSelf: 'stretch'
   };
 
   const inputStyle: React.CSSProperties = {
-    width: '100%',
-    padding: '10px',
-    border: '1px solid #ddd',
-    borderRadius: '4px',
-    fontSize: '16px'
+    height: 'clamp(2.5rem, 6vw, 2.625rem)',
+    flexShrink: 0,
+    alignSelf: 'stretch',
+    borderRadius: '0.625rem',
+    border: '1px solid #D9D9D9',
+    background: 'rgba(217, 217, 217, 0.00)',
+    padding: 'clamp(0.5rem, 2vw, 0.6875rem) clamp(1rem, 3vw, 1.25rem)',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
+    fontFamily: 'Roboto',
+    textAlign: 'right',
+    direction: 'rtl'
   };
 
-  const buttonStyle: React.CSSProperties = {
-    padding: '10px 20px',
-    backgroundColor: '#4CAF50',
-    color: 'white',
+  const selectStyle: React.CSSProperties = {
+    height: 'clamp(2.5rem, 6vw, 2.625rem)',
+    flexShrink: 0,
+    alignSelf: 'stretch',
+    borderRadius: '0.625rem',
+    border: '1px solid #D9D9D9',
+    background: 'rgba(217, 217, 217, 0.00)',
+    padding: 'clamp(0.5rem, 2vw, 0.6875rem) clamp(1rem, 3vw, 1.25rem)',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
+    fontFamily: 'Roboto',
+    textAlign: 'right',
+    direction: 'rtl'
+  };
+
+  const designSettingsButtonStyle: React.CSSProperties = {
+    display: 'flex',
+    width: '100%',
+    maxWidth: 'min(25.4375rem, 90vw)',
+    height: 'clamp(3rem, 7vw, 3.75rem)',
+    padding: 'clamp(0.75rem, 2vw, 0.875rem) clamp(1rem, 4vw, 2rem)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '0.625rem',
+    flexShrink: 0,
+    borderRadius: '0.5rem',
+    background: '#F5066C',
     border: 'none',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    marginRight: '10px',
-    fontSize: '16px'
+    color: 'white',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
+    fontFamily: 'Assistant',
+    fontWeight: 600,
+    cursor: 'pointer'
+  };
+
+  const buttonContainerStyle: React.CSSProperties = {
+    display: 'flex',
+    flexDirection: 'row',
+    gap: 'clamp(0.5rem, 2vw, 1rem)',
+    marginTop: 'clamp(0.5rem, 2vw, 1rem)',
+    flexWrap: 'wrap',
+    justifyContent: 'center'
   };
 
   const cancelButtonStyle: React.CSSProperties = {
-    ...buttonStyle,
-    backgroundColor: '#f44336'
+    display: 'flex',
+    width: 'clamp(9rem, 25vw, 11.4375rem)',
+    minWidth: '8rem',
+    height: 'clamp(3rem, 7vw, 3.5rem)',
+    padding: 'clamp(0.75rem, 2vw, 0.875rem) clamp(1rem, 3vw, 2rem)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '0.625rem',
+    flexShrink: 0,
+    borderRadius: '0.5rem',
+    background: '#F00',
+    border: 'none',
+    color: 'white',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
+    fontFamily: 'Assistant',
+    fontWeight: 600,
+    cursor: 'pointer'
   };
 
-  const toggleButtonStyle: React.CSSProperties = {
-    padding: '8px 16px',
-    backgroundColor: '#2196F3',
-    color: 'white',
+  const createButtonStyle: React.CSSProperties = {
+    display: 'flex',
+    width: 'clamp(9rem, 25vw, 11.4375rem)',
+    minWidth: '8rem',
+    height: 'clamp(3rem, 7vw, 3.5rem)',
+    padding: 'clamp(0.75rem, 2vw, 0.875rem) clamp(1rem, 3vw, 2rem)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '0.625rem',
+    flexShrink: 0,
+    borderRadius: '0.5rem',
+    background: '#311F62',
     border: 'none',
-    borderRadius: '4px',
+    color: 'white',
+    fontSize: 'clamp(0.875rem, 2.5vw, 1rem)',
+    fontFamily: 'Assistant',
+    fontWeight: 600,
     cursor: 'pointer',
-    marginTop: '5px',
-    marginBottom: '15px',
-    fontSize: '14px',
-    display: 'inline-block'
+    opacity: isSubmitting ? 0.7 : 1
   };
 
   return (
     <div style={modalOverlayStyle} onClick={onClose}>
+      <style>
+        {`
+          .modal-content::-webkit-scrollbar {
+            display: none;
+          }
+          
+          @media (max-width: 480px) {
+            .button-container {
+              flex-direction: column !important;
+              align-items: center;
+              gap: 0.75rem !important;
+            }
+            
+            .action-button {
+              width: 100% !important;
+              max-width: 280px !important;
+            }
+            
+            .modal-content {
+              margin: 0.5rem !important;
+              border-radius: 1.5rem !important;
+            }
+          }
+        `}
+      </style>
       <div 
         style={modalContentStyle}
-        onClick={e => e.stopPropagation()} // Prevent closing when clicking inside modal
+        className="modal-content"
+        onClick={e => e.stopPropagation()}
       >
-        <h2>Create New Event</h2>
+        <div style={titleStyle}>
+          צור אירוע חדש
+        </div>
         
         {success ? (
-          <div style={{ color: 'green', marginBottom: '15px' }}>
-            Event created successfully!
+          <div style={{ 
+            color: '#4CAF50', 
+            fontSize: '1.2rem', 
+            fontWeight: 600,
+            textAlign: 'center',
+            fontFamily: 'Assistant'
+          }}>
+            אירוע נוצר בהצלחה!
           </div>
         ) : (
-          <form onSubmit={handleSubmit}>
-            <div style={formGroupStyle}>
-              <label htmlFor="name">Event Name</label>
-              <input
-                type="text"
-                id="name"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                style={inputStyle}
-                placeholder="Enter event name"
-                required
-              />
-            </div>
-            
-            <div style={formGroupStyle}>
-              <label htmlFor="date">Event Date</label>
-              <input
-                type="date"
-                id="date"
-                name="date"
-                value={formData.date}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-              />
-            </div>
-            
-            <div style={formGroupStyle}>
-              <label htmlFor="type">Event Type</label>
-              <select
-                id="type"
-                name="type"
-                value={formData.type}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-              >
-                {eventTypes.map(type => (
-                  <option key={type} value={type}>{type}</option>
-                ))}
-              </select>
-            </div>
-            
-            <div style={formGroupStyle}>
-              <label htmlFor="location">Event Location</label>
-              <input
-                type="text"
-                id="location"
-                name="location"
-                value={formData.location}
-                onChange={handleChange}
-                style={inputStyle}
-                placeholder="Enter event location"
-                required
-              />
+          <form onSubmit={handleSubmit} style={mainFrameStyle}>
+            <div style={formContainerStyle}>
+              {/* Event Name Field */}
+              <div style={fieldGroupStyle}>
+                <label htmlFor="name" style={labelStyle}>
+                  איך נקרא לאירוע?
+                </label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  style={inputStyle}
+                  placeholder="הכנס שם אירוע"
+                  required
+                />
+              </div>
+              
+              {/* Date Field */}
+              <div style={fieldGroupStyle}>
+                <label htmlFor="date" style={labelStyle}>
+                  תאריך
+                </label>
+                <input
+                  type="date"
+                  id="date"
+                  name="date"
+                  value={formData.date}
+                  onChange={handleChange}
+                  style={inputStyle}
+                  required
+                />
+              </div>
+              
+              {/* Event Type Field */}
+              <div style={fieldGroupStyle}>
+                <label htmlFor="type" style={labelStyle}>
+                  סוג אירוע
+                </label>
+                <select
+                  id="type"
+                  name="type"
+                  value={formData.type}
+                  onChange={handleChange}
+                  style={selectStyle}
+                  required
+                >
+                  {eventTypes.map(type => (
+                    <option key={type} value={type}>{type}</option>
+                  ))}
+                </select>
+              </div>
+              
+              {/* Location Field */}
+              <div style={fieldGroupStyle}>
+                <label htmlFor="location" style={labelStyle}>
+                  מיקום
+                </label>
+                <div style={{ position: 'relative', width: '100%' }}>
+                  <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    value={formData.location}
+                    onChange={handleChange}
+                    style={{
+                      ...inputStyle,
+                      paddingRight: 'clamp(2.5rem, 7vw, 3rem)' // Make space for the icon
+                    }}
+                    placeholder="הכנס מיקום אירוע"
+                    required
+                  />
+                  <div style={{
+                    position: 'absolute',
+                    right: 'clamp(0.75rem, 2.5vw, 1rem)',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    pointerEvents: 'none'
+                  }}>
+                    <svg width="22" height="25" viewBox="0 0 22 25" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: 'clamp(16px, 4vw, 22px)', height: 'auto' }}>
+                      <path d="M11 24.4444C12.5217 24.4444 13.9517 24.1236 15.29 23.4819C16.6283 22.8403 17.7925 21.9694 18.7825 20.8694C19.7725 19.7694 20.5563 18.4759 21.1338 16.9889C21.7113 15.5019 22 13.913 22 12.2222C22 10.5315 21.7113 8.94259 21.1338 7.45556C20.5563 5.96852 19.7725 4.675 18.7825 3.575C17.7925 2.475 16.6283 1.60417 15.29 0.962501C13.9517 0.320834 12.5217 8.28622e-07 11 9.6165e-07C9.47833 1.09468e-06 8.04834 0.320835 6.71 0.962501C5.37167 1.60417 4.2075 2.475 3.2175 3.575C2.2275 4.675 1.44375 5.96852 0.866254 7.45556C0.288752 8.94259 2.82804e-06 10.5315 2.97585e-06 12.2222C3.12366e-06 13.913 0.288753 15.5019 0.866254 16.9889C1.44375 18.4759 2.2275 19.7694 3.2175 20.8694C4.2075 21.9694 5.37167 22.8403 6.71 23.4819C8.04834 24.1236 9.47834 24.4444 11 24.4444ZM11 18.9444C10.175 18.0278 9.44167 17.0806 8.8 16.1028C8.25 15.2676 7.74584 14.3509 7.2875 13.3528C6.82917 12.3546 6.6 11.3667 6.6 10.3889C6.6 9.04445 7.03084 7.89352 7.8925 6.93611C8.75417 5.97871 9.79 5.5 11 5.5C12.21 5.5 13.2458 5.9787 14.1075 6.93611C14.9692 7.89352 15.4 9.04444 15.4 10.3889C15.4 11.3667 15.1708 12.3546 14.7125 13.3528C14.2542 14.3509 13.75 15.2676 13.2 16.1028C12.5583 17.0806 11.825 18.0278 11 18.9444ZM11 12.2222C11.4583 12.2222 11.8479 12.044 12.1688 11.6875C12.4896 11.331 12.65 10.8981 12.65 10.3889C12.65 9.87963 12.4896 9.44676 12.1688 9.09028C11.8479 8.7338 11.4583 8.55556 11 8.55556C10.5417 8.55556 10.1521 8.7338 9.83125 9.09028C9.51042 9.44676 9.35 9.87963 9.35 10.3889C9.35 10.8981 9.51042 11.331 9.83125 11.6875C10.1521 12.044 10.5417 12.2222 11 12.2222Z" fill="#311F62"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
             </div>
 
+            {/* Design Settings Button */}
             <button 
               type="button" 
               onClick={() => setShowDesignSettings(!showDesignSettings)}
-              style={toggleButtonStyle}
+              style={designSettingsButtonStyle}
             >
-              {showDesignSettings ? 'Hide Design Settings' : 'Customize Design Settings (Optional)'}
+              הגדרות עיצוב
             </button>
 
+            {/* Design Settings Section */}
             {showDesignSettings && (
-              <>
-                <h3 style={{ marginTop: '10px', marginBottom: '10px' }}>Design Settings</h3>
+              <div style={{
+                ...formContainerStyle,
+                background: 'white',
+                borderRadius: '1rem',
+                padding: '1.5rem',
+                marginTop: '1rem'
+              }}>
+                <h3 style={{ 
+                  color: '#311F62', 
+                  fontFamily: 'Assistant',
+                  fontSize: '1.25rem',
+                  fontWeight: 600,
+                  marginBottom: '1rem',
+                  textAlign: 'right',
+                  alignSelf: 'stretch'
+                }}>
+                  הגדרות עיצוב מתקדמות
+                </h3>
                 
-                <div style={formGroupStyle}>
-                  <label htmlFor="theme">Theme</label>
+                <div style={fieldGroupStyle}>
+                  <label htmlFor="theme" style={labelStyle}>ערכת נושא</label>
                   <select
                     id="theme"
                     name="designSettings.theme"
                     value={formData.designSettings.theme}
                     onChange={handleChange}
-                    style={inputStyle}
+                    style={selectStyle}
                   >
                     {themeOptions.map(theme => (
                       <option key={theme} value={theme}>{theme}</option>
@@ -373,16 +552,16 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
                   </select>
                 </div>
                 
-                <div style={formGroupStyle}>
-                  <label htmlFor="primaryColor">Primary Color</label>
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                <div style={fieldGroupStyle}>
+                  <label htmlFor="primaryColor" style={labelStyle}>צבע ראשי</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <input
                       type="color"
                       id="primaryColor"
                       name="designSettings.primaryColor"
                       value={formData.designSettings.primaryColor}
                       onChange={handleChange}
-                      style={{ marginRight: '10px', width: '50px', height: '40px' }}
+                      style={{ width: '3rem', height: '2.625rem', borderRadius: '0.5rem', border: 'none' }}
                     />
                     <input
                       type="text"
@@ -394,16 +573,16 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
                   </div>
                 </div>
                 
-                <div style={formGroupStyle}>
-                  <label htmlFor="secondaryColor">Secondary Color</label>
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                <div style={fieldGroupStyle}>
+                  <label htmlFor="secondaryColor" style={labelStyle}>צבע משני</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <input
                       type="color"
                       id="secondaryColor"
                       name="designSettings.secondaryColor"
                       value={formData.designSettings.secondaryColor}
                       onChange={handleChange}
-                      style={{ marginRight: '10px', width: '50px', height: '40px' }}
+                      style={{ width: '3rem', height: '2.625rem', borderRadius: '0.5rem', border: 'none' }}
                     />
                     <input
                       type="text"
@@ -415,14 +594,14 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
                   </div>
                 </div>
                 
-                <div style={formGroupStyle}>
-                  <label htmlFor="font">Font</label>
+                <div style={fieldGroupStyle}>
+                  <label htmlFor="font" style={labelStyle}>גופן</label>
                   <select
                     id="font"
                     name="designSettings.font"
                     value={formData.designSettings.font}
                     onChange={handleChange}
-                    style={inputStyle}
+                    style={selectStyle}
                   >
                     {fontOptions.map(font => (
                       <option key={font} value={font}>{font}</option>
@@ -430,8 +609,8 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
                   </select>
                 </div>
                 
-                <div style={formGroupStyle}>
-                  <label htmlFor="logo">Event Logo</label>
+                <div style={fieldGroupStyle}>
+                  <label htmlFor="logo" style={labelStyle}>לוגו אירוע</label>
                   <input
                     type="file"
                     id="logo"
@@ -441,45 +620,61 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
                     accept="image/*"
                     style={{ display: 'none' }}
                   />
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
                     {logoPreview && (
-                      <div style={{ marginBottom: '10px', maxWidth: '200px' }}>
-                        <img src={logoPreview} alt="Logo preview" style={{ width: '100%' }} />
+                      <div style={{ maxWidth: '200px', borderRadius: '0.5rem', overflow: 'hidden' }}>
+                        <img src={logoPreview} alt="תצוגה מקדימה של הלוגו" style={{ width: '100%', height: 'auto' }} />
                       </div>
                     )}
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      style={{ ...buttonStyle, backgroundColor: '#2196F3', marginTop: '10px' }}
+                      style={{
+                        ...inputStyle,
+                        background: '#2196F3',
+                        color: 'white',
+                        border: 'none',
+                        cursor: 'pointer',
+                        textAlign: 'center'
+                      }}
                     >
-                      Select Logo Image
+                      בחר תמונת לוגו
                     </button>
                   </div>
                 </div>
-              </>
+              </div>
             )}
             
             {error && (
-              <div style={{ color: 'red', marginBottom: '15px' }}>
+              <div style={{ 
+                color: '#F00', 
+                fontSize: '1rem', 
+                fontFamily: 'Assistant',
+                textAlign: 'center',
+                marginTop: '1rem'
+              }}>
                 {error}
               </div>
             )}
             
-            <div>
-              <button 
-                type="submit" 
-                style={{...buttonStyle, opacity: isSubmitting ? 0.7 : 1}}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Creating...' : 'Create Event'}
-              </button>
+            {/* Action Buttons */}
+            <div style={buttonContainerStyle} className="button-container">
               <button 
                 type="button" 
                 onClick={onClose}
                 style={cancelButtonStyle}
+                className="action-button"
                 disabled={isSubmitting}
               >
-                Cancel
+                ביטול
+              </button>
+              <button 
+                type="submit" 
+                style={createButtonStyle}
+                className="action-button"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? 'יוצר...' : 'צור אירוע'}
               </button>
             </div>
           </form>
