@@ -30,7 +30,7 @@ import {
 
 // Import types and utilities
 import { EventData, Post } from '@/components/liveFeed/types';
-import { fileToBase64, formatPostTime } from '@/components/liveFeed/utils';
+import { formatPostTime } from '@/components/liveFeed/utils';
 import { 
   MAX_IMAGE_SIZE, 
   getThemeStyles, 
@@ -350,11 +350,7 @@ const LiveFeedPage = () => {
         return;
       }
       
-      // Check file size
-      if (file.size > MAX_IMAGE_SIZE) {
-        setImageError(`Image is too large. Maximum size is ${MAX_IMAGE_SIZE / 1024}KB.`);
-        return;
-      }
+      // No size limit when using Cloudflare Images storage
       
       // Set loading state first, so the UI is responsive
       setIsSending(true);
@@ -443,30 +439,53 @@ const LiveFeedPage = () => {
     
     try {
       let postType = 'text';
-      let imageData = null;
+      let cloudflareImageData: {
+        cfImageId?: string;
+        filename?: string;
+        uploadedAt?: string;
+        metadata?: Record<string, any>;
+      } = {};
       
-      // If we have an image, convert it to Base64
+      // If we have an image, upload via Cloudflare Images Direct Upload
       if (selectedImage) {
         try {
-          imageData = await fileToBase64(selectedImage);
           postType = 'image';
-          
-          // Only perform the second check if the NSFW model is ready
-          if (nsfwModelReady) {
-            console.log('Performing final NSFW check before submission...');
-            // This is intentionally redundant - a final safety check
-            const nsfwCheckResult = await checkImageForNSFW(imageData);
-            if (nsfwCheckResult.isNSFW) {
-              setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
-              setIsSending(false);
-              return;
-            }
-          } else {
-            console.warn('Skipping final NSFW check - model not ready');
+          // Request a direct-upload URL from our API
+          const directRes = await fetch('/api/images/direct-upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: selectedImage.name, metadata: { eventId } })
+          });
+          if (!directRes.ok) {
+            const errBody = await directRes.text();
+            console.error('Direct-upload API failed:', directRes.status, errBody);
+            throw new Error('Failed to create direct upload');
           }
+          const { uploadURL } = await directRes.json();
+
+          // Upload form-data with the actual file to Cloudflare Images
+          const formData = new FormData();
+          formData.append('file', selectedImage, selectedImage.name);
+          const uploadResp = await fetch(uploadURL, { method: 'POST', body: formData });
+          if (!uploadResp.ok) throw new Error('Cloudflare Images upload failed');
+          const uploadJson = await uploadResp.json();
+          const result = uploadJson?.result;
+          const imageId: string | undefined = result?.id;
+          const filename: string | undefined = result?.filename;
+          const uploaded: string | undefined = result?.uploaded;
+          const metadata: Record<string, any> | undefined = result?.meta || result?.metadata;
+
+          if (!imageId) throw new Error('Upload succeeded but no image id returned');
+
+          cloudflareImageData = {
+            cfImageId: imageId,
+            filename,
+            uploadedAt: uploaded,
+            metadata
+          };
         } catch (err) {
-          console.error('Error processing image:', err);
-          setImageError('Failed to process the image. Please try again.');
+          console.error('Error uploading image:', err);
+          setImageError('Failed to upload the image. Please try again.');
           setIsSending(false);
           return;
         }
@@ -486,7 +505,7 @@ const LiveFeedPage = () => {
         eventId: eventId,
         createdAt: serverTimestamp(),
         type: postType,
-        imageData: imageData,
+        ...cloudflareImageData,
         status: postStatus,
         isAuthenticated: isAuthenticated,
         userId: isAuthenticated ? user?.uid : null
