@@ -16,7 +16,7 @@ type Data =
 const accessKeyId = process.env.CF_R2_ACCESS_KEY as string | undefined;
 const secretAccessKey = process.env.CF_R2_SECRET_KEY as string | undefined;
 const endpoint = 'https://68db7bd66cb8b4077c83181519c77b9d.r2.cloudflarestorage.com';
-const bucket = 'oosht';
+const bucket = process.env.R2_BUCKET as string;
 const publicBaseUrl = process.env.R2_PUBLIC_BASE_URL as string | undefined;
 
 const s3Client = (() => {
