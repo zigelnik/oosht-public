@@ -132,7 +132,7 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
     <div className={styles.carouselContainer}>
       <div className={styles.imageContainer}>
         <img
-          src={currentImage?.cfImageId ? `https://imagedelivery.net/${process.env.NEXT_PUBLIC_CF_IMAGES_ACCOUNT_HASH}/${currentImage.cfImageId}/${process.env.NEXT_PUBLIC_CF_IMAGES_DEFAULT_VARIANT || 'public'}` : undefined}
+          src={currentImage?.imageUrl}
           alt={`Photo by ${currentImage?.guestName}`}
           className={styles.carouselImage}
         />

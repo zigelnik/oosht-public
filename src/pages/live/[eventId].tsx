@@ -350,7 +350,12 @@ const LiveFeedPage = () => {
         return;
       }
       
-      // No size limit when using Cloudflare Images storage
+      // Cloudflare Images limit: 10 MiB via API
+      const maxBytes = 10 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        setImageError('Image too large. Max 10 MiB for uploads.');
+        return;
+      }
       
       // Set loading state first, so the UI is responsive
       setIsSending(true);
@@ -359,10 +364,22 @@ const LiveFeedPage = () => {
       // This provides better UX while checks are happening
       setSelectedImage(file);
       
-      // Create preview
+      // Create preview & dimension validation (<= 12,000 px per side)
       const reader = new FileReader();
       reader.onloadend = () => {
-        setImagePreview(reader.result as string);
+        const dataUrl = reader.result as string;
+        const img = new Image();
+        img.onload = () => {
+          if (img.width > 12000 || img.height > 12000) {
+            setImageError('Image dimensions exceed 12,000px in width or height.');
+            setSelectedImage(null);
+            setImagePreview(null);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            return;
+          }
+          setImagePreview(dataUrl);
+        };
+        img.src = dataUrl;
       };
       reader.readAsDataURL(file);
       
@@ -439,50 +456,37 @@ const LiveFeedPage = () => {
     
     try {
       let postType = 'text';
-      let cloudflareImageData: {
-        cfImageId?: string;
-        filename?: string;
-        uploadedAt?: string;
-        metadata?: Record<string, any>;
-      } = {};
+      let imageUrl: string | null = null;
       
       // If we have an image, upload via Cloudflare Images Direct Upload
       if (selectedImage) {
         try {
           postType = 'image';
-          // Request a direct-upload URL from our API
-          const directRes = await fetch('/api/images/direct-upload', {
+          // Request an R2 presigned PUT URL
+          const presignRes = await fetch('/api/r2/upload-url', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ filename: selectedImage.name, metadata: { eventId } })
+            body: JSON.stringify({ contentType: selectedImage.type, eventId })
           });
-          if (!directRes.ok) {
-            const errBody = await directRes.text();
-            console.error('Direct-upload API failed:', directRes.status, errBody);
-            throw new Error('Failed to create direct upload');
+          if (!presignRes.ok) {
+            const msg = await presignRes.text().catch(() => '');
+            console.error('R2 presign failed:', presignRes.status, msg);
+            throw new Error('Failed to get R2 upload URL');
           }
-          const { uploadURL } = await directRes.json();
+          const { uploadUrl, publicUrl } = await presignRes.json();
 
-          // Upload form-data with the actual file to Cloudflare Images
-          const formData = new FormData();
-          formData.append('file', selectedImage, selectedImage.name);
-          const uploadResp = await fetch(uploadURL, { method: 'POST', body: formData });
-          if (!uploadResp.ok) throw new Error('Cloudflare Images upload failed');
-          const uploadJson = await uploadResp.json();
-          const result = uploadJson?.result;
-          const imageId: string | undefined = result?.id;
-          const filename: string | undefined = result?.filename;
-          const uploaded: string | undefined = result?.uploaded;
-          const metadata: Record<string, any> | undefined = result?.meta || result?.metadata;
-
-          if (!imageId) throw new Error('Upload succeeded but no image id returned');
-
-          cloudflareImageData = {
-            cfImageId: imageId,
-            filename,
-            uploadedAt: uploaded,
-            metadata
-          };
+          // Upload file via PUT to R2
+          let putRes: Response;
+          try {
+            putRes = await fetch(uploadUrl, { method: 'PUT', body: selectedImage });
+          } catch (networkErr) {
+            console.error('R2 PUT network error. Likely CORS/preflight or blocked endpoint.', networkErr);
+            setImageError('Upload failed to reach storage. Check CORS: allow PUT/GET/HEAD and your origin.');
+            setIsSending(false);
+            return;
+          }
+          if (!putRes.ok) throw new Error('R2 upload failed');
+          imageUrl = publicUrl;
         } catch (err) {
           console.error('Error uploading image:', err);
           setImageError('Failed to upload the image. Please try again.');
@@ -505,7 +509,7 @@ const LiveFeedPage = () => {
         eventId: eventId,
         createdAt: serverTimestamp(),
         type: postType,
-        ...cloudflareImageData,
+        imageUrl: imageUrl,
         status: postStatus,
         isAuthenticated: isAuthenticated,
         userId: isAuthenticated ? user?.uid : null

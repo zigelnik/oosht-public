@@ -32,11 +32,7 @@ export interface Post {
   eventId: string;
   createdAt: Timestamp;
   type: string; // 'text' or 'image'
-  // Cloudflare Images fields (for image posts)
-  cfImageId?: string;
-  filename?: string;
-  uploadedAt?: string; // ISO string provided by Cloudflare Images
-  metadata?: Record<string, any>;
+  imageUrl?: string; // R2 public URL
   status: 'pending' | 'approved' | 'rejected';
 }
 
