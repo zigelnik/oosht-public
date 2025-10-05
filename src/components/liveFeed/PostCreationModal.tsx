@@ -3,7 +3,7 @@
  * Supports text messages, gallery uploads, and camera capture,
  * with image preview, validation, and dynamic styling based on event theme.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PostCreationModalProps } from './types';
 
 const PostCreationModal = ({
@@ -26,6 +26,11 @@ const PostCreationModal = ({
   modalType = 'text' // Add modalType prop to determine which tab to show
 }: PostCreationModalProps & { modalType?: 'text' | 'gallery' | 'camera' }) => {
   const [activeTab, setActiveTab] = useState<'message' | 'photo'>(modalType === 'text' ? 'message' : 'photo');
+
+  // Keep the active tab in sync with modal type across openings
+  useEffect(() => {
+    setActiveTab(modalType === 'text' ? 'message' : 'photo');
+  }, [modalType, isOpen]);
 
   if (!isOpen) return null;
 
@@ -271,7 +276,7 @@ const PostCreationModal = ({
                     marginTop: '8px',
                     textAlign: 'right'
                   }}>
-                    גודל מקסימלי: {MAX_IMAGE_SIZE / 1024}KB
+                    ללא הגבלת גודל – נטען לאחסון ענן
                   </span>
                 </div>
                 
@@ -347,7 +352,13 @@ const PostCreationModal = ({
             }}>
               <button 
                 type="submit" 
-                disabled={isSending || (activeTab === 'message' && !newMessage.trim()) || ((activeTab === 'photo' || modalType !== 'text') && !selectedImage)}
+                disabled={
+                  isSending || (
+                    modalType === 'text'
+                      ? (activeTab === 'message' ? !newMessage.trim() : !(selectedImage || imagePreview))
+                      : !(selectedImage || imagePreview)
+                  )
+                }
                 style={{
                   backgroundColor: '#f4066b',
                   color: 'white',
@@ -358,7 +369,13 @@ const PostCreationModal = ({
                   fontWeight: '600',
                   cursor: 'pointer',
                   transition: 'all 0.3s ease',
-                  opacity: isSending || (activeTab === 'message' && !newMessage.trim()) || ((activeTab === 'photo' || modalType !== 'text') && !selectedImage) ? 0.6 : 1
+                  opacity: (
+                    isSending || (
+                      modalType === 'text'
+                        ? (activeTab === 'message' ? !newMessage.trim() : !(selectedImage || imagePreview))
+                        : !(selectedImage || imagePreview)
+                    )
+                  ) ? 0.6 : 1
                 }}
               >
                 {isSending ? 'שולח...' : 'שלח'}

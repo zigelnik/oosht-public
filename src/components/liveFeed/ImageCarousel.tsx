@@ -132,7 +132,7 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
     <div className={styles.carouselContainer}>
       <div className={styles.imageContainer}>
         <img
-          src={currentImage?.imageData}
+          src={currentImage?.imageUrl}
           alt={`Photo by ${currentImage?.guestName}`}
           className={styles.carouselImage}
         />

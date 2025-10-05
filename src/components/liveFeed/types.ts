@@ -32,7 +32,7 @@ export interface Post {
   eventId: string;
   createdAt: Timestamp;
   type: string; // 'text' or 'image'
-  imageData?: string; // Base64 encoded image
+  imageUrl?: string; // R2 public URL
   status: 'pending' | 'approved' | 'rejected';
 }
 

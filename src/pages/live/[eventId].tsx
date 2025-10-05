@@ -30,7 +30,7 @@ import {
 
 // Import types and utilities
 import { EventData, Post } from '@/components/liveFeed/types';
-import { fileToBase64, formatPostTime } from '@/components/liveFeed/utils';
+import { formatPostTime } from '@/components/liveFeed/utils';
 import { 
   MAX_IMAGE_SIZE, 
   getThemeStyles, 
@@ -350,9 +350,10 @@ const LiveFeedPage = () => {
         return;
       }
       
-      // Check file size
-      if (file.size > MAX_IMAGE_SIZE) {
-        setImageError(`Image is too large. Maximum size is ${MAX_IMAGE_SIZE / 1024}KB.`);
+      // Cloudflare Images limit: 10 MiB via API
+      const maxBytes = 10 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        setImageError('Image too large. Max 10 MiB for uploads.');
         return;
       }
       
@@ -363,10 +364,22 @@ const LiveFeedPage = () => {
       // This provides better UX while checks are happening
       setSelectedImage(file);
       
-      // Create preview
+      // Create preview & dimension validation (<= 12,000 px per side)
       const reader = new FileReader();
       reader.onloadend = () => {
-        setImagePreview(reader.result as string);
+        const dataUrl = reader.result as string;
+        const img = new Image();
+        img.onload = () => {
+          if (img.width > 12000 || img.height > 12000) {
+            setImageError('Image dimensions exceed 12,000px in width or height.');
+            setSelectedImage(null);
+            setImagePreview(null);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            return;
+          }
+          setImagePreview(dataUrl);
+        };
+        img.src = dataUrl;
       };
       reader.readAsDataURL(file);
       
@@ -443,30 +456,40 @@ const LiveFeedPage = () => {
     
     try {
       let postType = 'text';
-      let imageData = null;
+      let imageUrl: string | null = null;
       
-      // If we have an image, convert it to Base64
+      // If we have an image, upload via Cloudflare Images Direct Upload
       if (selectedImage) {
         try {
-          imageData = await fileToBase64(selectedImage);
           postType = 'image';
-          
-          // Only perform the second check if the NSFW model is ready
-          if (nsfwModelReady) {
-            console.log('Performing final NSFW check before submission...');
-            // This is intentionally redundant - a final safety check
-            const nsfwCheckResult = await checkImageForNSFW(imageData);
-            if (nsfwCheckResult.isNSFW) {
-              setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
-              setIsSending(false);
-              return;
-            }
-          } else {
-            console.warn('Skipping final NSFW check - model not ready');
+          // Request an R2 presigned PUT URL
+          const presignRes = await fetch('/api/r2/upload-url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contentType: selectedImage.type, eventId })
+          });
+          if (!presignRes.ok) {
+            const msg = await presignRes.text().catch(() => '');
+            console.error('R2 presign failed:', presignRes.status, msg);
+            throw new Error('Failed to get R2 upload URL');
           }
+          const { uploadUrl, publicUrl } = await presignRes.json();
+
+          // Upload file via PUT to R2
+          let putRes: Response;
+          try {
+            putRes = await fetch(uploadUrl, { method: 'PUT', body: selectedImage });
+          } catch (networkErr) {
+            console.error('R2 PUT network error. Likely CORS/preflight or blocked endpoint.', networkErr);
+            setImageError('Upload failed to reach storage. Check CORS: allow PUT/GET/HEAD and your origin.');
+            setIsSending(false);
+            return;
+          }
+          if (!putRes.ok) throw new Error('R2 upload failed');
+          imageUrl = publicUrl;
         } catch (err) {
-          console.error('Error processing image:', err);
-          setImageError('Failed to process the image. Please try again.');
+          console.error('Error uploading image:', err);
+          setImageError('Failed to upload the image. Please try again.');
           setIsSending(false);
           return;
         }
@@ -486,7 +509,7 @@ const LiveFeedPage = () => {
         eventId: eventId,
         createdAt: serverTimestamp(),
         type: postType,
-        imageData: imageData,
+        imageUrl: imageUrl,
         status: postStatus,
         isAuthenticated: isAuthenticated,
         userId: isAuthenticated ? user?.uid : null

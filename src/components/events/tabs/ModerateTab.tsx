@@ -270,8 +270,8 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
                 
                 <div style={pendingPostContentStyle}>
                   {post.content && <p>{post.content}</p>}
-                  {post.type === 'image' && post.imageData && (
-                    <img src={post.imageData} alt="Post content" style={pendingPostImageStyle} />
+                  {post.type === 'image' && post.imageUrl && (
+                    <img src={post.imageUrl} alt="Post content" style={pendingPostImageStyle} />
                   )}
                 </div>
                 
