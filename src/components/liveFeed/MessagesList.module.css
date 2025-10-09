@@ -61,10 +61,18 @@
   overflow-y: auto;
   direction: rtl;
   padding: 12px;
+  padding-bottom: 80px; /* Extra padding for mobile input bar */
   display: flex;
   flex-direction: column;
   gap: 8px;
   background-color: #fff;
+}
+
+/* Remove extra padding on desktop where mobile input bar is hidden */
+@media (min-width: 768px) {
+  .messagesArea {
+    padding-bottom: 12px;
+  }
 }
 
 .messageWrapper {

@@ -838,14 +838,16 @@ const LiveFeedPage = () => {
           formatPostTime={formatPostTime} 
         />
         
-        {/* Floating Action Button - Show only for guest users who have a name, hide for authenticated users */}
+        {/* Floating Action Button - Show only for guest users who have a name, hide for authenticated users and on mobile */}
         {!isAuthenticated && guestName && (
-          <FloatingActionButton 
-            onTextMessage={handleTextMessage}
-            onGalleryUpload={handleGalleryUpload}
-            onCameraCapture={handleCameraCapture}
-            primaryColor="#f4066b"
-          />
+          <div className={styles.fabWrapper}>
+            <FloatingActionButton 
+              onTextMessage={handleTextMessage}
+              onGalleryUpload={handleGalleryUpload}
+              onCameraCapture={handleCameraCapture}
+              primaryColor="#f4066b"
+            />
+          </div>
         )}
         
         {/* Modal for creating posts */}
@@ -880,6 +882,32 @@ const LiveFeedPage = () => {
             commitName={commitName}
             combinedStyles={combinedStyles}
           />
+        )}
+
+        {/* Mobile Input Bar - Show only on mobile for users with a name */}
+        {guestName && (
+          <div className={styles.mobileInputBar}>
+            <input
+              type="text"
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              onKeyPress={(e) => {
+                if (e.key === 'Enter' && newMessage.trim()) {
+                  handleSendMessage(e as any);
+                }
+              }}
+              placeholder="מה תאחלו?"
+              disabled={isSending}
+            />
+            <button 
+              className={styles.mobileInputBarButton}
+              onClick={handleSendMessage}
+              disabled={isSending || (!newMessage.trim() && !selectedImage)}
+              aria-label="Send message"
+            >
+              {isSending ? '...' : '↑'}
+            </button>
+          </div>
         )}
     </div>
     </>
