@@ -68,11 +68,12 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
     }
   }, [eventId]);
 
-  // Generate public gallery URL
+  // Generate public gallery URL dynamically based on current domain
   useEffect(() => {
     if (eventId && typeof window !== 'undefined') {
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || window.location.origin;
-      setPublicGalleryUrl(`${baseUrl}/galleries/${eventId}`);
+      // Always use the current domain, just like the live feed does
+      const currentOrigin = window.location.origin;
+      setPublicGalleryUrl(`${currentOrigin}/galleries/${eventId}`);
     }
   }, [eventId]);
 

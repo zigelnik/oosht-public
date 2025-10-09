@@ -8,7 +8,7 @@
  * for showing/hiding the QR code.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import { styles } from './styles';
@@ -20,6 +20,15 @@ interface LiveFeedSectionProps {
 
 const LiveFeedSection: React.FC<LiveFeedSectionProps> = ({ event }) => {
   const [showQRCode, setShowQRCode] = useState(false);
+  const [currentLiveFeedUrl, setCurrentLiveFeedUrl] = useState('');
+
+  // Generate live feed URL dynamically based on current domain
+  useEffect(() => {
+    if (event?.id && typeof window !== 'undefined') {
+      const currentOrigin = window.location.origin;
+      setCurrentLiveFeedUrl(`${currentOrigin}/live/${event.id}`);
+    }
+  }, [event?.id]);
 
   if (!event) return null;
 
@@ -28,13 +37,13 @@ const LiveFeedSection: React.FC<LiveFeedSectionProps> = ({ event }) => {
       <h3>Live Feed</h3>
       <p>Share this link with your guests:</p>
       <div style={styles.liveFeedLinkBox}>
-        {event.liveFeedUrl}
+        {currentLiveFeedUrl}
       </div>
       
       <div style={{ display: 'flex', marginBottom: '15px' }}>
         <button 
           onClick={() => {
-            navigator.clipboard.writeText(event.liveFeedUrl || '');
+            navigator.clipboard.writeText(currentLiveFeedUrl);
             alert('Link copied to clipboard!');
           }}
           style={styles.copyButton}
@@ -57,7 +66,7 @@ const LiveFeedSection: React.FC<LiveFeedSectionProps> = ({ event }) => {
       
       {showQRCode && (
         <div style={{ marginTop: '15px', textAlign: 'center' }}>
-          <QRCodeSVG value={event.liveFeedUrl || ''} size={200} />
+          <QRCodeSVG value={currentLiveFeedUrl} size={200} />
         </div>
       )}
     </div>
