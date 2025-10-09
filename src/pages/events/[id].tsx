@@ -22,7 +22,7 @@ import { useEventForm } from '@/hooks/useEventForm';
 import { styles } from '@/components/events/styles';
 import TabsContainer from '@/components/events/TabsContainer';
 import LiveFeedSection from '@/components/events/LiveFeedSection';
-import { GeneralTab, AppearanceTab, PlaceholderTab, ModerateTab } from '@/components/events/tabs';
+import { GeneralTab, AppearanceTab, PlaceholderTab, ModerateTab, GalleryTab } from '@/components/events/tabs';
 
 // Types
 import { TabType } from '@/components/events/types';
@@ -125,6 +125,8 @@ const EventPage = () => {
           );
         case 'collaborators':
           return <PlaceholderTab title="Collaborator management" />;
+        case 'gallery':
+          return <GalleryTab eventId={id as string} />;
         default:
           return null;
       }
@@ -163,6 +165,8 @@ const EventPage = () => {
           );
         case 'collaborators':
           return <PlaceholderTab title="Collaborator management" />;
+        case 'gallery':
+          return <GalleryTab eventId={id as string} />;
         default:
           return null;
       }

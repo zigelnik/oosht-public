@@ -50,6 +50,12 @@ const TabsContainer: React.FC<TabsContainerProps> = ({ activeTab, setActiveTab }
       >
         Collaborators
       </div>
+      <div 
+        style={getTabStyle('gallery')}
+        onClick={() => setActiveTab('gallery')}
+      >
+        Gallery
+      </div>
     </div>
   );
 };

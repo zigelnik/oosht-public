@@ -10,4 +10,5 @@
 export { default as GeneralTab } from './GeneralTab';
 export { default as AppearanceTab } from './AppearanceTab';
 export { default as PlaceholderTab } from './PlaceholderTab';
-export { default as ModerateTab } from './ModerateTab'; 
+export { default as ModerateTab } from './ModerateTab';
+export { default as GalleryTab } from './GalleryTab'; 
