@@ -7,7 +7,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { Post } from '@/components/liveFeed/types';
 import { styles } from '../styles';
@@ -22,6 +22,8 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
   const [error, setError] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<Post | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [photoToDelete, setPhotoToDelete] = useState<Post | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   const PHOTOS_PER_PAGE = 9;
 
@@ -95,6 +97,65 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
 
   const goToNextPage = () => {
     setCurrentPage(prev => Math.min(prev + 1, totalPages));
+  };
+
+  // Delete photo functionality
+  const handleDeletePhoto = async (photo: Post) => {
+    setIsDeleting(true);
+    try {
+      // Delete from Cloudflare R2 first
+      if (photo.imageUrl) {
+        try {
+          const deleteResponse = await fetch('/api/r2/delete-image', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imageUrl: photo.imageUrl })
+          });
+          
+          if (!deleteResponse.ok) {
+            console.warn('Failed to delete image from Cloudflare, but continuing with Firestore deletion');
+          }
+        } catch (cloudflareError) {
+          console.warn('Error deleting from Cloudflare:', cloudflareError);
+          // Continue with Firestore deletion even if Cloudflare deletion fails
+        }
+      }
+      
+      // Delete from Firestore
+      await deleteDoc(doc(db, 'posts', photo.id));
+      
+      // Remove from local state
+      setImagePosts(prev => {
+        const updatedPosts = prev.filter(p => p.id !== photo.id);
+        
+        // Adjust current page if needed
+        const newTotalPages = Math.ceil(updatedPosts.length / PHOTOS_PER_PAGE);
+        if (currentPage > newTotalPages && newTotalPages > 0) {
+          setCurrentPage(newTotalPages);
+        }
+        
+        return updatedPosts;
+      });
+      
+      // Close modal
+      setPhotoToDelete(null);
+      
+    } catch (error) {
+      console.error('Error deleting photo:', error);
+      setError('Failed to delete photo');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const confirmDelete = () => {
+    if (photoToDelete) {
+      handleDeletePhoto(photoToDelete);
+    }
+  };
+
+  const cancelDelete = () => {
+    setPhotoToDelete(null);
   };
 
   // Gallery grid styles
@@ -271,6 +332,81 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       color: '#666',
       margin: '0 10px',
     },
+    deleteIcon: {
+      position: 'absolute' as const,
+      top: '8px',
+      right: '8px',
+      backgroundColor: 'rgba(255, 0, 0, 0.8)',
+      color: 'white',
+      border: 'none',
+      borderRadius: '50%',
+      width: '32px',
+      height: '32px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      cursor: 'pointer',
+      fontSize: '16px',
+      opacity: 0,
+      transition: 'opacity 0.2s ease',
+      zIndex: 10,
+    },
+    deleteIconVisible: {
+      opacity: 1,
+    },
+    deleteModal: {
+      position: 'fixed' as const,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 2000,
+    },
+    deleteModalContent: {
+      backgroundColor: 'white',
+      borderRadius: '12px',
+      padding: '30px',
+      maxWidth: '400px',
+      width: '90%',
+      textAlign: 'center' as const,
+      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+    },
+    deleteModalTitle: {
+      fontSize: '18px',
+      fontWeight: 'bold',
+      marginBottom: '20px',
+      color: '#333',
+    },
+    deleteModalButtons: {
+      display: 'flex',
+      gap: '15px',
+      justifyContent: 'center',
+    },
+    deleteModalButton: {
+      padding: '12px 24px',
+      border: 'none',
+      borderRadius: '6px',
+      fontSize: '16px',
+      fontWeight: '600',
+      cursor: 'pointer',
+      transition: 'background-color 0.2s ease',
+    },
+    deleteModalButtonYes: {
+      backgroundColor: '#dc3545',
+      color: 'white',
+    },
+    deleteModalButtonNo: {
+      backgroundColor: '#6c757d',
+      color: 'white',
+    },
+    deleteModalButtonDisabled: {
+      opacity: 0.6,
+      cursor: 'not-allowed',
+    },
   };
 
   if (isLoading) {
@@ -325,12 +461,21 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
           <div
             key={post.id}
             style={galleryStyles.imageCard}
-            onClick={() => setSelectedImage(post)}
             onMouseEnter={(e) => {
               Object.assign(e.currentTarget.style, galleryStyles.imageCardHover);
+              // Show delete icon on hover
+              const deleteIcon = e.currentTarget.querySelector('[data-delete-icon]') as HTMLElement;
+              if (deleteIcon) {
+                Object.assign(deleteIcon.style, galleryStyles.deleteIconVisible);
+              }
             }}
             onMouseLeave={(e) => {
               Object.assign(e.currentTarget.style, galleryStyles.imageCard);
+              // Hide delete icon on mouse leave
+              const deleteIcon = e.currentTarget.querySelector('[data-delete-icon]') as HTMLElement;
+              if (deleteIcon) {
+                Object.assign(deleteIcon.style, galleryStyles.deleteIcon);
+              }
             }}
           >
             <img
@@ -338,7 +483,19 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
               alt={`Photo by ${post.guestName}`}
               style={galleryStyles.image}
               loading="lazy"
+              onClick={() => setSelectedImage(post)}
             />
+            <button
+              data-delete-icon
+              style={galleryStyles.deleteIcon}
+              onClick={(e) => {
+                e.stopPropagation();
+                setPhotoToDelete(post);
+              }}
+              title="Delete photo"
+            >
+              🗑️
+            </button>
             <div style={galleryStyles.imageOverlay}>
               <div style={galleryStyles.authorName}>{post.guestName}</div>
               <div style={galleryStyles.timestamp}>
@@ -447,6 +604,40 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
                   {selectedImage.content}
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {photoToDelete && (
+        <div style={galleryStyles.deleteModal}>
+          <div style={galleryStyles.deleteModalContent}>
+            <div style={galleryStyles.deleteModalTitle}>
+              האם תרצה למחוק את התמונה?
+            </div>
+            <div style={galleryStyles.deleteModalButtons}>
+              <button
+                style={{
+                  ...galleryStyles.deleteModalButton,
+                  ...galleryStyles.deleteModalButtonYes,
+                  ...(isDeleting ? galleryStyles.deleteModalButtonDisabled : {})
+                }}
+                onClick={confirmDelete}
+                disabled={isDeleting}
+              >
+                {isDeleting ? 'מוחק...' : 'כן'}
+              </button>
+              <button
+                style={{
+                  ...galleryStyles.deleteModalButton,
+                  ...galleryStyles.deleteModalButtonNo
+                }}
+                onClick={cancelDelete}
+                disabled={isDeleting}
+              >
+                לא
+              </button>
             </div>
           </div>
         </div>
