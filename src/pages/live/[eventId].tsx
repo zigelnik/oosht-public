@@ -838,9 +838,9 @@ const LiveFeedPage = () => {
           formatPostTime={formatPostTime} 
         />
         
-        {/* Floating Action Button - Show only for guest users who have a name, hide for authenticated users and on mobile */}
+        {/* Floating Action Button - Show only for guest users who have a name, hide for authenticated users */}
         {!isAuthenticated && guestName && (
-          <div className={styles.fabWrapper}>
+          <div className={styles.fabContainer}>
             <FloatingActionButton 
               onTextMessage={handleTextMessage}
               onGalleryUpload={handleGalleryUpload}
@@ -887,6 +887,14 @@ const LiveFeedPage = () => {
         {/* Mobile Input Bar - Show only on mobile for users with a name */}
         {guestName && (
           <div className={styles.mobileInputBar}>
+            <button 
+              className={styles.mobileInputBarButton}
+              onClick={handleSendMessage}
+              disabled={isSending || (!newMessage.trim() && !selectedImage)}
+              aria-label="Send message"
+            >
+              {isSending ? '...' : '↑'}
+            </button>
             <input
               type="text"
               value={newMessage}
@@ -899,14 +907,6 @@ const LiveFeedPage = () => {
               placeholder="מה תאחלו?"
               disabled={isSending}
             />
-            <button 
-              className={styles.mobileInputBarButton}
-              onClick={handleSendMessage}
-              disabled={isSending || (!newMessage.trim() && !selectedImage)}
-              aria-label="Send message"
-            >
-              {isSending ? '...' : '↑'}
-            </button>
           </div>
         )}
     </div>
