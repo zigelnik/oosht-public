@@ -50,7 +50,7 @@ const LiveFeedSection: React.FC<LiveFeedSectionProps> = ({ event }) => {
         >
           Copy Link
         </button>
-        <Link href={`/live/${event.id}`}>
+        <Link href={`/live/${event.id}`} target="_blank" rel="noopener noreferrer">
           <button style={styles.viewButton}>
             View Live Feed
           </button>
