@@ -204,12 +204,12 @@ const LiveFeedPage = () => {
     };
   }, []);
 
-  // Get current page URL for QR code
+  // Get current page URL for QR code - dynamically based on current domain
   useEffect(() => {
     if (typeof window !== 'undefined' && eventId) {
-      // Use the environment variable for the base URL if available, or fallback to window.location.origin
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || window.location.origin;
-      setPageUrl(`${baseUrl}/live/${eventId}`);
+      // Always use the current domain for the QR code
+      const currentOrigin = window.location.origin;
+      setPageUrl(`${currentOrigin}/live/${eventId}`);
     }
   }, [eventId]);
 
