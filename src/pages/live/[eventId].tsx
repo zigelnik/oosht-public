@@ -88,6 +88,7 @@ const LiveFeedPage = () => {
   const [showGuestOnboarding, setShowGuestOnboarding] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [modalType, setModalType] = useState<'text' | 'gallery' | 'camera'>('text');
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Check authentication status and handle guest flow
   useEffect(() => {
@@ -145,6 +146,35 @@ const LiveFeedPage = () => {
     localStorage.setItem('guestName', name);
     setShowGuestOnboarding(false);
   };
+
+  // Fullscreen functionality
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        // Enter fullscreen
+        await document.documentElement.requestFullscreen();
+        setIsFullscreen(true);
+      } else {
+        // Exit fullscreen
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    } catch (err) {
+      console.error('Error toggling fullscreen:', err);
+    }
+  };
+
+  // Listen for fullscreen changes
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, []);
 
   // Initialize NSFW detection model
   useEffect(() => {
@@ -769,6 +799,16 @@ const LiveFeedPage = () => {
             aria-label={showQRCode ? "Hide QR Code" : "Show QR Code"}
           >
             {showQRCode ? '←' : '→'}
+          </button>
+
+          {/* Fullscreen Toggle Button */}
+          <button 
+            className={styles.fullscreenButton}
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+            title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+          >
+            {isFullscreen ? '✕' : '⛶'}
           </button>
         </>
       )}
