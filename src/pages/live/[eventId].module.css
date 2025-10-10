@@ -349,7 +349,7 @@
 }
 
 .mobileInputBarButton {
-  background-color: #f4066b;
+  background-color: transparent;
   color: white;
   border: none;
   border-radius: 50%;
@@ -360,13 +360,13 @@
   justify-content: center;
   cursor: pointer;
   font-size: 20px;
-  transition: background-color 0.2s ease, transform 0.1s ease;
+  transition: transform 0.1s ease;
   flex-shrink: 0;
+  padding: 0;
 }
 
 .mobileInputBarButton:active {
   transform: scale(0.95);
-  background-color: #d4055b;
 }
 
 /* Hide on desktop, show only on mobile/tablet */

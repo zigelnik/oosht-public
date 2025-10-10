@@ -893,7 +893,7 @@ const LiveFeedPage = () => {
               disabled={isSending || (!newMessage.trim() && !selectedImage)}
               aria-label="Send message"
             >
-              {isSending ? '...' : '↑'}
+              {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '42px', height: '42px' }} />}
             </button>
             <input
               type="text"
@@ -904,7 +904,7 @@ const LiveFeedPage = () => {
                   handleSendMessage(e as any);
                 }
               }}
-              placeholder="מה תאחלו?"
+              placeholder="?מה תאחלו"
               disabled={isSending}
             />
           </div>
