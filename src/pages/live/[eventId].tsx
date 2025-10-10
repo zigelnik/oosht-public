@@ -87,7 +87,8 @@ const LiveFeedPage = () => {
   const [nsfwModelReady, setNsfwModelReady] = useState<boolean>(false);
   const [showGuestOnboarding, setShowGuestOnboarding] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [modalType, setModalType] = useState<'text' | 'gallery' | 'camera'>('text');
+  const [modalType, setModalType] = useState<'gallery' | 'camera'>('gallery');
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Check authentication status and handle guest flow
   useEffect(() => {
@@ -145,6 +146,35 @@ const LiveFeedPage = () => {
     localStorage.setItem('guestName', name);
     setShowGuestOnboarding(false);
   };
+
+  // Fullscreen functionality
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        // Enter fullscreen
+        await document.documentElement.requestFullscreen();
+        setIsFullscreen(true);
+      } else {
+        // Exit fullscreen
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    } catch (err) {
+      console.error('Error toggling fullscreen:', err);
+    }
+  };
+
+  // Listen for fullscreen changes
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, []);
 
   // Initialize NSFW detection model
   useEffect(() => {
@@ -566,14 +596,9 @@ const LiveFeedPage = () => {
   };
 
   // Open modal with specific type
-  const openModal = (type: 'text' | 'gallery' | 'camera' = 'text') => {
+  const openModal = (type: 'gallery' | 'camera' = 'gallery') => {
     setModalType(type);
     setIsModalOpen(true);
-  };
-
-  // Handle text message action
-  const handleTextMessage = () => {
-    openModal('text');
   };
 
   // Handle gallery upload action
@@ -770,6 +795,16 @@ const LiveFeedPage = () => {
           >
             {showQRCode ? '←' : '→'}
           </button>
+
+          {/* Fullscreen Toggle Button */}
+          <button 
+            className={styles.fullscreenButton}
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+            title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+          >
+            {isFullscreen ? '✕' : '⛶'}
+          </button>
         </>
       )}
 
@@ -800,12 +835,13 @@ const LiveFeedPage = () => {
         
         {/* Floating Action Button - Show only for guest users who have a name, hide for authenticated users */}
         {!isAuthenticated && guestName && (
-          <FloatingActionButton 
-            onTextMessage={handleTextMessage}
-            onGalleryUpload={handleGalleryUpload}
-            onCameraCapture={handleCameraCapture}
-            primaryColor="#f4066b"
-          />
+          <div className={styles.fabContainer}>
+            <FloatingActionButton 
+              onGalleryUpload={handleGalleryUpload}
+              onCameraCapture={handleCameraCapture}
+              primaryColor="#f4066b"
+            />
+          </div>
         )}
         
         {/* Modal for creating posts */}
@@ -840,6 +876,32 @@ const LiveFeedPage = () => {
             commitName={commitName}
             combinedStyles={combinedStyles}
           />
+        )}
+
+        {/* Mobile Input Bar - Show only on mobile for users with a name */}
+        {guestName && (
+          <div className={styles.mobileInputBar}>
+            <button 
+              className={styles.mobileInputBarButton}
+              onClick={handleSendMessage}
+              disabled={isSending || (!newMessage.trim() && !selectedImage)}
+              aria-label="Send message"
+            >
+              {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '42px', height: '42px' }} />}
+            </button>
+            <input
+              type="text"
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              onKeyPress={(e) => {
+                if (e.key === 'Enter' && newMessage.trim()) {
+                  handleSendMessage(e as any);
+                }
+              }}
+              placeholder="מה תאחלו?"
+              disabled={isSending}
+            />
+          </div>
         )}
     </div>
     </>

@@ -61,10 +61,18 @@
   overflow-y: auto;
   direction: rtl;
   padding: 12px;
+  padding-bottom: 80px; /* Extra padding for mobile input bar */
   display: flex;
   flex-direction: column;
   gap: 8px;
   background-color: #fff;
+}
+
+/* Remove extra padding on desktop where mobile input bar is hidden */
+@media (min-width: 768px) {
+  .messagesArea {
+    padding-bottom: 12px;
+  }
 }
 
 .messageWrapper {
@@ -121,10 +129,12 @@
 }
 
 .messageTime {
-  font-size: 0.75rem;
-  opacity: 0.8;
+  font-size: 0.65rem;
+  opacity: 0.6;
   text-align: left;
-  margin-top: 4px;
+  margin-top: 2px;
+  padding-left: 4px;
+  color: #666;
 }
 
 .emptyMessages {
@@ -135,6 +145,56 @@
   border-radius: 8px;
   margin: 10px 0;
   font-size: 13px;
+}
+
+.scrollToBottomButton {
+  position: absolute;
+  bottom: 95px;
+  right: 50%;
+  transform: translateX(50%);
+  background-color: #f4066b;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 20px;
+  font-weight: bold;
+  box-shadow: 0 4px 12px rgba(244, 6, 107, 0.4);
+  z-index: 10;
+  transition: all 0.3s ease;
+  animation: fadeIn 0.3s ease;
+}
+
+.scrollToBottomButton:hover {
+  transform: translateX(50%) scale(1.1);
+  box-shadow: 0 6px 16px rgba(244, 6, 107, 0.6);
+}
+
+.scrollToBottomButton:active {
+  transform: translateX(50%) scale(0.95);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(50%) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(50%) translateY(0);
+  }
+}
+
+/* Adjust button position on desktop - just above the FAB plus icon */
+@media (min-width: 768px) {
+  .scrollToBottomButton {
+    bottom: 50px;
+  }
 }
 
 .footer {

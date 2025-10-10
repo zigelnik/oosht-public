@@ -6,14 +6,12 @@
 import React, { useState } from 'react';
 
 interface FloatingActionButtonProps {
-  onTextMessage: () => void;
   onGalleryUpload: () => void;
   onCameraCapture: () => void;
   primaryColor?: string;
 }
 
 const FloatingActionButton = ({ 
-  onTextMessage, 
   onGalleryUpload, 
   onCameraCapture, 
   primaryColor = '#f4066b' 
@@ -73,39 +71,24 @@ const FloatingActionButton = ({
     visibility: isExpanded ? 'visible' : 'hidden'
   };
 
-  // Gallery button style (positioned above main button)
-  const galleryButtonStyle: React.CSSProperties = {
-    ...optionButtonStyle,
-    bottom: isExpanded ? '110px' : '50px',
-    transform: 'translateX(-50%)'
-  };
-
-  // Camera button style (positioned above gallery button)
+  // Camera button style (positioned to the left, above main button)
   const cameraButtonStyle: React.CSSProperties = {
     ...optionButtonStyle,
-    bottom: isExpanded ? '170px' : '50px',
+    bottom: isExpanded ? '110px' : '30px',
+    left: isExpanded ? 'calc(50% - 40px)' : '50%',
     transform: 'translateX(-50%)'
   };
 
-  // Text message button style (positioned above camera button)
-  const textButtonStyle: React.CSSProperties = {
+  // Gallery button style (positioned to the right, above main button)
+  const galleryButtonStyle: React.CSSProperties = {
     ...optionButtonStyle,
-    bottom: isExpanded ? '230px' : '50px',
+    bottom: isExpanded ? '110px' : '30px',
+    left: isExpanded ? 'calc(50% + 40px)' : '50%',
     transform: 'translateX(-50%)'
   };
 
   return (
     <>
-      {/* Text Message Button */}
-      <button
-        style={textButtonStyle}
-        onClick={() => handleOptionClick(onTextMessage)}
-        aria-label="Send text message"
-        title="Send text message"
-      >
-        💬
-      </button>
-
       {/* Gallery Upload Button */}
       <button
         style={galleryButtonStyle}
