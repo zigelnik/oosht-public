@@ -898,7 +898,7 @@ const LiveFeedPage = () => {
                   handleSendMessage(e as any);
                 }
               }}
-              placeholder="?מה תאחלו"
+              placeholder="מה תאחלו?"
               disabled={isSending}
             />
           </div>

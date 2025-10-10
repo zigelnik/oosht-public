@@ -126,13 +126,16 @@
   margin-bottom: 4px;
   line-height: 1.5;
   color: #473575;
+  font-weight: 600;
 }
 
 .messageTime {
-  font-size: 0.75rem;
-  opacity: 0.8;
+  font-size: 0.65rem;
+  opacity: 0.6;
   text-align: left;
-  margin-top: 4px;
+  margin-top: 2px;
+  padding-left: 4px;
+  color: #666;
 }
 
 .emptyMessages {
