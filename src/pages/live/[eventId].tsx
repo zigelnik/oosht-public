@@ -87,7 +87,7 @@ const LiveFeedPage = () => {
   const [nsfwModelReady, setNsfwModelReady] = useState<boolean>(false);
   const [showGuestOnboarding, setShowGuestOnboarding] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [modalType, setModalType] = useState<'text' | 'gallery' | 'camera'>('text');
+  const [modalType, setModalType] = useState<'gallery' | 'camera'>('gallery');
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Check authentication status and handle guest flow
@@ -596,14 +596,9 @@ const LiveFeedPage = () => {
   };
 
   // Open modal with specific type
-  const openModal = (type: 'text' | 'gallery' | 'camera' = 'text') => {
+  const openModal = (type: 'gallery' | 'camera' = 'gallery') => {
     setModalType(type);
     setIsModalOpen(true);
-  };
-
-  // Handle text message action
-  const handleTextMessage = () => {
-    openModal('text');
   };
 
   // Handle gallery upload action
@@ -842,7 +837,6 @@ const LiveFeedPage = () => {
         {!isAuthenticated && guestName && (
           <div className={styles.fabContainer}>
             <FloatingActionButton 
-              onTextMessage={handleTextMessage}
               onGalleryUpload={handleGalleryUpload}
               onCameraCapture={handleCameraCapture}
               primaryColor="#f4066b"

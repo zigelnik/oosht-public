@@ -1,9 +1,9 @@
 /**
  * Post Creation Modal component that allows users to create new posts.
- * Supports text messages, gallery uploads, and camera capture,
+ * Supports gallery uploads and camera capture,
  * with image preview, validation, and dynamic styling based on event theme.
  */
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { PostCreationModalProps } from './types';
 
 const PostCreationModal = ({
@@ -23,21 +23,10 @@ const PostCreationModal = ({
   fileInputRef,
   combinedStyles,
   MAX_IMAGE_SIZE,
-  modalType = 'text' // Add modalType prop to determine which tab to show
-}: PostCreationModalProps & { modalType?: 'text' | 'gallery' | 'camera' }) => {
-  const [activeTab, setActiveTab] = useState<'message' | 'photo'>(modalType === 'text' ? 'message' : 'photo');
-
-  // Keep the active tab in sync with modal type across openings
-  useEffect(() => {
-    setActiveTab(modalType === 'text' ? 'message' : 'photo');
-  }, [modalType, isOpen]);
+  modalType = 'gallery' // Default to gallery since we removed text
+}: PostCreationModalProps & { modalType?: 'gallery' | 'camera' }) => {
 
   if (!isOpen) return null;
-
-  // Switch tabs in modal
-  const switchTab = (tab: 'message' | 'photo') => {
-    setActiveTab(tab);
-  };
 
   // Handle camera capture
   const handleCameraCapture = () => {
@@ -84,34 +73,6 @@ const PostCreationModal = ({
     direction: 'rtl'
   };
 
-  // Tab styles
-  const tabsStyle: React.CSSProperties = {
-    display: 'flex',
-    borderBottom: '1px solid #e0e0e0',
-    marginBottom: '20px',
-    borderRadius: '8px 8px 0 0',
-    overflow: 'hidden'
-  };
-
-  const tabStyle: React.CSSProperties = {
-    padding: '12px 20px',
-    cursor: 'pointer',
-    backgroundColor: '#f8f9fa',
-    border: 'none',
-    fontSize: '16px',
-    color: '#666',
-    flex: 1,
-    textAlign: 'center',
-    transition: 'all 0.3s ease'
-  };
-
-  const activeTabStyle: React.CSSProperties = {
-    ...tabStyle,
-    backgroundColor: '#f4066b',
-    color: 'white',
-    fontWeight: '600'
-  };
-
   // Get the modal title based on type
   const getModalTitle = () => {
     switch (modalType) {
@@ -120,7 +81,7 @@ const PostCreationModal = ({
       case 'gallery':
         return 'העלה תמונה מהגלריה';
       default:
-        return 'צור פוסט חדש';
+        return 'העלה תמונה';
     }
   };
 
@@ -158,175 +119,134 @@ const PostCreationModal = ({
             מפרסם בתור: {guestName}
           </p>
           
-          {/* Only show tabs if it's a general post creation */}
-          {modalType === 'text' && (
-            <div style={tabsStyle}>
-              <button 
-                style={activeTab === 'message' ? activeTabStyle : tabStyle}
-                onClick={() => switchTab('message')}
-              >
-                הודעת טקסט
-              </button>
-              <button 
-                style={activeTab === 'photo' ? activeTabStyle : tabStyle}
-                onClick={() => switchTab('photo')}
-              >
-                העלאת תמונה
-              </button>
-            </div>
-          )}
-          
           <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
-            {/* Text tab */}
-            {(activeTab === 'message' || modalType === 'text') && modalType !== 'camera' && modalType !== 'gallery' && (
-              <textarea
-                value={newMessage}
-                onChange={e => setNewMessage(e.target.value)}
-                style={{
-                  ...combinedStyles.inputStyle,
-                  height: '120px',
-                  marginBottom: '20px',
-                  resize: 'vertical',
-                  borderRadius: '12px',
-                  border: '2px solid #e0e0e0',
-                  padding: '16px',
-                  fontSize: '16px',
-                  fontFamily: 'inherit',
-                  direction: 'rtl'
-                }}
-                placeholder="כתוב כאן את ההודעה שלך..."
-              />
-            )}
-            
-            {/* Image tab */}
-            {(activeTab === 'photo' || modalType === 'gallery' || modalType === 'camera') && (
-              <div style={{ marginBottom: '20px' }}>
-                <div style={{ marginBottom: '15px' }}>
-                  <input
-                    type="file"
-                    onChange={handleImageSelect}
-                    accept="image/*"
-                    ref={fileInputRef}
-                    style={{ display: 'none' }}
-                    id="image-upload"
-                  />
-                  
-                  {/* Different buttons based on modal type */}
-                  {modalType === 'camera' ? (
-                    <button
-                      type="button"
-                      onClick={handleCameraCapture}
-                      style={{
-                        ...combinedStyles.buttonStyle,
-                        backgroundColor: '#f4066b',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px',
-                        borderRadius: '12px',
-                        padding: '12px 20px',
-                        fontSize: '16px'
-                      }}
-                    >
-                      📷 צלם תמונה
-                    </button>
-                  ) : modalType === 'gallery' ? (
-                    <button
-                      type="button"
-                      onClick={handleGalleryUpload}
-                      style={{
-                        ...combinedStyles.buttonStyle,
-                        backgroundColor: '#f4066b',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px',
-                        borderRadius: '12px',
-                        padding: '12px 20px',
-                        fontSize: '16px'
-                      }}
-                    >
-                      🖼️ בחר מהגלריה
-                    </button>
-                  ) : (
-                    <label 
-                      htmlFor="image-upload" 
-                      style={{
-                        ...combinedStyles.buttonStyle,
-                        backgroundColor: '#f4066b',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px',
-                        cursor: 'pointer',
-                        borderRadius: '12px',
-                        padding: '12px 20px',
-                        fontSize: '16px'
-                      }}
-                    >
-                      📷 בחר תמונה
-                    </label>
-                  )}
-                  
-                  <span style={{ 
-                    marginRight: '15px', 
-                    fontSize: '13px', 
-                    color: '#666',
-                    display: 'block',
-                    marginTop: '8px',
-                    textAlign: 'right'
-                  }}>
-                    ללא הגבלת גודל – נטען לאחסון ענן
-                  </span>
-                </div>
+            {/* Image upload section */}
+            <div style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '15px' }}>
+                <input
+                  type="file"
+                  onChange={handleImageSelect}
+                  accept="image/*"
+                  ref={fileInputRef}
+                  style={{ display: 'none' }}
+                  id="image-upload"
+                />
                 
-                {imagePreview && (
-                  <div style={{ 
-                    marginTop: '15px', 
-                    position: 'relative',
-                    borderRadius: '12px',
-                    overflow: 'hidden',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
-                  }}>
-                    <img 
-                      src={imagePreview} 
-                      alt="Preview" 
-                      style={{ 
-                        maxWidth: '100%', 
-                        maxHeight: '250px', 
-                        width: '100%',
-                        objectFit: 'cover',
-                        display: 'block' 
-                      }} 
-                    />
-                    <button
-                      type="button"
-                      onClick={clearSelectedImage}
-                      style={{
-                        position: 'absolute',
-                        top: '10px',
-                        left: '10px',
-                        backgroundColor: 'rgba(0,0,0,0.7)',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '50%',
-                        width: '32px',
-                        height: '32px',
-                        cursor: 'pointer',
-                        fontSize: '18px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.3s ease'
-                      }}
-                      aria-label="Remove image"
-                    >
-                      ×
-                    </button>
-                  </div>
+                {/* Different buttons based on modal type */}
+                {modalType === 'camera' ? (
+                  <button
+                    type="button"
+                    onClick={handleCameraCapture}
+                    style={{
+                      ...combinedStyles.buttonStyle,
+                      backgroundColor: '#f4066b',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      borderRadius: '12px',
+                      padding: '12px 20px',
+                      fontSize: '16px'
+                    }}
+                  >
+                    📷 צלם תמונה
+                  </button>
+                ) : modalType === 'gallery' ? (
+                  <button
+                    type="button"
+                    onClick={handleGalleryUpload}
+                    style={{
+                      ...combinedStyles.buttonStyle,
+                      backgroundColor: '#f4066b',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      borderRadius: '12px',
+                      padding: '12px 20px',
+                      fontSize: '16px'
+                    }}
+                  >
+                    🖼️ בחר מהגלריה
+                  </button>
+                ) : (
+                  <label 
+                    htmlFor="image-upload" 
+                    style={{
+                      ...combinedStyles.buttonStyle,
+                      backgroundColor: '#f4066b',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      borderRadius: '12px',
+                      padding: '12px 20px',
+                      fontSize: '16px'
+                    }}
+                  >
+                    📷 בחר תמונה
+                  </label>
                 )}
+                
+                <span style={{ 
+                  marginRight: '15px', 
+                  fontSize: '13px', 
+                  color: '#666',
+                  display: 'block',
+                  marginTop: '8px',
+                  textAlign: 'right'
+                }}>
+                  ללא הגבלת גודל – נטען לאחסון ענן
+                </span>
               </div>
-            )}
+              
+              {imagePreview && (
+                <div style={{ 
+                  marginTop: '15px', 
+                  position: 'relative',
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
+                }}>
+                  <img 
+                    src={imagePreview} 
+                    alt="Preview" 
+                    style={{ 
+                      maxWidth: '100%', 
+                      maxHeight: '250px', 
+                      width: '100%',
+                      objectFit: 'cover',
+                      display: 'block' 
+                    }} 
+                  />
+                  <button
+                    type="button"
+                    onClick={clearSelectedImage}
+                    style={{
+                      position: 'absolute',
+                      top: '10px',
+                      left: '10px',
+                      backgroundColor: 'rgba(0,0,0,0.7)',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '50%',
+                      width: '32px',
+                      height: '32px',
+                      cursor: 'pointer',
+                      fontSize: '18px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.3s ease'
+                    }}
+                    aria-label="Remove image"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+            </div>
             
             {/* Error messages */}
             {(moderationError || imageError) && (
@@ -352,13 +272,7 @@ const PostCreationModal = ({
             }}>
               <button 
                 type="submit" 
-                disabled={
-                  isSending || (
-                    modalType === 'text'
-                      ? (activeTab === 'message' ? !newMessage.trim() : !(selectedImage || imagePreview))
-                      : !(selectedImage || imagePreview)
-                  )
-                }
+                disabled={isSending || !(selectedImage || imagePreview)}
                 style={{
                   backgroundColor: '#f4066b',
                   color: 'white',
@@ -369,13 +283,7 @@ const PostCreationModal = ({
                   fontWeight: '600',
                   cursor: 'pointer',
                   transition: 'all 0.3s ease',
-                  opacity: (
-                    isSending || (
-                      modalType === 'text'
-                        ? (activeTab === 'message' ? !newMessage.trim() : !(selectedImage || imagePreview))
-                        : !(selectedImage || imagePreview)
-                    )
-                  ) ? 0.6 : 1
+                  opacity: (isSending || !(selectedImage || imagePreview)) ? 0.6 : 1
                 }}
               >
                 {isSending ? 'שולח...' : 'שלח'}
@@ -405,4 +313,4 @@ const PostCreationModal = ({
   );
 };
 
-export default PostCreationModal; 
+export default PostCreationModal;
