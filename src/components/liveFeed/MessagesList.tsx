@@ -4,17 +4,40 @@
  * versus others' messages, along with sender names and timestamps.
  * Messages flow from top to bottom with new messages appearing at the bottom.
  */
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { MessagesListProps } from './types';
 import styles from './MessagesList.module.css';
 
 const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: MessagesListProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesAreaRef = useRef<HTMLDivElement>(null);
+  const [showScrollButton, setShowScrollButton] = useState(false);
+  const [isAtBottom, setIsAtBottom] = useState(true);
 
-  // Scroll to bottom when new posts arrive
-  useEffect(() => {
+  // Check if user is at the bottom of the chat
+  const checkIfAtBottom = () => {
+    if (messagesAreaRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = messagesAreaRef.current;
+      const atBottom = scrollHeight - scrollTop - clientHeight < 100; // 100px threshold
+      setIsAtBottom(atBottom);
+      setShowScrollButton(!atBottom);
+    }
+  };
+
+  // Scroll to bottom function
+  const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [textPosts]);
+  };
+
+  // Auto-scroll to bottom when new posts arrive (only if already at bottom)
+  useEffect(() => {
+    if (isAtBottom) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      // Show the scroll button if new messages arrive and user is not at bottom
+      setShowScrollButton(true);
+    }
+  }, [textPosts, isAtBottom]);
 
   // Sort messages by creation time (oldest first, newest last)
   const sortedPosts = [...textPosts].sort((a, b) => {
@@ -43,7 +66,11 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
         </div>
       </div>
       
-      <div className={styles.messagesArea}>
+      <div 
+        className={styles.messagesArea} 
+        ref={messagesAreaRef}
+        onScroll={checkIfAtBottom}
+      >
         {sortedPosts.length === 0 ? (
           <div className={styles.emptyMessages}>
             !אין הודעות עדיין. היה הראשון לכתוב
@@ -75,6 +102,17 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
         {/* This div ensures auto-scroll to the bottom for new messages */}
         <div ref={messagesEndRef} />
       </div>
+
+      {/* Scroll to bottom button */}
+      {showScrollButton && (
+        <button 
+          className={styles.scrollToBottomButton}
+          onClick={scrollToBottom}
+          aria-label="Scroll to bottom"
+        >
+          ↓
+        </button>
+      )}
 
       <div className={styles.footer}>
         <img 
