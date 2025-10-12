@@ -35,3 +35,10 @@ a {
 *, *::before, *::after {
   box-sizing: inherit;
 }
+
+/* Back button hover effect */
+button[style*="border: 2px solid rgb(255, 6, 108)"]:hover,
+button[style*="border: 2px solid #FF066C"]:hover {
+  background-color: #FF066C !important;
+  color: white !important;
+}

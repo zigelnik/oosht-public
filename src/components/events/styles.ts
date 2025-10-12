@@ -28,7 +28,8 @@ export const styles = {
   tabsContainer: {
     display: 'flex',
     borderBottom: '1px solid #ddd',
-    marginBottom: '20px'
+    marginBottom: '20px',
+    direction: 'rtl' as const
   } as React.CSSProperties,
 
   tab: {
@@ -37,13 +38,15 @@ export const styles = {
     borderBottom: '2px solid transparent',
     fontWeight: 'normal',
     transition: 'all 0.3s',
-    marginRight: '10px'
+    marginRight: '10px',
+    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    fontSize: '16px'
   } as React.CSSProperties,
 
   activeTab: {
-    borderBottom: '2px solid #4CAF50',
+    borderBottom: '2px solid #FF066C',
     fontWeight: 'bold',
-    color: '#4CAF50'
+    color: '#FF066C'
   } as React.CSSProperties,
 
   formGroup: {
@@ -115,12 +118,16 @@ export const styles = {
   } as React.CSSProperties,
   
   backButton: {
-    padding: '8px 16px',
-    backgroundColor: '#607d8b',
-    color: 'white',
-    border: 'none',
-    borderRadius: '4px',
-    cursor: 'pointer'
+    padding: '12px 24px',
+    backgroundColor: 'transparent',
+    color: '#FF066C',
+    border: '2px solid #FF066C',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontSize: '16px',
+    fontWeight: '600',
+    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    transition: 'all 0.3s ease'
   } as React.CSSProperties,
   
   sectionDivider: {

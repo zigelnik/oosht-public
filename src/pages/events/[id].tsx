@@ -179,7 +179,7 @@ const EventPage = () => {
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '20px' }}>
           <Link href="/events">
             <button style={styles.backButton}>
-              Back to Events
+              חזרה לאירועים
             </button>
           </Link>
         </div>
@@ -227,7 +227,7 @@ const EventPage = () => {
                     }}
                     disabled={isSaving}
                   >
-                    {isSaving ? 'Saving...' : 'Save Changes'}
+                    {isSaving ? 'שומר...' : 'שמור שינויים'}
                   </button>
                   <button 
                     type="button" 
@@ -235,7 +235,7 @@ const EventPage = () => {
                     style={styles.deleteButton}
                     disabled={isSaving}
                   >
-                    Cancel
+                    ביטול
                   </button>
                 </div>
               </form>
@@ -248,7 +248,13 @@ const EventPage = () => {
                     onClick={() => setIsEditing(true)}
                     style={styles.editButton}
                   >
-                    Edit {activeTab === 'general' ? 'Event' : activeTab === 'appearance' ? 'Appearance' : activeTab}
+                    ערוך {
+                      activeTab === 'general' ? 'הגדרות כלליות' : 
+                      activeTab === 'appearance' ? 'נראות' : 
+                      activeTab === 'moderation' ? 'אבטחה' :
+                      activeTab === 'gallery' ? 'גלריה' :
+                      activeTab === 'collaborators' ? 'כניסת ספקים' : activeTab
+                    }
                   </button>
                   {activeTab === 'general' && (
                     <button 
@@ -259,7 +265,7 @@ const EventPage = () => {
                       }}
                       disabled={isDeleting}
                     >
-                      {isDeleting ? 'Deleting...' : 'Delete Event'}
+                      {isDeleting ? 'מוחק...' : 'מחק אירוע'}
                     </button>
                   )}
                 </div>
