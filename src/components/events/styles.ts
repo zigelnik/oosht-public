@@ -12,7 +12,7 @@ import React from 'react';
 export const styles = {
   container: {
     padding: '20px',
-    maxWidth: '800px',
+    maxWidth: '1200px',
     margin: '0 auto'
   } as React.CSSProperties,
 
@@ -155,5 +155,67 @@ export const styles = {
     border: 'none',
     borderRadius: '4px',
     cursor: 'pointer'
+  } as React.CSSProperties,
+
+  eventHeader: {
+    backgroundColor: '#c4adef',
+    border: '1px solid #000000',
+    borderRadius: '13.505px',
+    padding: '25px 40px 0 0',
+    marginBottom: '30px',
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    minHeight: '160px',
+    position: 'relative',
+    overflow: 'visible'
+  } as React.CSSProperties,
+
+  eventHeaderContent: {
+    width: '100%',
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: '40px'
+  } as React.CSSProperties,
+
+  eventHeaderIllustration: {
+    width: '250px',
+    flexShrink: 0,
+    marginLeft: '-20px',
+    marginTop: '-50px',
+    position: 'relative' as const,
+    zIndex: 1
+  } as React.CSSProperties,
+
+  eventHeaderText: {
+    flex: 1,
+    textAlign: 'right' as const,
+    direction: 'rtl' as const,
+    color: '#000000',
+    paddingRight: '40px',
+    paddingTop: '10px',
+    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+  } as React.CSSProperties,
+
+  eventHeaderTitle: {
+    fontSize: '38px',
+    fontWeight: '700',
+    margin: '0 0 12px 0',
+    color: '#FF066C',
+    lineHeight: '1.1',
+    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+  } as React.CSSProperties,
+
+  eventHeaderDescription: {
+    fontSize: '20px',
+    fontWeight: '400',
+    lineHeight: '1.0',
+    margin: '0',
+    marginTop: '20px',
+    color: '#000000',
+    maxWidth: '580px',
+    marginLeft: 'auto',
+    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
   } as React.CSSProperties
 }; 

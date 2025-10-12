@@ -147,15 +147,14 @@ const EventPage = () => {
   return (
     <AppLayout>
       <div style={styles.container}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h1>{event?.name || 'Event Details'}</h1>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '20px' }}>
           <Link href="/events">
             <button style={styles.backButton}>
               Back to Events
             </button>
           </Link>
         </div>
-        
+
         {error && (
           <div style={styles.errorMessage}>
             {error}
@@ -167,7 +166,10 @@ const EventPage = () => {
         ) : !event ? (
           <div>Event not found</div>
         ) : (
-          <div style={styles.card}>
+          <>
+
+
+            <div style={styles.card}>
             <TabsContainer activeTab={activeTab} setActiveTab={setActiveTab} />
             
             {isEditing ? (
@@ -224,6 +226,7 @@ const EventPage = () => {
             
             <LiveFeedSection event={event} />
           </div>
+          </>
         )}
       </div>
     </AppLayout>
