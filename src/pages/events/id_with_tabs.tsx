@@ -167,7 +167,20 @@ const EventPage = () => {
           <div>Event not found</div>
         ) : (
           <>
-
+            <div style={styles.eventHeader}>
+              <div style={styles.eventHeaderContent}>
+                <img 
+                  src="/assets/event_header_lady.svg" 
+                  alt="Event illustration"
+                  style={styles.eventHeaderIllustration}
+                />
+                <div style={styles.eventHeaderText}>
+                  <h1 style={styles.eventHeaderTitle}>{event.name}</h1>
+                  <p style={styles.eventHeaderDescription}>
+                  אנחנו מאחלים לכם מכל צוות Oosht אירוע בלתי נשכח ושמחים לתרום לשיפור האירוע, אנחנו מתרגשים בדיוק כמוכם, נתראה על המסך!                  </p>
+                </div>
+              </div>
+            </div>
 
             <div style={styles.card}>
             <TabsContainer activeTab={activeTab} setActiveTab={setActiveTab} />
@@ -175,7 +188,6 @@ const EventPage = () => {
             {isEditing ? (
               <form onSubmit={handleSubmit}>
                 {renderTabContent()}
-                
                 <div style={styles.sectionDivider}>
                   <button 
                     type="submit" 

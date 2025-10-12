@@ -217,27 +217,29 @@ const EventPage = () => {
             {isEditing ? (
               <form onSubmit={handleSubmit}>
                 {renderTabContent()}
-                
-                <div style={styles.sectionDivider}>
-                  <button 
-                    type="submit" 
-                    style={{ 
-                      ...styles.button, 
-                      opacity: isSaving ? 0.7 : 1
-                    }}
-                    disabled={isSaving}
-                  >
-                    {isSaving ? 'שומר...' : 'שמור שינויים'}
-                  </button>
-                  <button 
-                    type="button" 
-                    onClick={() => setIsEditing(false)}
-                    style={styles.deleteButton}
-                    disabled={isSaving}
-                  >
-                    ביטול
-                  </button>
-                </div>
+
+                {(
+                  <div style={styles.sectionDivider}>
+                    <button 
+                      type="submit" 
+                      style={{ 
+                        ...styles.button, 
+                        opacity: isSaving ? 0.7 : 1
+                      }}
+                      disabled={isSaving}
+                    >
+                      {isSaving ? 'שומר...' : 'שמור שינויים'}
+                    </button>
+                    <button 
+                      type="button" 
+                      onClick={() => setIsEditing(false)}
+                      style={styles.deleteButton}
+                      disabled={isSaving}
+                    >
+                      ביטול
+                    </button>
+                  </div>
+                )}
               </form>
             ) : (
               <>
