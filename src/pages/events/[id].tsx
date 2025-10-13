@@ -121,6 +121,8 @@ const EventPage = () => {
               formData={formData}
               handleInputChange={handleInputChange}
               onStartEditing={() => setIsEditing(true)}
+              onCancel={handleCancelClick}
+              isSaving={isSaving}
             />
           );
         case 'appearance':
@@ -161,6 +163,9 @@ const EventPage = () => {
               isEditing={isEditing}
               formData={formData}
               handleInputChange={handleInputChange}
+              onStartEditing={() => setIsEditing(true)}
+              onCancel={handleCancelClick}
+              isSaving={isSaving}
             />
           );
         case 'appearance':
@@ -239,29 +244,6 @@ const EventPage = () => {
             {isEditing ? (
               <form onSubmit={handleSubmit}>
                 {renderTabContent()}
-
-                {(
-                  <div style={styles.sectionDivider}>
-                    <button 
-                      type="submit" 
-                      style={{ 
-                        ...styles.button, 
-                        opacity: isSaving ? 0.7 : 1
-                      }}
-                      disabled={isSaving}
-                    >
-                      {isSaving ? 'שומר...' : 'שמור שינויים'}
-                    </button>
-                    <button 
-                      type="button" 
-                      onClick={handleCancelClick}
-                      style={styles.deleteButton}
-                      disabled={isSaving}
-                    >
-                      ביטול
-                    </button>
-                  </div>
-                )}
               </form>
             ) : (
               <>
@@ -293,29 +275,6 @@ const EventPage = () => {
                     </button>
                   )}
                 </div>
-
-                <form onSubmit={handleSubmit}>
-                  <div style={styles.sectionDivider}>
-                    <button 
-                      type="submit" 
-                      style={{ 
-                        ...styles.button, 
-                        opacity: isSaving ? 0.7 : 1
-                      }}
-                      disabled={isSaving}
-                    >
-                      {isSaving ? 'שומר...' : 'שמור שינויים'}
-                    </button>
-                    <button 
-                      type="button" 
-                      onClick={handleCancelClick}
-                      style={styles.deleteButton}
-                      disabled={isSaving}
-                    >
-                      ביטול
-                    </button>
-                  </div>
-                </form>
               </>
             )}
             

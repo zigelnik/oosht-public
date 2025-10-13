@@ -17,35 +17,41 @@ export const styles = {
   } as React.CSSProperties,
 
   card: {
-    border: '1px solid #e0e0e0',
-    borderRadius: '8px',
-    padding: '25px',
-    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-    backgroundColor: 'white',
+    border: 'none',
+    borderRadius: '16px',
+    padding: '30px',
+    boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+    backgroundColor: '#E8E8E8',
     marginTop: '20px'
   } as React.CSSProperties,
 
   tabsContainer: {
     display: 'flex',
-    borderBottom: '1px solid #ddd',
-    marginBottom: '20px',
-    direction: 'rtl' as const
+    borderBottom: '2px solid #D0D0D0',
+    marginBottom: '30px',
+    direction: 'rtl' as const,
+    backgroundColor: 'transparent',
+    padding: '0 0 20px 0'
   } as React.CSSProperties,
 
   tab: {
-    padding: '10px 20px',
+    padding: '15px 30px',
     cursor: 'pointer',
-    borderBottom: '2px solid transparent',
-    fontWeight: 'normal',
+    borderBottom: '4px solid transparent',
+    fontWeight: '500',
     transition: 'all 0.3s',
-    marginRight: '10px',
+    marginRight: '20px',
     fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    fontSize: '16px'
+    fontSize: '22px',
+    color: '#333333',
+    backgroundColor: 'transparent',
+    position: 'relative',
+    marginBottom: '-2px'
   } as React.CSSProperties,
 
   activeTab: {
-    borderBottom: '2px solid #FF066C',
-    fontWeight: 'bold',
+    borderBottom: '4px solid #FF066C',
+    fontWeight: '700',
     color: '#FF066C'
   } as React.CSSProperties,
 
@@ -134,6 +140,40 @@ export const styles = {
     marginTop: '20px',
     borderTop: '1px solid #eee',
     paddingTop: '20px'
+  } as React.CSSProperties,
+
+  buttonContainer: {
+    display: 'flex',
+    gap: '15px',
+    justifyContent: 'left',
+    marginTop: '60px',
+  } as React.CSSProperties,
+
+  saveButton: {
+    padding: '14px 40px',
+    backgroundColor: '#FF066C',
+    color: 'white',
+    border: 'none',
+    borderRadius: '12px',
+    cursor: 'pointer',
+    fontSize: '18px',
+    fontWeight: '700',
+    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    boxShadow: '0 6px 14px rgba(255, 6, 108, 0.35)',
+    transition: 'all 0.3s ease'
+  } as React.CSSProperties,
+
+  cancelButton: {
+    padding: '14px 40px',
+    backgroundColor: '#3C236E',
+    color: 'white',
+    border: 'none',
+    borderRadius: '12px',
+    cursor: 'pointer',
+    fontSize: '18px',
+    fontWeight: '700',
+    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    transition: 'all 0.3s ease'
   } as React.CSSProperties,
   
   copyButton: {

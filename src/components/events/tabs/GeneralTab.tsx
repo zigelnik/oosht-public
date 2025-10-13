@@ -17,6 +17,8 @@ interface GeneralTabProps {
   formData: EventFormData;
   handleInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
   onStartEditing?: () => void;
+  onCancel?: () => void;
+  isSaving?: boolean;
 }
 
 const fieldWrapperStyle: React.CSSProperties = {
@@ -65,13 +67,31 @@ const iconStyle: React.CSSProperties = {
   flexShrink: 0
 };
 
+const containerWithButtonsStyle: React.CSSProperties = {
+  display: 'flex',
+  gap: '200px',
+  alignItems: 'center',
+  justifyContent: 'flex-start',
+  direction: 'rtl',
+  width: '100%'
+};
+
 const panelStyle: React.CSSProperties = {
   backgroundColor: 'white',
   borderRadius: '10px',
   boxShadow: '0 2px 12px rgba(0,0,0,0.12)',
   padding: '16px',
-  width: '420px',
-  marginLeft: 'auto'
+  width: '420px'
+};
+
+const buttonGroupStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'row',
+  gap: '15px',
+  alignItems: 'center',
+  justifyContent: 'center',
+  height: '100%',
+  paddingTop: '0'
 };
 
 type EditableField = 'name' | 'date' | 'type' | 'location';
@@ -92,7 +112,9 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
   isEditing,
   formData,
   handleInputChange,
-  onStartEditing
+  onStartEditing,
+  onCancel,
+  isSaving
 }) => {
   // Per-field editing: when not globally editing, allow clicking icons to toggle a single field into edit mode.
   // We piggyback on the parent save/cancel buttons; the formData already tracks staged values.
@@ -139,8 +161,8 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
 
   if (isEditing) {
     return (
-      <div style={{ direction: 'rtl' }}>
-        <div style={panelStyle} data-panel="general-settings">
+      <div style={containerWithButtonsStyle}>
+      <div style={panelStyle} data-panel="general-settings">
           <div style={fieldWrapperStyle}>
           <label style={labelStyle}>שם האירוע</label>
           <div style={fieldContainerStyle}>
@@ -228,12 +250,32 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
           </div>
           </div>
         </div>
+        <div style={buttonGroupStyle}>
+          <button 
+            type="submit" 
+            style={{ 
+              ...styles.saveButton, 
+              opacity: isSaving ? 0.7 : 1
+            }}
+            disabled={isSaving}
+          >
+            {isSaving ? 'שומר...' : 'שמור שינויים'}
+          </button>
+          <button 
+            type="button" 
+            onClick={onCancel}
+            style={styles.cancelButton}
+            disabled={isSaving}
+          >
+            ביטול
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-      <div style={{ direction: 'rtl' }}>
+      <div style={containerWithButtonsStyle}>
       <div style={panelStyle} data-panel="general-settings">
         <div style={fieldWrapperStyle}>
         <label style={labelStyle}>שם האירוע</label>
@@ -347,6 +389,26 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
         </div>
         </div>
       </div>
+        <div style={buttonGroupStyle}>
+          <button 
+            type="submit" 
+            style={{ 
+              ...styles.saveButton, 
+              opacity: isSaving ? 0.7 : 1
+            }}
+            disabled={isSaving}
+          >
+            {isSaving ? 'שומר...' : 'שמור שינויים'}
+          </button>
+          <button 
+            type="button" 
+            onClick={onCancel}
+            style={styles.cancelButton}
+            disabled={isSaving}
+          >
+            ביטול
+          </button>
+        </div>
     </div>
   );
 };
