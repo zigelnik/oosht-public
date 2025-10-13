@@ -145,8 +145,9 @@ export const styles = {
   buttonContainer: {
     display: 'flex',
     gap: '15px',
-    justifyContent: 'left',
-    marginTop: '60px',
+    justifyContent: 'center',
+    marginTop: '30px',
+    direction: 'rtl'
   } as React.CSSProperties,
 
   saveButton: {
@@ -165,7 +166,7 @@ export const styles = {
 
   cancelButton: {
     padding: '14px 40px',
-    backgroundColor: '#3C236E',
+    backgroundColor: '#311F62',
     color: 'white',
     border: 'none',
     borderRadius: '12px',
@@ -205,7 +206,7 @@ export const styles = {
   } as React.CSSProperties,
 
   eventHeader: {
-    backgroundColor: '#c4adef',
+    backgroundColor: '#C4ADEF',
     border: '1px solid #000000',
     borderRadius: '13.505px',
     padding: '25px 40px 0 0',
@@ -249,7 +250,7 @@ export const styles = {
     fontSize: '38px',
     fontWeight: '700',
     margin: '0 0 12px 0',
-    color: '#FF066C',
+    color: '#FF006C',
     lineHeight: '1.1',
     fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
   } as React.CSSProperties,
