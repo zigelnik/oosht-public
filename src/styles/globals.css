@@ -42,3 +42,46 @@ button[style*="border: 2px solid #FF066C"]:hover {
   background-color: #FF066C !important;
   color: white !important;
 }
+
+/* Hide native field icons inside the General settings panel, keep only the left SVG icon we render */
+[data-panel="general-settings"] input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+[data-panel="general-settings"] select::-ms-expand {
+  display: none;
+}
+[data-panel="general-settings"] select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: none;
+}
+
+/* Remove blue highlighting from date input segments */
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-text {
+  color: #333333;
+  padding: 0 2px;
+}
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-month-field,
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-day-field,
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-year-field {
+  color: #333333;
+  background: transparent;
+  padding: 0 2px;
+}
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-month-field:focus,
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-day-field:focus,
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-year-field:focus {
+  background: transparent;
+  color: #333333;
+  outline: none;
+}
+[data-panel="general-settings"] input[type="date"]:focus::-webkit-datetime-edit-month-field,
+[data-panel="general-settings"] input[type="date"]:focus::-webkit-datetime-edit-day-field,
+[data-panel="general-settings"] input[type="date"]:focus::-webkit-datetime-edit-year-field {
+  background: transparent;
+  color: #333333;
+}

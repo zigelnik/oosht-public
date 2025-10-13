@@ -16,6 +16,7 @@ interface GeneralTabProps {
   isEditing: boolean;
   formData: EventFormData;
   handleInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  onStartEditing?: () => void;
 }
 
 const fieldWrapperStyle: React.CSSProperties = {
@@ -73,16 +74,73 @@ const panelStyle: React.CSSProperties = {
   marginLeft: 'auto'
 };
 
+type EditableField = 'name' | 'date' | 'type' | 'location';
+
+const typeLabelMap: Record<string, string> = {
+  Wedding: 'חתונה',
+  Birthday: 'יום הולדת',
+  Conference: 'כנס',
+  Corporate: 'אירוע חברה',
+  Party: 'מסיבה',
+  Other: 'אחר'
+};
+
+const getTypeLabel = (value: string) => typeLabelMap[value] || value;
+
 const GeneralTab: React.FC<GeneralTabProps> = ({
   event,
   isEditing,
   formData,
-  handleInputChange
+  handleInputChange,
+  onStartEditing
 }) => {
+  // Per-field editing: when not globally editing, allow clicking icons to toggle a single field into edit mode.
+  // We piggyback on the parent save/cancel buttons; the formData already tracks staged values.
+  const [inlineEditing, setInlineEditing] = React.useState<Record<EditableField, boolean>>({
+    name: false,
+    date: false,
+    type: false,
+    location: false
+  });
+
+  const nameInputRef = React.useRef<HTMLInputElement>(null);
+  const dateInputRef = React.useRef<HTMLInputElement>(null);
+  const typeSelectRef = React.useRef<HTMLSelectElement>(null);
+  const locationInputRef = React.useRef<HTMLInputElement>(null);
+  const openDatePicker = () => {
+    const el = dateInputRef.current;
+    if (!el) return;
+    el.focus();
+    // @ts-ignore - showPicker is supported on many modern browsers
+    if (typeof el.showPicker === 'function') {
+      // @ts-ignore
+      el.showPicker();
+    } else {
+      el.click();
+    }
+  };
+
+  const enableInline = (field: EditableField) => {
+    if (!isEditing) setInlineEditing({ ...inlineEditing, [field]: true });
+    if (onStartEditing && !isEditing) onStartEditing();
+    if (field === 'date') {
+      setTimeout(() => openDatePicker(), 0);
+    } else if (field === 'name') {
+      setTimeout(() => nameInputRef.current?.focus(), 0);
+    } else if (field === 'type') {
+      setTimeout(() => {
+        typeSelectRef.current?.focus();
+        typeSelectRef.current?.click();
+      }, 0);
+    } else if (field === 'location') {
+      setTimeout(() => locationInputRef.current?.focus(), 0);
+    }
+  };
+
   if (isEditing) {
     return (
       <div style={{ direction: 'rtl' }}>
-        <div style={panelStyle}>
+        <div style={panelStyle} data-panel="general-settings">
           <div style={fieldWrapperStyle}>
           <label style={labelStyle}>שם האירוע</label>
           <div style={fieldContainerStyle}>
@@ -93,6 +151,7 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
               value={formData.name}
               onChange={handleInputChange}
               style={inputFieldStyle}
+              ref={nameInputRef}
               placeholder="החתונה של עידו ודור"
               required
             />
@@ -111,10 +170,11 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
               name="date"
               value={formData.date}
               onChange={handleInputChange}
-              style={inputFieldStyle}
+              style={{ ...inputFieldStyle, textAlign: 'right', direction: 'rtl' }}
+              ref={dateInputRef}
               required
             />
-            <svg style={iconStyle} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg onClick={openDatePicker} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
           </div>
@@ -129,13 +189,21 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
               value={formData.type}
               onChange={handleInputChange}
               style={inputFieldStyle}
+              ref={typeSelectRef}
               required
             >
               {eventTypes.map(type => (
-                <option key={type} value={type}>{type}</option>
+                <option key={type} value={type}>{getTypeLabel(type)}</option>
               ))}
             </select>
-            <svg style={iconStyle} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg onClick={() => { 
+              const el = typeSelectRef.current;
+              if (el) {
+                el.focus();
+                const mouseEvent = new MouseEvent('mousedown', { bubbles: true });
+                el.dispatchEvent(mouseEvent);
+              }
+            }} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
             </svg>
           </div>
@@ -165,35 +233,92 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
   }
 
   return (
-    <div style={{ direction: 'rtl' }}>
-      <div style={panelStyle}>
+      <div style={{ direction: 'rtl' }}>
+      <div style={panelStyle} data-panel="general-settings">
         <div style={fieldWrapperStyle}>
         <label style={labelStyle}>שם האירוע</label>
-        <div style={fieldContainerStyle}>
-          <div style={inputFieldStyle}>{event?.name}</div>
-          <svg style={iconStyle} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div style={{ ...fieldContainerStyle, justifyContent: 'space-between' }}>
+          {inlineEditing.name ? (
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleInputChange}
+              style={{ ...inputFieldStyle, textAlign: 'right' }}
+              ref={nameInputRef}
+              required
+            />
+          ) : (
+            <div style={{ ...inputFieldStyle, textAlign: 'right' }}>{event?.name}</div>
+          )}
+          <svg onClick={() => enableInline('name')} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
           </svg>
         </div>
         </div>
       
         <div style={fieldWrapperStyle}>
-        <label style={labelStyle}>תאריך</label>
-        <div style={fieldContainerStyle}>
-          <div style={inputFieldStyle}>
-            {event?.date && new Date(event.date).toLocaleDateString('he-IL')}
+          <label style={labelStyle}>תאריך</label>
+          <div style={{ ...fieldContainerStyle, justifyContent: 'space-between' }}>
+            <input
+              type="date"
+              id="date"
+              name="date"
+              value={formData.date}
+              onChange={handleInputChange}
+              style={{ ...inputFieldStyle, textAlign: 'right', direction: 'rtl' }}
+              ref={dateInputRef}
+              readOnly={!inlineEditing.date && !isEditing}
+              required
+            />
+            <svg onClick={() => enableInline('date')} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
           </div>
-          <svg style={iconStyle} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-        </div>
         </div>
       
         <div style={fieldWrapperStyle}>
         <label style={labelStyle}>סוג אירוע</label>
-        <div style={fieldContainerStyle}>
-          <div style={inputFieldStyle}>{event?.type}</div>
-          <svg style={iconStyle} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div style={{ ...fieldContainerStyle, justifyContent: 'space-between' }}>
+            {inlineEditing.type ? (
+            <select
+              id="type"
+              name="type"
+              value={formData.type}
+              onChange={handleInputChange}
+                style={{ ...inputFieldStyle, textAlign: 'right' }}
+              ref={typeSelectRef}
+              required
+            >
+                {eventTypes.map(type => (
+                  <option key={type} value={type}>{getTypeLabel(type)}</option>
+                ))}
+            </select>
+          ) : (
+            <div style={{ ...inputFieldStyle, textAlign: 'right' }}>{getTypeLabel(event?.type || '')}</div>
+          )}
+            <svg onClick={() => { 
+              if (!inlineEditing.type) {
+                setInlineEditing({ ...inlineEditing, type: true });
+                if (onStartEditing && !isEditing) onStartEditing();
+                setTimeout(() => {
+                  const el = typeSelectRef.current;
+                  if (el) {
+                    el.focus();
+                    const mouseEvent = new MouseEvent('mousedown', { bubbles: true });
+                    el.dispatchEvent(mouseEvent);
+                  }
+                }, 50);
+              } else {
+                const el = typeSelectRef.current;
+                if (el) {
+                  el.focus();
+                  const mouseEvent = new MouseEvent('mousedown', { bubbles: true });
+                  el.dispatchEvent(mouseEvent);
+                }
+              }
+            }} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
           </svg>
         </div>
@@ -201,9 +326,22 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
       
         <div style={fieldWrapperStyle}>
         <label style={labelStyle}>מיקום</label>
-        <div style={fieldContainerStyle}>
-          <div style={inputFieldStyle}>{event?.location}</div>
-          <svg style={iconStyle} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div style={{ ...fieldContainerStyle, justifyContent: 'space-between' }}>
+          {inlineEditing.location ? (
+            <input
+              type="text"
+              id="location"
+              name="location"
+              value={formData.location}
+              onChange={handleInputChange}
+              style={{ ...inputFieldStyle, textAlign: 'right' }}
+              ref={locationInputRef}
+              required
+            />
+          ) : (
+            <div style={{ ...inputFieldStyle, textAlign: 'right' }}>{event?.location}</div>
+          )}
+          <svg onClick={() => enableInline('location')} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
           </svg>
         </div>

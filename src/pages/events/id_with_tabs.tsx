@@ -66,6 +66,27 @@ const EventPage = () => {
     setIsEditing
   );
 
+  const handleCancelClick = () => {
+    if (event) {
+      const defaultDesign = {
+        theme: 'Default',
+        primaryColor: '#4CAF50',
+        secondaryColor: '#2196F3',
+        font: 'Arial, sans-serif',
+        logoUrl: ''
+      };
+      setFormData({
+        name: event.name,
+        date: event.date,
+        type: event.type,
+        location: event.location,
+        moderationEnabled: event.moderationEnabled || false,
+        designSettings: event.designSettings || defaultDesign
+      });
+    }
+    setIsEditing(false);
+  };
+
   // Auth check
   useEffect(() => {
     if (!loading && !user) {
@@ -88,6 +109,7 @@ const EventPage = () => {
               isEditing={isEditing}
               formData={formData}
               handleInputChange={handleInputChange}
+              onStartEditing={() => setIsEditing(true)}
             />
           );
         case 'appearance':
@@ -201,7 +223,7 @@ const EventPage = () => {
                   </button>
                   <button 
                     type="button" 
-                    onClick={() => setIsEditing(false)}
+                    onClick={handleCancelClick}
                     style={styles.deleteButton}
                     disabled={isSaving}
                   >
@@ -239,6 +261,29 @@ const EventPage = () => {
                     </button>
                   )}
                 </div>
+
+                <form onSubmit={handleSubmit}>
+                  <div style={styles.sectionDivider}>
+                    <button 
+                      type="submit" 
+                      style={{ 
+                        ...styles.button, 
+                        opacity: isSaving ? 0.7 : 1
+                      }}
+                      disabled={isSaving}
+                    >
+                      {isSaving ? 'שומר...' : 'שמור שינויים'}
+                    </button>
+                    <button 
+                      type="button" 
+                      onClick={handleCancelClick}
+                      style={styles.deleteButton}
+                      disabled={isSaving}
+                    >
+                      ביטול
+                    </button>
+                  </div>
+                </form>
               </>
             )}
             
