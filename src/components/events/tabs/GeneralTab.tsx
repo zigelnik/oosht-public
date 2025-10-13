@@ -8,6 +8,8 @@
  */
 
 import React from 'react';
+import Link from 'next/link';
+import { QRCodeSVG } from 'qrcode.react';
 import { styles } from '../styles';
 import { EventData, EventFormData, eventTypes } from '../types';
 
@@ -16,98 +18,360 @@ interface GeneralTabProps {
   isEditing: boolean;
   formData: EventFormData;
   handleInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  onStartEditing?: () => void;
+  onCancel?: () => void;
+  isSaving?: boolean;
+  onDelete?: () => void;
+  isDeleting?: boolean;
 }
+
+const fieldWrapperStyle: React.CSSProperties = {
+  marginBottom: '20px',
+  direction: 'rtl'
+};
+
+const labelStyle: React.CSSProperties = {
+  fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  fontSize: '16px',
+  fontWeight: '700',
+  color: '#333333',
+  textAlign: 'right',
+  marginBottom: '10px',
+  display: 'block'
+};
+
+const fieldContainerStyle: React.CSSProperties = {
+  backgroundColor: 'white',
+  border: '1px solid #d9d9d9',
+  borderRadius: '10px',
+  padding: '12px 20px',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  direction: 'rtl',
+  gap: '12px'
+};
+
+const inputFieldStyle: React.CSSProperties = {
+  flex: 1,
+  border: 'none',
+  fontSize: '16px',
+  fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  textAlign: 'right',
+  direction: 'rtl',
+  backgroundColor: 'transparent',
+  outline: 'none',
+  color: '#333333'
+};
+
+const iconStyle: React.CSSProperties = {
+  width: '20px',
+  height: '20px',
+  color: '#666',
+  flexShrink: 0
+};
+
+const containerWithButtonsStyle: React.CSSProperties = {
+  display: 'flex',
+  gap: '200px',
+  alignItems: 'center',
+  justifyContent: 'flex-start',
+  direction: 'rtl',
+  width: '100%'
+};
+
+const panelStyle: React.CSSProperties = {
+  backgroundColor: 'white',
+  borderRadius: '10px',
+  boxShadow: '0 2px 12px rgba(0,0,0,0.12)',
+  padding: '16px',
+  width: '420px'
+};
+
+const buttonGroupStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '20px',
+  alignItems: 'center',
+  justifyContent: 'center',
+  height: '100%',
+  paddingTop: '0'
+};
+
+const qrContainerStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: '15px',
+  padding: '20px',
+  backgroundColor: 'white',
+  borderRadius: '12px',
+  boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+};
+
+const actionButtonsStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'row',
+  gap: '15px',
+  alignItems: 'center',
+  justifyContent: 'center'
+};
+
+type EditableField = 'name' | 'date' | 'type' | 'location';
+
+const typeLabelMap: Record<string, string> = {
+  Wedding: 'חתונה',
+  Birthday: 'יום הולדת',
+  Conference: 'כנס',
+  Corporate: 'אירוע חברה',
+  Party: 'מסיבה',
+  Other: 'אחר'
+};
+
+const getTypeLabel = (value: string) => typeLabelMap[value] || value;
+
+// Helper function to ensure date is in YYYY-MM-DD format
+const formatDateForInput = (dateStr: string): string => {
+  if (!dateStr) return '';
+  // If already in YYYY-MM-DD format, return as is
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return dateStr;
+  }
+  // Try to parse and format the date
+  const date = new Date(dateStr);
+  if (!isNaN(date.getTime())) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  return dateStr;
+};
+
+// Helper function to show DD/MM/YYYY to the user
+const formatDateForDisplay = (dateStr: string): string => {
+  if (!dateStr) return '';
+  // If value is already in input format
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    const [, y, m, d] = match;
+    return `${d}/${m}/${y}`;
+  }
+  // Try to parse loose formats
+  const date = new Date(dateStr);
+  if (!isNaN(date.getTime())) {
+    const y = String(date.getFullYear());
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${d}/${m}/${y}`;
+  }
+  return dateStr;
+};
 
 const GeneralTab: React.FC<GeneralTabProps> = ({
   event,
   isEditing,
   formData,
-  handleInputChange
+  handleInputChange,
+  onStartEditing,
+  onCancel,
+  isSaving,
+  onDelete,
+  isDeleting
 }) => {
-  if (isEditing) {
-    return (
-      <div>
-        <div style={styles.formGroup}>
-          <label htmlFor="name">Event Name</label>
-          <input
-            type="text"
-            id="name"
-            name="name"
-            value={formData.name}
-            onChange={handleInputChange}
-            style={styles.input}
-            required
-          />
-        </div>
-        
-        <div style={styles.formGroup}>
-          <label htmlFor="date">Event Date</label>
-          <input
-            type="date"
-            id="date"
-            name="date"
-            value={formData.date}
-            onChange={handleInputChange}
-            style={styles.input}
-            required
-          />
-        </div>
-        
-        <div style={styles.formGroup}>
-          <label htmlFor="type">Event Type</label>
-          <select
-            id="type"
-            name="type"
-            value={formData.type}
-            onChange={handleInputChange}
-            style={styles.input}
-            required
-          >
-            {eventTypes.map(type => (
-              <option key={type} value={type}>{type}</option>
-            ))}
-          </select>
-        </div>
-        
-        <div style={styles.formGroup}>
-          <label htmlFor="location">Event Location</label>
-          <input
-            type="text"
-            id="location"
-            name="location"
-            value={formData.location}
-            onChange={handleInputChange}
-            style={styles.input}
-            required
-          />
-        </div>
-      </div>
-    );
-  }
+  const [liveFeedUrl, setLiveFeedUrl] = React.useState('');
 
+  // Generate live feed URL dynamically based on current domain
+  React.useEffect(() => {
+    if (event?.id && typeof window !== 'undefined') {
+      const currentOrigin = window.location.origin;
+      setLiveFeedUrl(`${currentOrigin}/live/${event.id}`);
+    }
+  }, [event?.id]);
+
+  const dateInputRef = React.useRef<HTMLInputElement>(null);
+  const typeSelectRef = React.useRef<HTMLSelectElement>(null);
+  
+  const openDatePicker = () => {
+    const el = dateInputRef.current;
+    if (!el) return;
+    el.focus();
+    // @ts-ignore - showPicker is supported on many modern browsers
+    if (typeof el.showPicker === 'function') {
+      // @ts-ignore
+      el.showPicker();
+    } else {
+      el.click();
+    }
+  };
+
+  const openTypeDropdown = () => {
+    const el = typeSelectRef.current;
+    if (el) {
+      el.focus();
+      // Try multiple methods to open the dropdown
+      setTimeout(() => {
+        if (el.showPicker && typeof el.showPicker === 'function') {
+          // @ts-ignore - showPicker is supported on modern browsers
+          el.showPicker();
+        } else {
+          // Fallback: simulate click
+          const clickEvent = new MouseEvent('mousedown', { 
+            bubbles: true, 
+            cancelable: true,
+            view: window 
+          });
+          el.dispatchEvent(clickEvent);
+        }
+      }, 0);
+    }
+  };
+
+  // Always render in edit mode
   return (
-    <div>
-      <div style={{ marginBottom: '15px' }}>
-        <div style={styles.propertyRow}>
-          <div style={styles.propertyLabel}>Event Name:</div>
-          <div>{event?.name}</div>
+      <div style={containerWithButtonsStyle}>
+      <div style={panelStyle} data-panel="general-settings">
+          <div style={fieldWrapperStyle}>
+          <label style={labelStyle}>שם האירוע</label>
+          <div style={fieldContainerStyle}>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleInputChange}
+              style={inputFieldStyle}
+              placeholder="החתונה של עידו ודור"
+              required
+            />
+            <svg style={iconStyle} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+          </div>
+          </div>
+          
+          <div style={fieldWrapperStyle}>
+          <label style={labelStyle}>תאריך</label>
+          <div style={fieldContainerStyle}>
+            <div
+              onClick={openDatePicker}
+              style={{ ...inputFieldStyle, textAlign: 'right', cursor: 'pointer' }}
+              aria-label="תאריך"
+            >
+              {formatDateForDisplay(formData.date)}
+            </div>
+            <input
+              type="date"
+              id="date"
+              name="date"
+              value={formatDateForInput(formData.date)}
+              onChange={handleInputChange}
+              ref={dateInputRef}
+              required
+              style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+            />
+            <svg onClick={openDatePicker} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          </div>
+          
+          <div style={fieldWrapperStyle}>
+          <label style={labelStyle}>סוג אירוע</label>
+          <div style={fieldContainerStyle}>
+            <select
+              id="type"
+              name="type"
+              value={formData.type}
+              onChange={handleInputChange}
+              style={inputFieldStyle}
+              ref={typeSelectRef}
+              required
+            >
+              {eventTypes.map(type => (
+                <option key={type} value={type}>{getTypeLabel(type)}</option>
+              ))}
+            </select>
+            <svg onClick={openTypeDropdown} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+          </div>
+          
+          <div style={fieldWrapperStyle}>
+          <label style={labelStyle}>מיקום</label>
+          <div style={fieldContainerStyle}>
+            <input
+              type="text"
+              id="location"
+              name="location"
+              value={formData.location}
+              onChange={handleInputChange}
+              style={inputFieldStyle}
+              placeholder="GrayStar יהוד"
+              required
+            />
+            <svg style={iconStyle} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+          </div>
+          </div>
         </div>
-        
-        <div style={styles.propertyRow}>
-          <div style={styles.propertyLabel}>Date:</div>
-          <div>{event?.date && new Date(event.date).toLocaleDateString()}</div>
+        <div style={buttonGroupStyle}>
+          {liveFeedUrl && (
+            <div style={qrContainerStyle}>
+              <QRCodeSVG value={liveFeedUrl} size={150} />
+              <Link href={`/live/${event?.id}`} target="_blank" rel="noopener noreferrer">
+                <button style={{
+                  ...styles.viewButton,
+                  padding: '10px 24px',
+                  fontSize: '14px',
+                  fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                }}>
+                 כניסה לדף האירוע
+                </button>
+              </Link>
+            </div>
+          )}
+          <div style={actionButtonsStyle}>
+            <button 
+              type="submit" 
+              style={{ 
+                ...styles.saveButton, 
+                opacity: isSaving ? 0.7 : 1
+              }}
+              disabled={isSaving}
+            >
+              {isSaving ? 'שומר...' : 'שמור שינויים'}
+            </button>
+            <button 
+              type="button" 
+              onClick={onCancel}
+              style={styles.cancelButton}
+              disabled={isSaving}
+            >
+              ביטול
+            </button>
+          </div>
+          {onDelete && (
+            <button 
+              type="button"
+              onClick={onDelete}
+              style={{ 
+                ...styles.deleteButton,
+                opacity: isDeleting ? 0.7 : 1,
+                fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                fontSize: '16px',
+                fontWeight: '600',
+                padding: '12px 32px',
+                borderRadius: '12px'
+              }}
+              disabled={isDeleting}
+            >
+              {isDeleting ? 'מוחק...' : 'מחק אירוע'}
+            </button>
+          )}
         </div>
-        
-        <div style={styles.propertyRow}>
-          <div style={styles.propertyLabel}>Type:</div>
-          <div>{event?.type}</div>
-        </div>
-        
-        <div style={styles.propertyRow}>
-          <div style={styles.propertyLabel}>Location:</div>
-          <div>{event?.location}</div>
-        </div>
-      </div>
     </div>
   );
 };

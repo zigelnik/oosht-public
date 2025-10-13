@@ -39,12 +39,12 @@ export interface EventFormData {
 export type TabType = 'general' | 'appearance' | 'moderation' | 'collaborators' | 'gallery';
 
 export const eventTypes = [
-  'Wedding',
-  'Birthday',
-  'Conference',
-  'Corporate',
-  'Party',
-  'Other'
+  'חתונה',
+  'יום הולדת',
+  'כנס',
+  'אירוע חברה',
+  'מסיבה',
+  'אחר'
 ];
 
 export const themeOptions = [

@@ -99,6 +99,21 @@ const EventsPage: NextPage = () => {
     return event < today;
   };
 
+  // Display date as DD/MM/YYYY regardless of browser defaults
+  const formatDate = (dateString: string) => {
+    try {
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return '';
+      return date.toLocaleDateString('he-IL', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+    } catch {
+      return '';
+    }
+  };
+
   return (
     // Wrap with AuthenticatedLayout if desired
     // <AuthenticatedLayout>
@@ -154,7 +169,7 @@ const EventsPage: NextPage = () => {
                       </div>
                       <div className={styles.eventDetails}>
                         <div className={isPast ? styles.detailItemPast : styles.detailItem}>
-                          <strong>תאריך:</strong> {new Date(event.date).toLocaleDateString()}
+                          <strong>תאריך:</strong> {formatDate(event.date)}
                         </div>
                         <div className={isPast ? styles.detailItemPast : styles.detailItem}>
                           <strong>סוג:</strong> {event.type}

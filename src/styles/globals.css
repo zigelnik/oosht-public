@@ -35,3 +35,63 @@ a {
 *, *::before, *::after {
   box-sizing: inherit;
 }
+
+/* Back button hover effect */
+button[style*="border: 2px solid rgb(255, 6, 108)"]:hover,
+button[style*="border: 2px solid #FF066C"]:hover {
+  background-color: #FF066C !important;
+  color: white !important;
+}
+
+/* Hide native field icons inside the General settings panel, keep only the left SVG icon we render */
+[data-panel="general-settings"] input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+[data-panel="general-settings"] select::-ms-expand {
+  display: none;
+}
+[data-panel="general-settings"] select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: none;
+}
+
+/* Date input styling - keep internal format but make it readable */
+[data-panel="general-settings"] input[type="date"] {
+  direction: ltr !important;
+  text-align: right !important;
+}
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit {
+  direction: ltr;
+  text-align: right;
+}
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+  direction: ltr;
+  text-align: right;
+}
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-text {
+  color: #333333;
+  padding: 0 2px;
+}
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-month-field,
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-day-field,
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-year-field {
+  color: #333333;
+  background: transparent;
+  padding: 0 2px;
+}
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-month-field:focus,
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-day-field:focus,
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-year-field:focus {
+  background: transparent;
+  color: #333333;
+  outline: none;
+}
+[data-panel="general-settings"] input[type="date"]:focus::-webkit-datetime-edit-month-field,
+[data-panel="general-settings"] input[type="date"]:focus::-webkit-datetime-edit-day-field,
+[data-panel="general-settings"] input[type="date"]:focus::-webkit-datetime-edit-year-field {
+  background: transparent;
+  color: #333333;
+}

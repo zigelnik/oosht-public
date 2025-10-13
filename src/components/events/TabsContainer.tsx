@@ -30,31 +30,31 @@ const TabsContainer: React.FC<TabsContainerProps> = ({ activeTab, setActiveTab }
         style={getTabStyle('general')}
         onClick={() => setActiveTab('general')}
       >
-        General
+        הגדרות כלליות
       </div>
       <div 
         style={getTabStyle('appearance')}
         onClick={() => setActiveTab('appearance')}
       >
-        Appearance
+        נראות
       </div>
       <div 
         style={getTabStyle('moderation')}
         onClick={() => setActiveTab('moderation')}
       >
-        Moderation
-      </div>
-      <div 
-        style={getTabStyle('collaborators')}
-        onClick={() => setActiveTab('collaborators')}
-      >
-        Collaborators
+        אבטחה
       </div>
       <div 
         style={getTabStyle('gallery')}
         onClick={() => setActiveTab('gallery')}
       >
-        Gallery
+        גלריה
+      </div>
+      <div 
+        style={getTabStyle('collaborators')}
+        onClick={() => setActiveTab('collaborators')}
+      >
+        כניסת ספקים
       </div>
     </div>
   );

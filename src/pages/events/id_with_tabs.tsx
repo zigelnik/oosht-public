@@ -20,7 +20,6 @@ import { useEventForm } from '@/hooks/useEventForm';
 // Components
 import { styles } from '@/components/events/styles';
 import TabsContainer from '@/components/events/TabsContainer';
-import LiveFeedSection from '@/components/events/LiveFeedSection';
 import { GeneralTab, AppearanceTab, PlaceholderTab } from '@/components/events/tabs';
 
 // Types
@@ -66,6 +65,27 @@ const EventPage = () => {
     setIsEditing
   );
 
+  const handleCancelClick = () => {
+    if (event) {
+      const defaultDesign = {
+        theme: 'Default',
+        primaryColor: '#4CAF50',
+        secondaryColor: '#2196F3',
+        font: 'Arial, sans-serif',
+        logoUrl: ''
+      };
+      setFormData({
+        name: event.name,
+        date: event.date,
+        type: event.type,
+        location: event.location,
+        moderationEnabled: event.moderationEnabled || false,
+        designSettings: event.designSettings || defaultDesign
+      });
+    }
+    setIsEditing(false);
+  };
+
   // Auth check
   useEffect(() => {
     if (!loading && !user) {
@@ -88,6 +108,11 @@ const EventPage = () => {
               isEditing={isEditing}
               formData={formData}
               handleInputChange={handleInputChange}
+              onStartEditing={() => setIsEditing(true)}
+              onCancel={handleCancelClick}
+              isSaving={isSaving}
+              onDelete={handleDelete}
+              isDeleting={isDeleting}
             />
           );
         case 'appearance':
@@ -119,6 +144,11 @@ const EventPage = () => {
               isEditing={isEditing}
               formData={formData}
               handleInputChange={handleInputChange}
+              onStartEditing={() => setIsEditing(true)}
+              onCancel={handleCancelClick}
+              isSaving={isSaving}
+              onDelete={handleDelete}
+              isDeleting={isDeleting}
             />
           );
         case 'appearance':
@@ -147,15 +177,14 @@ const EventPage = () => {
   return (
     <AppLayout>
       <div style={styles.container}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h1>{event?.name || 'Event Details'}</h1>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '20px' }}>
           <Link href="/events">
             <button style={styles.backButton}>
-              Back to Events
+              חזרה לאירועים
             </button>
           </Link>
         </div>
-        
+
         {error && (
           <div style={styles.errorMessage}>
             {error}
@@ -167,33 +196,32 @@ const EventPage = () => {
         ) : !event ? (
           <div>Event not found</div>
         ) : (
-          <div style={styles.card}>
+          <>
+            <div style={styles.eventHeader}>
+              <div style={styles.eventHeaderContent}>
+                <img 
+                  src="/assets/event_header_lady.svg" 
+                  alt="Event illustration"
+                  style={styles.eventHeaderIllustration}
+                />
+                <div style={styles.eventHeaderText}>
+                  <h1 style={styles.eventHeaderTitle}>{event.name}</h1>
+                  <p style={styles.eventHeaderDescription}>
+                  אנחנו מאחלים לכם מכל צוות Oosht אירוע בלתי נשכח ושמחים לתרום לשיפור האירוע, אנחנו מתרגשים בדיוק כמוכם, נתראה על המסך!                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div style={styles.card}>
             <TabsContainer activeTab={activeTab} setActiveTab={setActiveTab} />
             
-            {isEditing ? (
+            {activeTab === 'general' ? (
               <form onSubmit={handleSubmit}>
                 {renderTabContent()}
-                
-                <div style={styles.sectionDivider}>
-                  <button 
-                    type="submit" 
-                    style={{ 
-                      ...styles.button, 
-                      opacity: isSaving ? 0.7 : 1
-                    }}
-                    disabled={isSaving}
-                  >
-                    {isSaving ? 'Saving...' : 'Save Changes'}
-                  </button>
-                  <button 
-                    type="button" 
-                    onClick={() => setIsEditing(false)}
-                    style={styles.deleteButton}
-                    disabled={isSaving}
-                  >
-                    Cancel
-                  </button>
-                </div>
+              </form>
+            ) : isEditing ? (
+              <form onSubmit={handleSubmit}>
+                {renderTabContent()}
               </form>
             ) : (
               <>
@@ -204,26 +232,18 @@ const EventPage = () => {
                     onClick={() => setIsEditing(true)}
                     style={styles.editButton}
                   >
-                    Edit {activeTab === 'general' ? 'Event' : activeTab === 'appearance' ? 'Appearance' : activeTab}
+                    ערוך {
+                      activeTab === 'appearance' ? 'נראות' : 
+                      activeTab === 'moderation' ? 'אבטחה' :
+                      activeTab === 'gallery' ? 'גלריה' :
+                      activeTab === 'collaborators' ? 'כניסת ספקים' : activeTab
+                    }
                   </button>
-                  {activeTab === 'general' && (
-                    <button 
-                      onClick={handleDelete}
-                      style={{ 
-                        ...styles.deleteButton, 
-                        opacity: isDeleting ? 0.7 : 1
-                      }}
-                      disabled={isDeleting}
-                    >
-                      {isDeleting ? 'Deleting...' : 'Delete Event'}
-                    </button>
-                  )}
                 </div>
               </>
             )}
-            
-            <LiveFeedSection event={event} />
           </div>
+          </>
         )}
       </div>
     </AppLayout>
