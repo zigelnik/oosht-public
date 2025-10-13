@@ -130,6 +130,24 @@ const typeLabelMap: Record<string, string> = {
 
 const getTypeLabel = (value: string) => typeLabelMap[value] || value;
 
+// Helper function to ensure date is in YYYY-MM-DD format
+const formatDateForInput = (dateStr: string): string => {
+  if (!dateStr) return '';
+  // If already in YYYY-MM-DD format, return as is
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return dateStr;
+  }
+  // Try to parse and format the date
+  const date = new Date(dateStr);
+  if (!isNaN(date.getTime())) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  return dateStr;
+};
+
 const GeneralTab: React.FC<GeneralTabProps> = ({
   event,
   isEditing,
@@ -141,15 +159,6 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
   onDelete,
   isDeleting
 }) => {
-  // Per-field editing: when not globally editing, allow clicking icons to toggle a single field into edit mode.
-  // We piggyback on the parent save/cancel buttons; the formData already tracks staged values.
-  const [inlineEditing, setInlineEditing] = React.useState<Record<EditableField, boolean>>({
-    name: false,
-    date: false,
-    type: false,
-    location: false
-  });
-
   const [liveFeedUrl, setLiveFeedUrl] = React.useState('');
 
   // Generate live feed URL dynamically based on current domain
@@ -160,10 +169,9 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
     }
   }, [event?.id]);
 
-  const nameInputRef = React.useRef<HTMLInputElement>(null);
   const dateInputRef = React.useRef<HTMLInputElement>(null);
   const typeSelectRef = React.useRef<HTMLSelectElement>(null);
-  const locationInputRef = React.useRef<HTMLInputElement>(null);
+  
   const openDatePicker = () => {
     const el = dateInputRef.current;
     if (!el) return;
@@ -177,25 +185,30 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
     }
   };
 
-  const enableInline = (field: EditableField) => {
-    if (!isEditing) setInlineEditing({ ...inlineEditing, [field]: true });
-    if (onStartEditing && !isEditing) onStartEditing();
-    if (field === 'date') {
-      setTimeout(() => openDatePicker(), 0);
-    } else if (field === 'name') {
-      setTimeout(() => nameInputRef.current?.focus(), 0);
-    } else if (field === 'type') {
+  const openTypeDropdown = () => {
+    const el = typeSelectRef.current;
+    if (el) {
+      el.focus();
+      // Try multiple methods to open the dropdown
       setTimeout(() => {
-        typeSelectRef.current?.focus();
-        typeSelectRef.current?.click();
+        if (el.showPicker && typeof el.showPicker === 'function') {
+          // @ts-ignore - showPicker is supported on modern browsers
+          el.showPicker();
+        } else {
+          // Fallback: simulate click
+          const clickEvent = new MouseEvent('mousedown', { 
+            bubbles: true, 
+            cancelable: true,
+            view: window 
+          });
+          el.dispatchEvent(clickEvent);
+        }
       }, 0);
-    } else if (field === 'location') {
-      setTimeout(() => locationInputRef.current?.focus(), 0);
     }
   };
 
-  if (isEditing) {
-    return (
+  // Always render in edit mode
+  return (
       <div style={containerWithButtonsStyle}>
       <div style={panelStyle} data-panel="general-settings">
           <div style={fieldWrapperStyle}>
@@ -208,7 +221,6 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
               value={formData.name}
               onChange={handleInputChange}
               style={inputFieldStyle}
-              ref={nameInputRef}
               placeholder="החתונה של עידו ודור"
               required
             />
@@ -225,9 +237,12 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
               type="date"
               id="date"
               name="date"
-              value={formData.date}
+              value={formatDateForInput(formData.date)}
               onChange={handleInputChange}
-              style={{ ...inputFieldStyle, textAlign: 'right', direction: 'rtl' }}
+              style={{ 
+                ...inputFieldStyle, 
+                textAlign: 'right'
+              }}
               ref={dateInputRef}
               required
             />
@@ -253,14 +268,7 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
                 <option key={type} value={type}>{getTypeLabel(type)}</option>
               ))}
             </select>
-            <svg onClick={() => { 
-              const el = typeSelectRef.current;
-              if (el) {
-                el.focus();
-                const mouseEvent = new MouseEvent('mousedown', { bubbles: true });
-                el.dispatchEvent(mouseEvent);
-              }
-            }} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg onClick={openTypeDropdown} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
             </svg>
           </div>
@@ -285,180 +293,6 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
           </div>
           </div>
         </div>
-        <div style={buttonGroupStyle}>
-          {liveFeedUrl && (
-            <div style={qrContainerStyle}>
-              <QRCodeSVG value={liveFeedUrl} size={150} />
-              <Link href={`/live/${event?.id}`} target="_blank" rel="noopener noreferrer">
-                <button style={{
-                  ...styles.viewButton,
-                  padding: '10px 24px',
-                  fontSize: '14px',
-                  fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-                }}>
-                כניסה לדף האירוע
-                </button>
-              </Link>
-            </div>
-          )}
-          <div style={actionButtonsStyle}>
-            <button 
-              type="submit" 
-              style={{ 
-                ...styles.saveButton, 
-                opacity: isSaving ? 0.7 : 1
-              }}
-              disabled={isSaving}
-            >
-              {isSaving ? 'שומר...' : 'שמור שינויים'}
-            </button>
-            <button 
-              type="button" 
-              onClick={onCancel}
-              style={styles.cancelButton}
-              disabled={isSaving}
-            >
-              ביטול
-            </button>
-          </div>
-          {onDelete && (
-            <button 
-              type="button"
-              onClick={onDelete}
-              style={{ 
-                ...styles.deleteButton,
-                opacity: isDeleting ? 0.7 : 1,
-                fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-                fontSize: '16px',
-                fontWeight: '600',
-                padding: '12px 32px',
-                borderRadius: '12px'
-              }}
-              disabled={isDeleting}
-            >
-              {isDeleting ? 'מוחק...' : 'מחק אירוע'}
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-      <div style={containerWithButtonsStyle}>
-      <div style={panelStyle} data-panel="general-settings">
-        <div style={fieldWrapperStyle}>
-        <label style={labelStyle}>שם האירוע</label>
-          <div style={{ ...fieldContainerStyle, justifyContent: 'space-between' }}>
-          {inlineEditing.name ? (
-            <input
-              type="text"
-              id="name"
-              name="name"
-              value={formData.name}
-              onChange={handleInputChange}
-              style={{ ...inputFieldStyle, textAlign: 'right' }}
-              ref={nameInputRef}
-              required
-            />
-          ) : (
-            <div style={{ ...inputFieldStyle, textAlign: 'right' }}>{event?.name}</div>
-          )}
-          <svg onClick={() => enableInline('name')} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-          </svg>
-        </div>
-        </div>
-      
-        <div style={fieldWrapperStyle}>
-          <label style={labelStyle}>תאריך</label>
-          <div style={{ ...fieldContainerStyle, justifyContent: 'space-between' }}>
-            <input
-              type="date"
-              id="date"
-              name="date"
-              value={formData.date}
-              onChange={handleInputChange}
-              style={{ ...inputFieldStyle, textAlign: 'right', direction: 'rtl' }}
-              ref={dateInputRef}
-              readOnly={!inlineEditing.date && !isEditing}
-              required
-            />
-            <svg onClick={() => enableInline('date')} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-        </div>
-      
-        <div style={fieldWrapperStyle}>
-        <label style={labelStyle}>סוג אירוע</label>
-          <div style={{ ...fieldContainerStyle, justifyContent: 'space-between' }}>
-            {inlineEditing.type ? (
-            <select
-              id="type"
-              name="type"
-              value={formData.type}
-              onChange={handleInputChange}
-                style={{ ...inputFieldStyle, textAlign: 'right' }}
-              ref={typeSelectRef}
-              required
-            >
-                {eventTypes.map(type => (
-                  <option key={type} value={type}>{getTypeLabel(type)}</option>
-                ))}
-            </select>
-          ) : (
-            <div style={{ ...inputFieldStyle, textAlign: 'right' }}>{getTypeLabel(event?.type || '')}</div>
-          )}
-            <svg onClick={() => { 
-              if (!inlineEditing.type) {
-                setInlineEditing({ ...inlineEditing, type: true });
-                if (onStartEditing && !isEditing) onStartEditing();
-                setTimeout(() => {
-                  const el = typeSelectRef.current;
-                  if (el) {
-                    el.focus();
-                    const mouseEvent = new MouseEvent('mousedown', { bubbles: true });
-                    el.dispatchEvent(mouseEvent);
-                  }
-                }, 50);
-              } else {
-                const el = typeSelectRef.current;
-                if (el) {
-                  el.focus();
-                  const mouseEvent = new MouseEvent('mousedown', { bubbles: true });
-                  el.dispatchEvent(mouseEvent);
-                }
-              }
-            }} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
-        </div>
-      
-        <div style={fieldWrapperStyle}>
-        <label style={labelStyle}>מיקום</label>
-          <div style={{ ...fieldContainerStyle, justifyContent: 'space-between' }}>
-          {inlineEditing.location ? (
-            <input
-              type="text"
-              id="location"
-              name="location"
-              value={formData.location}
-              onChange={handleInputChange}
-              style={{ ...inputFieldStyle, textAlign: 'right' }}
-              ref={locationInputRef}
-              required
-            />
-          ) : (
-            <div style={{ ...inputFieldStyle, textAlign: 'right' }}>{event?.location}</div>
-          )}
-          <svg onClick={() => enableInline('location')} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-          </svg>
-        </div>
-        </div>
-      </div>
         <div style={buttonGroupStyle}>
           {liveFeedUrl && (
             <div style={qrContainerStyle}>

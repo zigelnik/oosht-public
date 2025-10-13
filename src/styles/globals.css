@@ -57,9 +57,19 @@ button[style*="border: 2px solid #FF066C"]:hover {
   background-image: none;
 }
 
-/* Remove blue highlighting from date input segments */
+/* Date input styling - keep internal format but make it readable */
+[data-panel="general-settings"] input[type="date"] {
+  direction: ltr !important;
+  text-align: right !important;
+}
+[data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit {
+  direction: ltr;
+  text-align: right;
+}
 [data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-fields-wrapper {
   padding: 0;
+  direction: ltr;
+  text-align: right;
 }
 [data-panel="general-settings"] input[type="date"]::-webkit-datetime-edit-text {
   color: #333333;

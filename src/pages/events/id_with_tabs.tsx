@@ -215,7 +215,11 @@ const EventPage = () => {
             <div style={styles.card}>
             <TabsContainer activeTab={activeTab} setActiveTab={setActiveTab} />
             
-            {isEditing ? (
+            {activeTab === 'general' ? (
+              <form onSubmit={handleSubmit}>
+                {renderTabContent()}
+              </form>
+            ) : isEditing ? (
               <form onSubmit={handleSubmit}>
                 {renderTabContent()}
               </form>
@@ -223,21 +227,19 @@ const EventPage = () => {
               <>
                 {renderTabContent()}
                 
-                {activeTab !== 'general' && (
-                  <div style={{ ...styles.sectionDivider, display: 'flex' }}>
-                    <button 
-                      onClick={() => setIsEditing(true)}
-                      style={styles.editButton}
-                    >
-                      ערוך {
-                        activeTab === 'appearance' ? 'נראות' : 
-                        activeTab === 'moderation' ? 'אבטחה' :
-                        activeTab === 'gallery' ? 'גלריה' :
-                        activeTab === 'collaborators' ? 'כניסת ספקים' : activeTab
-                      }
-                    </button>
-                  </div>
-                )}
+                <div style={{ ...styles.sectionDivider, display: 'flex' }}>
+                  <button 
+                    onClick={() => setIsEditing(true)}
+                    style={styles.editButton}
+                  >
+                    ערוך {
+                      activeTab === 'appearance' ? 'נראות' : 
+                      activeTab === 'moderation' ? 'אבטחה' :
+                      activeTab === 'gallery' ? 'גלריה' :
+                      activeTab === 'collaborators' ? 'כניסת ספקים' : activeTab
+                    }
+                  </button>
+                </div>
               </>
             )}
           </div>
