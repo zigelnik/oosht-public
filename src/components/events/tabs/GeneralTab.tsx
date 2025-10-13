@@ -8,6 +8,8 @@
  */
 
 import React from 'react';
+import Link from 'next/link';
+import { QRCodeSVG } from 'qrcode.react';
 import { styles } from '../styles';
 import { EventData, EventFormData, eventTypes } from '../types';
 
@@ -19,6 +21,8 @@ interface GeneralTabProps {
   onStartEditing?: () => void;
   onCancel?: () => void;
   isSaving?: boolean;
+  onDelete?: () => void;
+  isDeleting?: boolean;
 }
 
 const fieldWrapperStyle: React.CSSProperties = {
@@ -86,12 +90,31 @@ const panelStyle: React.CSSProperties = {
 
 const buttonGroupStyle: React.CSSProperties = {
   display: 'flex',
-  flexDirection: 'row',
-  gap: '15px',
+  flexDirection: 'column',
+  gap: '20px',
   alignItems: 'center',
   justifyContent: 'center',
   height: '100%',
   paddingTop: '0'
+};
+
+const qrContainerStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: '15px',
+  padding: '20px',
+  backgroundColor: 'white',
+  borderRadius: '12px',
+  boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+};
+
+const actionButtonsStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'row',
+  gap: '15px',
+  alignItems: 'center',
+  justifyContent: 'center'
 };
 
 type EditableField = 'name' | 'date' | 'type' | 'location';
@@ -114,7 +137,9 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
   handleInputChange,
   onStartEditing,
   onCancel,
-  isSaving
+  isSaving,
+  onDelete,
+  isDeleting
 }) => {
   // Per-field editing: when not globally editing, allow clicking icons to toggle a single field into edit mode.
   // We piggyback on the parent save/cancel buttons; the formData already tracks staged values.
@@ -124,6 +149,16 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
     type: false,
     location: false
   });
+
+  const [liveFeedUrl, setLiveFeedUrl] = React.useState('');
+
+  // Generate live feed URL dynamically based on current domain
+  React.useEffect(() => {
+    if (event?.id && typeof window !== 'undefined') {
+      const currentOrigin = window.location.origin;
+      setLiveFeedUrl(`${currentOrigin}/live/${event.id}`);
+    }
+  }, [event?.id]);
 
   const nameInputRef = React.useRef<HTMLInputElement>(null);
   const dateInputRef = React.useRef<HTMLInputElement>(null);
@@ -251,24 +286,59 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
           </div>
         </div>
         <div style={buttonGroupStyle}>
-          <button 
-            type="submit" 
-            style={{ 
-              ...styles.saveButton, 
-              opacity: isSaving ? 0.7 : 1
-            }}
-            disabled={isSaving}
-          >
-            {isSaving ? 'שומר...' : 'שמור שינויים'}
-          </button>
-          <button 
-            type="button" 
-            onClick={onCancel}
-            style={styles.cancelButton}
-            disabled={isSaving}
-          >
-            ביטול
-          </button>
+          {liveFeedUrl && (
+            <div style={qrContainerStyle}>
+              <QRCodeSVG value={liveFeedUrl} size={150} />
+              <Link href={`/live/${event?.id}`} target="_blank" rel="noopener noreferrer">
+                <button style={{
+                  ...styles.viewButton,
+                  padding: '10px 24px',
+                  fontSize: '14px',
+                  fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                }}>
+                כניסה לדף האירוע
+                </button>
+              </Link>
+            </div>
+          )}
+          <div style={actionButtonsStyle}>
+            <button 
+              type="submit" 
+              style={{ 
+                ...styles.saveButton, 
+                opacity: isSaving ? 0.7 : 1
+              }}
+              disabled={isSaving}
+            >
+              {isSaving ? 'שומר...' : 'שמור שינויים'}
+            </button>
+            <button 
+              type="button" 
+              onClick={onCancel}
+              style={styles.cancelButton}
+              disabled={isSaving}
+            >
+              ביטול
+            </button>
+          </div>
+          {onDelete && (
+            <button 
+              type="button"
+              onClick={onDelete}
+              style={{ 
+                ...styles.deleteButton,
+                opacity: isDeleting ? 0.7 : 1,
+                fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                fontSize: '16px',
+                fontWeight: '600',
+                padding: '12px 32px',
+                borderRadius: '12px'
+              }}
+              disabled={isDeleting}
+            >
+              {isDeleting ? 'מוחק...' : 'מחק אירוע'}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -390,24 +460,59 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
         </div>
       </div>
         <div style={buttonGroupStyle}>
-          <button 
-            type="submit" 
-            style={{ 
-              ...styles.saveButton, 
-              opacity: isSaving ? 0.7 : 1
-            }}
-            disabled={isSaving}
-          >
-            {isSaving ? 'שומר...' : 'שמור שינויים'}
-          </button>
-          <button 
-            type="button" 
-            onClick={onCancel}
-            style={styles.cancelButton}
-            disabled={isSaving}
-          >
-            ביטול
-          </button>
+          {liveFeedUrl && (
+            <div style={qrContainerStyle}>
+              <QRCodeSVG value={liveFeedUrl} size={150} />
+              <Link href={`/live/${event?.id}`} target="_blank" rel="noopener noreferrer">
+                <button style={{
+                  ...styles.viewButton,
+                  padding: '10px 24px',
+                  fontSize: '14px',
+                  fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                }}>
+                 כניסה לדף האירוע
+                </button>
+              </Link>
+            </div>
+          )}
+          <div style={actionButtonsStyle}>
+            <button 
+              type="submit" 
+              style={{ 
+                ...styles.saveButton, 
+                opacity: isSaving ? 0.7 : 1
+              }}
+              disabled={isSaving}
+            >
+              {isSaving ? 'שומר...' : 'שמור שינויים'}
+            </button>
+            <button 
+              type="button" 
+              onClick={onCancel}
+              style={styles.cancelButton}
+              disabled={isSaving}
+            >
+              ביטול
+            </button>
+          </div>
+          {onDelete && (
+            <button 
+              type="button"
+              onClick={onDelete}
+              style={{ 
+                ...styles.deleteButton,
+                opacity: isDeleting ? 0.7 : 1,
+                fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                fontSize: '16px',
+                fontWeight: '600',
+                padding: '12px 32px',
+                borderRadius: '12px'
+              }}
+              disabled={isDeleting}
+            >
+              {isDeleting ? 'מוחק...' : 'מחק אירוע'}
+            </button>
+          )}
         </div>
     </div>
   );

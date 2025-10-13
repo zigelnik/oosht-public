@@ -20,7 +20,6 @@ import { useEventForm } from '@/hooks/useEventForm';
 // Components
 import { styles } from '@/components/events/styles';
 import TabsContainer from '@/components/events/TabsContainer';
-import LiveFeedSection from '@/components/events/LiveFeedSection';
 import { GeneralTab, AppearanceTab, PlaceholderTab } from '@/components/events/tabs';
 
 // Types
@@ -112,6 +111,8 @@ const EventPage = () => {
               onStartEditing={() => setIsEditing(true)}
               onCancel={handleCancelClick}
               isSaving={isSaving}
+              onDelete={handleDelete}
+              isDeleting={isDeleting}
             />
           );
         case 'appearance':
@@ -146,6 +147,8 @@ const EventPage = () => {
               onStartEditing={() => setIsEditing(true)}
               onCancel={handleCancelClick}
               isSaving={isSaving}
+              onDelete={handleDelete}
+              isDeleting={isDeleting}
             />
           );
         case 'appearance':
@@ -220,36 +223,23 @@ const EventPage = () => {
               <>
                 {renderTabContent()}
                 
-                <div style={{ ...styles.sectionDivider, display: 'flex' }}>
-                  <button 
-                    onClick={() => setIsEditing(true)}
-                    style={styles.editButton}
-                  >
-                    ערוך {
-                      activeTab === 'general' ? 'הגדרות כלליות' : 
-                      activeTab === 'appearance' ? 'נראות' : 
-                      activeTab === 'moderation' ? 'אבטחה' :
-                      activeTab === 'gallery' ? 'גלריה' :
-                      activeTab === 'collaborators' ? 'כניסת ספקים' : activeTab
-                    }
-                  </button>
-                  {activeTab === 'general' && (
+                {activeTab !== 'general' && (
+                  <div style={{ ...styles.sectionDivider, display: 'flex' }}>
                     <button 
-                      onClick={handleDelete}
-                      style={{ 
-                        ...styles.deleteButton, 
-                        opacity: isDeleting ? 0.7 : 1
-                      }}
-                      disabled={isDeleting}
+                      onClick={() => setIsEditing(true)}
+                      style={styles.editButton}
                     >
-                      {isDeleting ? 'מוחק...' : 'מחק אירוע'}
+                      ערוך {
+                        activeTab === 'appearance' ? 'נראות' : 
+                        activeTab === 'moderation' ? 'אבטחה' :
+                        activeTab === 'gallery' ? 'גלריה' :
+                        activeTab === 'collaborators' ? 'כניסת ספקים' : activeTab
+                      }
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </>
             )}
-            
-            <LiveFeedSection event={event} />
           </div>
           </>
         )}
