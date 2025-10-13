@@ -148,6 +148,26 @@ const formatDateForInput = (dateStr: string): string => {
   return dateStr;
 };
 
+// Helper function to show DD/MM/YYYY to the user
+const formatDateForDisplay = (dateStr: string): string => {
+  if (!dateStr) return '';
+  // If value is already in input format
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    const [, y, m, d] = match;
+    return `${d}/${m}/${y}`;
+  }
+  // Try to parse loose formats
+  const date = new Date(dateStr);
+  if (!isNaN(date.getTime())) {
+    const y = String(date.getFullYear());
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${d}/${m}/${y}`;
+  }
+  return dateStr;
+};
+
 const GeneralTab: React.FC<GeneralTabProps> = ({
   event,
   isEditing,
@@ -233,18 +253,22 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
           <div style={fieldWrapperStyle}>
           <label style={labelStyle}>תאריך</label>
           <div style={fieldContainerStyle}>
+            <div
+              onClick={openDatePicker}
+              style={{ ...inputFieldStyle, textAlign: 'right', cursor: 'pointer' }}
+              aria-label="תאריך"
+            >
+              {formatDateForDisplay(formData.date)}
+            </div>
             <input
               type="date"
               id="date"
               name="date"
               value={formatDateForInput(formData.date)}
               onChange={handleInputChange}
-              style={{ 
-                ...inputFieldStyle, 
-                textAlign: 'right'
-              }}
               ref={dateInputRef}
               required
+              style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
             />
             <svg onClick={openDatePicker} style={{ ...iconStyle, cursor: 'pointer' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
