@@ -25,14 +25,25 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Toggle the moderation setting
-  const handleToggleModeration = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleToggleModeration = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const { checked } = e.target;
+    // Update local form state to reflect immediately in the UI
     handleInputChange({
       target: {
         name: 'moderationEnabled',
         value: checked,
       },
     } as unknown as React.ChangeEvent<HTMLInputElement>);
+
+    // Persist immediately so live page logic picks it up
+    try {
+      if (event?.id) {
+        const eventRef = doc(db, 'events', event.id);
+        await updateDoc(eventRef, { moderationEnabled: checked });
+      }
+    } catch (err) {
+      console.error('Error updating moderation setting:', err);
+    }
   };
 
   // Fetch pending posts for this event
@@ -90,9 +101,14 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     }
   };
 
+  // Derived state
+  const moderationEnabled = formData?.moderationEnabled ?? event?.moderationEnabled ?? false;
+
   // Styles
   const containerStyle: React.CSSProperties = {
-    padding: '20px 0'
+    padding: '20px 0',
+    direction: 'rtl',
+    textAlign: 'right'
   };
 
   const sectionStyle: React.CSSProperties = {
@@ -106,7 +122,9 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     padding: '15px',
     backgroundColor: '#f9f9f9',
     borderRadius: '8px',
-    marginBottom: '20px'
+    marginBottom: '20px',
+    justifyContent: 'flex-end',
+    direction: 'ltr'
   };
 
   const toggleStyle: React.CSSProperties = {
@@ -124,15 +142,15 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
 
   const toggleSliderStyle: React.CSSProperties = {
     position: 'absolute',
-    cursor: isEditing ? 'pointer' : 'not-allowed',
+    cursor: 'pointer',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: (isEditing ? formData?.moderationEnabled : event?.moderationEnabled) ? '#4CAF50' : '#ccc',
+    backgroundColor: moderationEnabled ? '#4CAF50' : '#ccc',
     transition: '0.4s',
     borderRadius: '34px',
-    opacity: isEditing ? 1 : 0.7
+    opacity: 1
   };
 
   const sliderBeforeStyle: React.CSSProperties = {
@@ -140,7 +158,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     content: '""',
     height: '22px',
     width: '22px',
-    left: (isEditing ? formData?.moderationEnabled : event?.moderationEnabled) ? '34px' : '4px',
+    left: moderationEnabled ? '34px' : '4px',
     bottom: '4px',
     backgroundColor: 'white',
     transition: '0.4s',
@@ -201,7 +219,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const formatDate = (timestamp: any) => {
     if (!timestamp) return '';
     const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat('he-IL', {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -212,16 +230,13 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   return (
     <div style={containerStyle}>
       <div style={sectionStyle}>
-        <h3>Post Moderation Settings</h3>
-        
         <div style={toggleContainerStyle}>
           <div style={toggleStyle}>
             <input
               type="checkbox"
               style={toggleInputStyle}
-              checked={isEditing ? (formData?.moderationEnabled || false) : (event?.moderationEnabled || false)}
+              checked={moderationEnabled}
               onChange={handleToggleModeration}
-              disabled={!isEditing}
               id="moderationToggle"
             />
             <label 
@@ -232,7 +247,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
                 left: 0, 
                 right: 0, 
                 bottom: 0, 
-                cursor: isEditing ? 'pointer' : 'default' 
+                cursor: 'pointer' 
               }}
             >
               <span style={toggleSliderStyle}>
@@ -240,32 +255,29 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
               </span>
             </label>
           </div>
-          <div onClick={isEditing ? () => document.getElementById('moderationToggle')?.click() : undefined} style={{ cursor: isEditing ? 'pointer' : 'default' }}>
-            <strong>Require post approval</strong>
+          <div onClick={() => document.getElementById('moderationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right' }}>
+            <strong>הפעל אישור פוסטים</strong>
             <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
-              {(isEditing ? formData?.moderationEnabled : event?.moderationEnabled) 
-                ? 'Posts will require your approval before appearing in the live feed' 
-                : 'All posts will appear automatically in the live feed'
-              }
+              לחיצה על כפתור זה תאפשר לאשר פוסטים ידנית לפני שהם עולים לממשק.
             </p>
           </div>
         </div>
       </div>
 
-      {(isEditing ? formData?.moderationEnabled : event?.moderationEnabled) && (
+      {moderationEnabled && (
         <div style={sectionStyle}>
-          <h3>Pending Posts</h3>
+          <h3>פוסטים ממתינים</h3>
           
           {isLoading ? (
-            <p>Loading pending posts...</p>
+            <p>טוען פוסטים ממתינים...</p>
           ) : pendingPosts.length === 0 ? (
-            <p>No posts awaiting approval</p>
+            <p>אין פוסטים ממתינים לאישור</p>
           ) : (
             pendingPosts.map(post => (
               <div key={post.id} style={pendingPostStyle}>
                 <div style={pendingPostHeaderStyle}>
                   <span><strong>{post.guestName}</strong> • {formatDate(post.createdAt)}</span>
-                  <span>Type: {post.type}</span>
+                  <span>סוג: {post.type}</span>
                 </div>
                 
                 <div style={pendingPostContentStyle}>
@@ -280,13 +292,13 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
                     onClick={() => handleApprovePost(post.id)}
                     style={approveButtonStyle}
                   >
-                    Approve
+                    אשר
                   </button>
                   <button 
                     onClick={() => handleRejectPost(post.id)}
                     style={rejectButtonStyle}
                   >
-                    Reject
+                    דחה
                   </button>
                 </div>
               </div>

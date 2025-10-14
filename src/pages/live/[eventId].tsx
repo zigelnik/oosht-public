@@ -274,21 +274,18 @@ const LiveFeedPage = () => {
     }
   }, [isAuthenticated]);
 
-  // Fetch event data
+  // Subscribe to event data (real-time) so moderation toggle updates immediately
   useEffect(() => {
     if (!eventId) return;
-    
-    const fetchEventData = async () => {
-      try {
-        const eventDocRef = doc(db, 'events', eventId as string);
-        const eventDoc = await getDoc(eventDocRef);
-        
+    setIsLoading(true);
+    try {
+      const eventDocRef = doc(db, 'events', eventId as string);
+      const unsubscribe = onSnapshot(eventDocRef, (eventDoc) => {
         if (!eventDoc.exists()) {
           setError('Event not found');
           setIsLoading(false);
           return;
         }
-        
         const eventData = eventDoc.data();
         setEvent({
           id: eventDoc.id,
@@ -306,16 +303,18 @@ const LiveFeedPage = () => {
             logoUrl: '',
           }
         });
-        
         setIsLoading(false);
-      } catch (err) {
+      }, (err) => {
         console.error('Error fetching event:', err);
         setError('Failed to load event details');
         setIsLoading(false);
-      }
-    };
-    
-    fetchEventData();
+      });
+      return () => unsubscribe();
+    } catch (err) {
+      console.error('Error initializing event listener:', err);
+      setError('Failed to load event details');
+      setIsLoading(false);
+    }
   }, [eventId]);
 
   // Fetch posts from Firestore
