@@ -168,7 +168,10 @@ export const styles = {
     fontWeight: '700',
     fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     boxShadow: '0 6px 14px rgba(255, 6, 108, 0.35)',
-    transition: 'all 0.3s ease'
+    transition: 'all 0.3s ease',
+    minWidth: '170px',
+    textAlign: 'center',
+    whiteSpace: 'nowrap'
   } as React.CSSProperties,
 
   cancelButton: {
@@ -181,7 +184,10 @@ export const styles = {
     fontSize: '18px',
     fontWeight: '700',
     fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    transition: 'all 0.3s ease'
+    transition: 'all 0.3s ease',
+    minWidth: '170px',
+    textAlign: 'center',
+    whiteSpace: 'nowrap'
   } as React.CSSProperties,
   
   copyButton: {
