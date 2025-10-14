@@ -322,7 +322,7 @@ const GeneralTab: React.FC<GeneralTabProps> = ({
             <div style={qrContainerStyle}>
               <QRCodeSVG value={liveFeedUrl} size={150} />
               <Link href={`/live/${event?.id}`} target="_blank" rel="noopener noreferrer">
-                <button style={{
+                <button type="button" style={{
                   ...styles.viewButton,
                   padding: '10px 24px',
                   fontSize: '14px',
