@@ -49,7 +49,7 @@ const fieldContainerStyle: React.CSSProperties = {
   alignItems: 'center',
   justifyContent: 'space-between',
   direction: 'rtl',
-  gap: '12px'
+  gap: '12px',
 };
 
 const inputFieldStyle: React.CSSProperties = {

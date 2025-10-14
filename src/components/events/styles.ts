@@ -11,27 +11,34 @@ import React from 'react';
 
 export const styles = {
   container: {
-    padding: '20px',
+    padding: '16px',
     maxWidth: '1200px',
-    margin: '0 auto'
+    margin: '0 auto',
+    minHeight: '100vh',
+    display: 'flex',
+    flexDirection: 'column'
   } as React.CSSProperties,
 
   card: {
     border: 'none',
     borderRadius: '16px',
-    padding: '30px',
+    padding: '20px',
     boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
     backgroundColor: '#E8E8E8',
-    marginTop: '20px'
+    marginTop: '16px',
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden'
   } as React.CSSProperties,
 
   tabsContainer: {
     display: 'flex',
     borderBottom: '2px solid #D0D0D0',
-    marginBottom: '30px',
+    marginBottom: '16px',
     direction: 'rtl' as const,
     backgroundColor: 'transparent',
-    padding: '0 0 20px 0'
+    padding: '0 0 12px 0',
+    flexShrink: 0
   } as React.CSSProperties,
 
   tab: {
@@ -144,7 +151,7 @@ export const styles = {
 
   buttonContainer: {
     display: 'flex',
-    gap: '15px',
+    gap: '55px',
     justifyContent: 'center',
     marginTop: '30px',
     direction: 'rtl'
