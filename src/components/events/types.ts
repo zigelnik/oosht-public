@@ -25,6 +25,9 @@ export interface DesignSettings {
   secondaryColor: string;
   font: string;
   logoUrl: string;
+  backgroundImageUrl?: string;
+  topText?: string;
+  bottomText?: string;
 }
 
 export interface EventFormData {

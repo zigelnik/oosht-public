@@ -30,9 +30,13 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
       secondaryColor: '#2196F3',
       font: 'Arial, sans-serif',
       logoUrl: '',
+      backgroundImageUrl: '',
+      topText: '',
+      bottomText: ''
     }
   });
   const [logoPreview, setLogoPreview] = useState<string>('');
+  const [backgroundPreview, setBackgroundPreview] = useState<string>('');
 
   // Generate liveFeedUrl using a function to ensure it's available server-side
   const getLiveFeedUrl = () => {
@@ -87,7 +91,10 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
           primaryColor: '#4CAF50',
           secondaryColor: '#2196F3',
           font: 'Arial, sans-serif',
-          logoUrl: '',
+        logoUrl: '',
+        backgroundImageUrl: '',
+        topText: '',
+        bottomText: ''
         }
       };
       
@@ -104,11 +111,17 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
           secondaryColor: '#2196F3',
           font: 'Arial, sans-serif',
           logoUrl: '',
+          backgroundImageUrl: '',
+          topText: '',
+          bottomText: ''
         }
       });
       
       if (fullEventData.designSettings?.logoUrl) {
         setLogoPreview(fullEventData.designSettings.logoUrl);
+      }
+      if (fullEventData.designSettings?.backgroundImageUrl) {
+        setBackgroundPreview(fullEventData.designSettings.backgroundImageUrl);
       }
       
       // If liveFeedUrl doesn't exist in the document, save it
@@ -156,6 +169,8 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
     setFormData,
     logoPreview,
     setLogoPreview,
+    backgroundPreview,
+    setBackgroundPreview,
     getLiveFeedUrl,
     updateQrUrl
   };
