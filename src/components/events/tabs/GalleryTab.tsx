@@ -168,11 +168,18 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
     setPhotoToDelete(null);
   };
 
+  // Open public gallery in new tab
+  const openPublicGallery = () => {
+    if (publicGalleryUrl) {
+      window.open(publicGalleryUrl, '_blank');
+    }
+  };
+
   // Copy public gallery URL to clipboard
   const copyPublicUrl = async () => {
     try {
       await navigator.clipboard.writeText(publicGalleryUrl);
-      alert('Public gallery URL copied to clipboard!');
+      alert('כתובת הגלריה הועתקה ללוח!');
     } catch (err) {
       console.error('Failed to copy URL:', err);
       // Fallback for older browsers
@@ -182,7 +189,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       textArea.select();
       document.execCommand('copy');
       document.body.removeChild(textArea);
-      alert('Public gallery URL copied to clipboard!');
+      alert('כתובת הגלריה הועתקה ללוח!');
     }
   };
 
@@ -435,37 +442,41 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       opacity: 0.6,
       cursor: 'not-allowed',
     },
-    publicGallerySection: {
-      backgroundColor: '#f8f9fa',
-      border: '1px solid #e9ecef',
+    viewGalleryButtonBox: {
+      backgroundColor: 'white',
       borderRadius: '8px',
       padding: '20px',
       marginBottom: '20px',
+      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+      textAlign: 'center' as const,
     },
-    publicGalleryTitle: {
+    viewGalleryButton: {
+      backgroundColor: '#4CAF50',
+      color: 'white',
+      border: '2px solid #45a049',
+      borderRadius: '8px',
+      padding: '14px 32px',
       fontSize: '16px',
-      fontWeight: 'bold',
-      marginBottom: '12px',
-      color: '#333',
-      display: 'flex',
+      fontWeight: '700',
+      cursor: 'pointer',
+      transition: 'all 0.2s ease',
+      display: 'inline-flex',
       alignItems: 'center',
-      gap: '8px',
-    },
-    publicGalleryDescription: {
-      fontSize: '14px',
-      color: '#666',
+      gap: '10px',
+      boxShadow: '0 2px 6px rgba(76, 175, 80, 0.3)',
+      whiteSpace: 'nowrap' as const,
       marginBottom: '15px',
-      lineHeight: '1.4',
     },
     urlContainer: {
       display: 'flex',
       alignItems: 'center',
       gap: '10px',
-      backgroundColor: 'white',
+      backgroundColor: '#f8f9fa',
       border: '1px solid #ddd',
       borderRadius: '6px',
-      padding: '10px',
-      marginBottom: '10px',
+      padding: '10px 15px',
+      maxWidth: '600px',
+      margin: '0 auto',
     },
     urlInput: {
       flex: 1,
@@ -474,32 +485,46 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       fontSize: '14px',
       color: '#333',
       backgroundColor: 'transparent',
+      textAlign: 'center' as const,
     },
     copyButton: {
-      backgroundColor: '#4CAF50',
-      color: 'white',
-      border: 'none',
-      borderRadius: '4px',
-      padding: '8px 12px',
-      fontSize: '12px',
-      fontWeight: '600',
-      cursor: 'pointer',
-      transition: 'background-color 0.2s ease',
-    },
-    shareButtons: {
-      display: 'flex',
-      gap: '8px',
-      flexWrap: 'wrap' as const,
-    },
-    shareButton: {
       backgroundColor: '#2196F3',
       color: 'white',
       border: 'none',
       borderRadius: '4px',
-      padding: '6px 10px',
-      fontSize: '12px',
+      padding: '8px 16px',
+      fontSize: '13px',
+      fontWeight: '600',
       cursor: 'pointer',
       transition: 'background-color 0.2s ease',
+      whiteSpace: 'nowrap' as const,
+    },
+    galleryInfoBox: {
+      backgroundColor: 'white',
+      borderRadius: '8px',
+      padding: '20px',
+      marginBottom: '20px',
+      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+      textAlign: 'right' as const,
+    },
+    galleryTitle: {
+      fontSize: '18px',
+      fontWeight: 'bold',
+      margin: 0,
+      marginBottom: '12px',
+      textAlign: 'right' as const,
+    },
+    galleryDescription: {
+      fontSize: '14px',
+      color: '#666',
+      marginBottom: '12px',
+      textAlign: 'right' as const,
+      lineHeight: '1.5',
+    },
+    galleryStats: {
+      fontSize: '14px',
+      color: '#666',
+      textAlign: 'right' as const,
     },
   };
 
@@ -536,29 +561,26 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
 
   return (
     <div style={galleryStyles.container}>
-      <div style={{ marginBottom: '20px' }}>
-        <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold' }}>
-          Event Gallery ({imagePosts.length} photo{imagePosts.length !== 1 ? 's' : ''})
-        </h3>
-        <p style={{ margin: '8px 0 0 0', fontSize: '14px', color: '#666' }}>
-          Photos uploaded by event attendees
-          {totalPages > 1 && (
-            <span style={{ marginLeft: '10px' }}>
-              • Showing {startIndex + 1}-{Math.min(endIndex, imagePosts.length)} of {imagePosts.length}
-            </span>
-          )}
-        </p>
-      </div>
-
-      {/* Public Gallery URL Section */}
+      {/* View Gallery Button and URL */}
       {publicGalleryUrl && (
-        <div style={galleryStyles.publicGallerySection}>
-          <div style={galleryStyles.publicGalleryTitle}>
-            🌐 Public Gallery URL
-          </div>
-          <div style={galleryStyles.publicGalleryDescription}>
-            Share this URL with anyone to let them view the event photos publicly. No login required.
-          </div>
+        <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+          <button
+            style={galleryStyles.viewGalleryButton}
+            onClick={openPublicGallery}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = '#45a049';
+              e.currentTarget.style.transform = 'translateY(-2px)';
+              e.currentTarget.style.boxShadow = '0 4px 12px rgba(76, 175, 80, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = '#4CAF50';
+              e.currentTarget.style.transform = 'translateY(0)';
+              e.currentTarget.style.boxShadow = '0 2px 6px rgba(76, 175, 80, 0.3)';
+            }}
+          >
+            <span style={{ fontSize: '18px' }}>🌐</span>
+            <span>צפיה בגלריה</span>
+          </button>
           
           <div style={galleryStyles.urlContainer}>
             <input
@@ -571,56 +593,34 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
               style={galleryStyles.copyButton}
               onClick={copyPublicUrl}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#45a049';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#4CAF50';
-              }}
-            >
-              📋 Copy URL
-            </button>
-          </div>
-          
-          <div style={galleryStyles.shareButtons}>
-            <button
-              style={galleryStyles.shareButton}
-              onClick={() => window.open(`https://twitter.com/intent/tweet?text=Check out photos from our event!&url=${encodeURIComponent(publicGalleryUrl)}`, '_blank')}
-              onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = '#1976D2';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.backgroundColor = '#2196F3';
               }}
             >
-              🐦 Share on Twitter
-            </button>
-            <button
-              style={galleryStyles.shareButton}
-              onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicGalleryUrl)}`, '_blank')}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#1976D2';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#2196F3';
-              }}
-            >
-              📘 Share on Facebook
-            </button>
-            <button
-              style={galleryStyles.shareButton}
-              onClick={() => window.open(`https://wa.me/?text=Check out photos from our event! ${encodeURIComponent(publicGalleryUrl)}`, '_blank')}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#1976D2';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#2196F3';
-              }}
-            >
-              💬 Share on WhatsApp
+              📋 העתק
             </button>
           </div>
         </div>
       )}
+
+      {/* Gallery Info Box */}
+      <div style={galleryStyles.galleryInfoBox}>
+        <h3 style={galleryStyles.galleryTitle}>
+          גלריית האירוע ({imagePosts.length} תמונ{imagePosts.length !== 1 ? 'ות' : 'ה'})
+        </h3>
+        
+        <p style={galleryStyles.galleryDescription}>
+          כאן תוכלו לצפות ולמחוק תמונות שהועלו לדף האירוע שלכם
+        </p>
+        
+        {totalPages > 1 && (
+          <div style={galleryStyles.galleryStats}>
+            מציג {startIndex + 1}-{Math.min(endIndex, imagePosts.length)} מתוך {imagePosts.length}
+          </div>
+        )}
+      </div>
 
       <div style={galleryStyles.grid}>
         {currentPhotos.map((post) => (
