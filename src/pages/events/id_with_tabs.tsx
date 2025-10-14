@@ -42,7 +42,9 @@ const EventPage = () => {
     formData,
     setFormData,
     logoPreview,
-    setLogoPreview
+    setLogoPreview,
+    backgroundPreview,
+    setBackgroundPreview
   } = useEventData(id, user);
 
   const {
@@ -52,6 +54,9 @@ const EventPage = () => {
     logoFile,
     handleInputChange,
     handleLogoChange,
+    backgroundInputRef,
+    handleBackgroundChange,
+    clearSelectedFiles,
     handleSubmit,
     handleDelete
   } = useEventForm(
@@ -72,7 +77,10 @@ const EventPage = () => {
         primaryColor: '#4CAF50',
         secondaryColor: '#2196F3',
         font: 'Arial, sans-serif',
-        logoUrl: ''
+        logoUrl: '',
+        backgroundImageUrl: '',
+        topText: '',
+        bottomText: ''
       };
       setFormData({
         name: event.name,
@@ -82,8 +90,11 @@ const EventPage = () => {
         moderationEnabled: event.moderationEnabled || false,
         designSettings: event.designSettings || defaultDesign
       });
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (backgroundInputRef.current) backgroundInputRef.current.value = '';
     }
     setIsEditing(false);
+    clearSelectedFiles();
   };
 
   // Auth check
@@ -122,10 +133,16 @@ const EventPage = () => {
               isEditing={isEditing}
               formData={formData}
               logoPreview={logoPreview}
+              backgroundPreview={backgroundPreview}
               // @ts-ignore - fileInputRef is properly typed in the hook
               fileInputRef={fileInputRef}
               handleInputChange={handleInputChange}
               handleLogoChange={handleLogoChange}
+              // @ts-ignore - backgroundInputRef is properly typed in the hook
+              backgroundInputRef={backgroundInputRef}
+              handleBackgroundChange={handleBackgroundChange}
+              onCancel={handleCancelClick}
+              isSaving={isSaving}
             />
           );
         case 'moderation':
@@ -158,10 +175,16 @@ const EventPage = () => {
               isEditing={isEditing}
               formData={formData}
               logoPreview={logoPreview}
+              backgroundPreview={backgroundPreview}
               // @ts-ignore - fileInputRef is properly typed in the hook
               fileInputRef={fileInputRef}
               handleInputChange={handleInputChange}
               handleLogoChange={handleLogoChange}
+              // @ts-ignore - backgroundInputRef is properly typed in the hook
+              backgroundInputRef={backgroundInputRef}
+              handleBackgroundChange={handleBackgroundChange}
+              onCancel={handleCancelClick}
+              isSaving={isSaving}
             />
           );
         case 'moderation':
@@ -215,7 +238,7 @@ const EventPage = () => {
             <div style={styles.card}>
             <TabsContainer activeTab={activeTab} setActiveTab={setActiveTab} />
             
-            {activeTab === 'general' ? (
+            {activeTab === 'general' || activeTab === 'appearance' ? (
               <form onSubmit={handleSubmit}>
                 {renderTabContent()}
               </form>
@@ -227,19 +250,7 @@ const EventPage = () => {
               <>
                 {renderTabContent()}
                 
-                <div style={{ ...styles.sectionDivider, display: 'flex' }}>
-                  <button 
-                    onClick={() => setIsEditing(true)}
-                    style={styles.editButton}
-                  >
-                    ערוך {
-                      activeTab === 'appearance' ? 'נראות' : 
-                      activeTab === 'moderation' ? 'אבטחה' :
-                      activeTab === 'gallery' ? 'גלריה' :
-                      activeTab === 'collaborators' ? 'כניסת ספקים' : activeTab
-                    }
-                  </button>
-                </div>
+                <div style={{ ...styles.sectionDivider, display: 'flex' }} />
               </>
             )}
           </div>

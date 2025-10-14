@@ -31,6 +31,8 @@ export const useEventForm = (
   const [isDeleting, setIsDeleting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null) as React.RefObject<HTMLInputElement>;
   const [logoFile, setLogoFile] = useState<File | null>(null);
+  const backgroundInputRef = useRef<HTMLInputElement>(null) as React.RefObject<HTMLInputElement>;
+  const [backgroundFile, setBackgroundFile] = useState<File | null>(null);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -52,6 +54,13 @@ export const useEventForm = (
     }
   };
 
+  const clearSelectedFiles = () => {
+    setLogoFile(null);
+    setBackgroundFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (backgroundInputRef.current) backgroundInputRef.current.value = '';
+  };
+
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -66,6 +75,22 @@ export const useEventForm = (
         }
       };
       fileReader.readAsDataURL(file);
+    }
+  };
+
+  const handleBackgroundChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setBackgroundFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        if (result) {
+          const previewElement = document.createElement('img');
+          previewElement.src = result;
+        }
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -85,13 +110,20 @@ export const useEventForm = (
     try {
       const eventDocRef = doc(db, 'events', id as string);
       
-      // If logo file is selected, upload it to Firebase Storage
+      // If logo/background files are selected, upload to Firebase Storage
       let logoUrl = formData.designSettings.logoUrl;
+      let backgroundImageUrl = formData.designSettings.backgroundImageUrl || '';
       if (logoFile) {
         const storage = getStorage();
         const storageRef = ref(storage, `eventLogos/${user.uid}/${Date.now()}_${logoFile.name}`);
         await uploadBytes(storageRef, logoFile);
         logoUrl = await getDownloadURL(storageRef);
+      }
+      if (backgroundFile) {
+        const storage = getStorage();
+        const storageRef = ref(storage, `eventBackgrounds/${user.uid}/${Date.now()}_${backgroundFile.name}`);
+        await uploadBytes(storageRef, backgroundFile);
+        backgroundImageUrl = await getDownloadURL(storageRef);
       }
       
       await updateDoc(eventDocRef, {
@@ -103,7 +135,8 @@ export const useEventForm = (
         moderationEnabled: formData.moderationEnabled || false,
         designSettings: {
           ...formData.designSettings,
-          logoUrl
+          logoUrl,
+          backgroundImageUrl
         }
         // Don't update userId or createdAt
       });
@@ -118,12 +151,14 @@ export const useEventForm = (
         moderationEnabled: formData.moderationEnabled || false,
         designSettings: {
           ...formData.designSettings,
-          logoUrl
+          logoUrl,
+          backgroundImageUrl
         }
       });
       
       setIsEditing(false);
       setLogoFile(null);
+      setBackgroundFile(null);
       
     } catch (err: any) {
       console.error('Error updating event:', err);
@@ -204,6 +239,9 @@ export const useEventForm = (
     logoFile,
     handleInputChange,
     handleLogoChange,
+    backgroundInputRef,
+    handleBackgroundChange,
+    clearSelectedFiles,
     handleSubmit,
     handleDelete
   };
