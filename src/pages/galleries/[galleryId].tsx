@@ -12,6 +12,7 @@ import Head from 'next/head';
 import { collection, query, where, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { Post, EventData } from '@/components/liveFeed/types';
+import LoadingState from '@/components/LoadingState';
 
 export const dynamic = 'force-dynamic';
 
@@ -419,10 +420,7 @@ const PublicGalleryPage = () => {
         <Head>
           <title>Loading Gallery...</title>
         </Head>
-        <div style={styles.loadingState}>
-          <div style={styles.emptyIcon}>📸</div>
-          <div>Loading gallery...</div>
-        </div>
+        <LoadingState srText="Loading gallery…" />
       </>
     );
   }

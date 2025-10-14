@@ -48,6 +48,7 @@ import NameSetupForm from '@/components/liveFeed/NameSetupForm';
 import FloatingActionButton from '@/components/liveFeed/FloatingActionButton';
 import GuestOnboarding from '@/components/liveFeed/GuestOnboarding';
 import styles from './[eventId].module.css';
+import LoadingState from '@/components/LoadingState';
 
 export const dynamic = 'force-dynamic';
 
@@ -731,11 +732,12 @@ const LiveFeedPage = () => {
 
   if (isLoading || authLoading) {
     return (
-      <div style={createBaseStyles(event).containerStyle}>
-        <div style={{ textAlign: 'center', padding: '50px' }}>
-          Loading event details...
-        </div>
-      </div>
+      <>
+        <Head>
+          <title>Loading Event...</title>
+        </Head>
+        <LoadingState srText="Loading event details…" />
+      </>
     );
   }
 
