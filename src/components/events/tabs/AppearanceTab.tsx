@@ -392,6 +392,49 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 zIndex: 2
               }}
             />
+            {/* Text overlays */}
+            {formData.designSettings.theme === 'קלאסית' && (
+              <>
+                {formData.designSettings.topText && (
+                  <div style={{
+                    position: 'absolute',
+                    textShadow: '0 4px 4px rgba(0, 0, 0, 0.5)',
+                    top: '43%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    color: '#ffffff',
+                    fontSize: '16px',
+                    fontWeight: '700',
+                    textAlign: 'center',
+                    zIndex: 3,
+                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    width: '80%',
+                    lineHeight: '1.2'
+                  }}>
+                    {formData.designSettings.topText}
+                  </div>
+                )}
+                {formData.designSettings.bottomText && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '52%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    color: '#FF066C',
+                    fontSize: '25px',
+                    
+                    fontWeight: '700',
+                    textAlign: 'center',
+                    zIndex: 3,
+                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    width: '80%',
+                    lineHeight: '1.2'
+                  }}>
+                    {formData.designSettings.bottomText}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
 
