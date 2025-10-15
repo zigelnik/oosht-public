@@ -24,7 +24,9 @@ export const useEventForm = (
   setError: (error: string | null) => void,
   formData: EventFormData,
   setFormData: (formData: EventFormData) => void,
-  setIsEditing: (isEditing: boolean) => void
+  setIsEditing: (isEditing: boolean) => void,
+  setLogoPreview?: (preview: string) => void,
+  setBackgroundPreview?: (preview: string) => void
 ) => {
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
@@ -68,10 +70,8 @@ export const useEventForm = (
       const fileReader = new FileReader();
       fileReader.onloadend = () => {
         const result = fileReader.result as string;
-        if (result) {
-          // Set preview in the local component state
-          const previewElement = document.createElement('img');
-          previewElement.src = result;
+        if (result && setLogoPreview) {
+          setLogoPreview(result);
         }
       };
       fileReader.readAsDataURL(file);
@@ -85,9 +85,8 @@ export const useEventForm = (
       const reader = new FileReader();
       reader.onloadend = () => {
         const result = reader.result as string;
-        if (result) {
-          const previewElement = document.createElement('img');
-          previewElement.src = result;
+        if (result && setBackgroundPreview) {
+          setBackgroundPreview(result);
         }
       };
       reader.readAsDataURL(file);

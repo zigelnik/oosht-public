@@ -78,7 +78,9 @@ const EventPage = () => {
     setError,
     formData,
     setFormData,
-    setIsEditing
+    setIsEditing,
+    setLogoPreview,
+    setBackgroundPreview
   );
 
   const handleCancelClick = () => {
