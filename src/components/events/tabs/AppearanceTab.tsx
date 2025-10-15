@@ -475,6 +475,46 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 )}
               </>
             )}
+            {formData.designSettings.theme === 'אנרגטית' && (
+              <>
+                {formData.designSettings.topText && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '11%',
+                    left: '54%',
+                    transform: 'translate(-50%, -50%)',
+                    color: '#ffffff',
+                    fontSize: '18px',
+                    fontWeight: '700',
+                    textAlign: 'center',
+                    zIndex: 3,
+                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    width: '80%',
+                    lineHeight: '1.2'
+                  }}>
+                    {formData.designSettings.topText}
+                  </div>
+                )}
+                {formData.designSettings.bottomText && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '57%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    color: '#FF066C',
+                    fontSize: '22px',
+                    fontWeight: '700',
+                    textAlign: 'center',
+                    zIndex: 3,
+                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    width: '80%',
+                    lineHeight: '1.2'
+                  }}>
+                    {formData.designSettings.bottomText}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
 
