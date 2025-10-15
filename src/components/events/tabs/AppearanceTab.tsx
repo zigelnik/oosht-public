@@ -25,6 +25,8 @@ interface AppearanceTabProps {
   handleBackgroundChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onCancel?: () => void;
   isSaving?: boolean;
+  logoSize?: number;
+  setLogoSize?: (size: number) => void;
 }
 
 const fieldWrapperStyle: React.CSSProperties = {
@@ -146,21 +148,27 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
   backgroundInputRef,
   handleBackgroundChange,
   onCancel,
-  isSaving
+  isSaving,
+  logoSize: propLogoSize,
+  setLogoSize: propSetLogoSize
 }) => {
   const [backgroundFileName, setBackgroundFileName] = React.useState('');
   const [logoFileName, setLogoFileName] = React.useState('');
-  const [logoSize, setLogoSize] = React.useState(100);
+  const [internalLogoSize, setInternalLogoSize] = React.useState(100);
+  
+  // Use prop values if provided, otherwise use internal state
+  const logoSize = propLogoSize !== undefined ? propLogoSize : internalLogoSize;
+  const setLogoSize = propSetLogoSize || setInternalLogoSize;
 
   // Track file selection changes
   React.useEffect(() => {
     const bgInput = backgroundInputRef?.current;
     if (bgInput && bgInput.files && bgInput.files.length > 0) {
       setBackgroundFileName(bgInput.files[0].name);
-    } else if (!backgroundPreview && !formData.designSettings.backgroundImageUrl) {
+    } else if (!backgroundPreview && !formData.designSettings.bgImgUrl) {
       setBackgroundFileName('');
     }
-  }, [backgroundPreview, formData.designSettings.backgroundImageUrl, backgroundInputRef]);
+  }, [backgroundPreview, formData.designSettings.bgImgUrl, backgroundInputRef]);
 
   React.useEffect(() => {
     const logoInput = fileInputRef?.current;
@@ -170,6 +178,13 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
       setLogoFileName('');
     }
   }, [logoPreview, formData.designSettings.logoUrl, fileInputRef]);
+
+  // Initialize logo size from saved data
+  React.useEffect(() => {
+    if (formData.designSettings.logoSize && !propLogoSize) {
+      setInternalLogoSize(formData.designSettings.logoSize);
+    }
+  }, [formData.designSettings.logoSize, propLogoSize]);
 
   // Get theme preview image based on selected theme
   const getThemePreviewImage = () => {
@@ -193,7 +208,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
 
   // Get the background image URL (either preview or saved)
   const getBackgroundImageUrl = () => {
-    return backgroundPreview || formData.designSettings.backgroundImageUrl || '';
+    return backgroundPreview || formData.designSettings.bgImgUrl || '';
   };
 
   // Always render editing UI (appearance is always editable)
@@ -311,7 +326,9 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
 
         {/* לוגו חברה */}
         <div style={fieldWrapperStyle}>
-          <label style={labelStyle}>לוגו חברה</label>
+          <label style={{ ...labelStyle, color: formData.designSettings.theme !== 'אלגנטית' ? '#999' : '#333333' }}>
+            לוגו חברה {formData.designSettings.theme !== 'אלגנטית' && '(זמין רק בתבנית אלגנטית)'}
+          </label>
           <input
             type="file"
             id="logo"
@@ -325,20 +342,36 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
             }}
             accept="image/*"
             style={{ display: 'none' }}
+            disabled={formData.designSettings.theme !== 'אלגנטית'}
           />
-          <div style={fieldContainerStyle}>
+          <div style={{ 
+            ...fieldContainerStyle, 
+            backgroundColor: formData.designSettings.theme !== 'אלגנטית' ? '#f5f5f5' : 'white',
+            opacity: formData.designSettings.theme !== 'אלגנטית' ? 0.6 : 1,
+            cursor: formData.designSettings.theme !== 'אלגנטית' ? 'not-allowed' : 'default'
+          }}>
             <input
               type="text"
               readOnly
               value={logoFileName || ''}
-              placeholder="בחר לוגו..."
-              style={{ ...inputFieldStyle, cursor: 'pointer' }}
-              onClick={() => fileInputRef.current?.click()}
+              placeholder={formData.designSettings.theme === 'אלגנטית' ? 'בחר לוגו...' : 'לא זמין'}
+              style={{ 
+                ...inputFieldStyle, 
+                cursor: formData.designSettings.theme === 'אלגנטית' ? 'pointer' : 'not-allowed',
+                color: formData.designSettings.theme !== 'אלגנטית' ? '#999' : '#333333'
+              }}
+              onClick={() => formData.designSettings.theme === 'אלגנטית' && fileInputRef.current?.click()}
             />
             {/* Clickable photo icon aligned to the left (place after input in RTL flex) */}
             <svg
-              onClick={() => fileInputRef.current?.click()}
-              style={{ width: '20px', height: '20px', color: '#666', cursor: 'pointer', flexShrink: 0 }}
+              onClick={() => formData.designSettings.theme === 'אלגנטית' && fileInputRef.current?.click()}
+              style={{ 
+                width: '20px', 
+                height: '20px', 
+                color: formData.designSettings.theme !== 'אלגנטית' ? '#ccc' : '#666', 
+                cursor: formData.designSettings.theme === 'אלגנטית' ? 'pointer' : 'not-allowed', 
+                flexShrink: 0 
+              }}
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -346,6 +379,27 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7h3l2-3h8l2 3h3a2 2 0 012 2v9a2 2 0 01-2 2H3a2 2 0 01-2-2V9a2 2 0 012-2zm9 3a4 4 0 100 8 4 4 0 000-8z" />
             </svg>
           </div>
+          
+          {/* Size slider - only visible for elegant theme when logo is selected */}
+          {formData.designSettings.theme === 'אלגנטית' && (logoPreview || formData.designSettings.logoUrl) && (
+            <div style={{ marginTop: '12px', direction: 'rtl' }}>
+              <label style={{ fontSize: '14px', color: '#666', marginBottom: '8px', display: 'block' }}>
+                גודל לוגו: {logoSize}px
+              </label>
+              <input
+                type="range"
+                min="50"
+                max="200"
+                value={logoSize}
+                onChange={(e) => setLogoSize(Number(e.target.value))}
+                style={{ 
+                  width: '100%', 
+                  accentColor: '#FF066C',
+                  cursor: 'pointer'
+                }}
+              />
+            </div>
+          )}
         </div>
 
         
@@ -429,6 +483,30 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
             )}
             {formData.designSettings.theme === 'אלגנטית' && (
               <>
+                {/* Logo on top purple rectangle */}
+                {(logoPreview || formData.designSettings.logoUrl) && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '2%',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    zIndex: 3,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center'
+                  }}>
+                    <img
+                      src={logoPreview || formData.designSettings.logoUrl}
+                      alt="Logo"
+                      style={{
+                        width: `${logoSize}px`,
+                        height: 'auto',
+                        maxHeight: '80px',
+                        objectFit: 'contain'
+                      }}
+                    />
+                  </div>
+                )}
                 {formData.designSettings.topText && (
                   <div style={{
                     position: 'absolute',

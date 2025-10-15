@@ -30,13 +30,15 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
       secondaryColor: '#2196F3',
       font: 'Rubik, sans-serif',
       logoUrl: '',
-      backgroundImageUrl: '',
+      logoSize: 100,
+      bgImgUrl: '',
       topText: 'ברוכים הבאים לבת מצווש',
       bottomText: 'של רומי'
     }
   });
   const [logoPreview, setLogoPreview] = useState<string>('');
   const [backgroundPreview, setBackgroundPreview] = useState<string>('');
+  const [logoSize, setLogoSize] = useState<number>(100);
 
   // Generate liveFeedUrl using a function to ensure it's available server-side
   const getLiveFeedUrl = () => {
@@ -91,10 +93,11 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
           primaryColor: '#4CAF50',
           secondaryColor: '#2196F3',
           font: 'Arial, sans-serif',
-        logoUrl: '',
-        backgroundImageUrl: '',
-        topText: '',
-        bottomText: ''
+          logoUrl: '',
+          logoSize: 100,
+          bgImgUrl: '',
+          topText: '',
+          bottomText: ''
         }
       };
       
@@ -111,7 +114,8 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
           secondaryColor: '#2196F3',
           font: 'Arial, sans-serif',
           logoUrl: '',
-          backgroundImageUrl: '',
+          logoSize: 100,
+          bgImgUrl: '',
           topText: '',
           bottomText: ''
         }
@@ -120,8 +124,11 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
       if (fullEventData.designSettings?.logoUrl) {
         setLogoPreview(fullEventData.designSettings.logoUrl);
       }
-      if (fullEventData.designSettings?.backgroundImageUrl) {
-        setBackgroundPreview(fullEventData.designSettings.backgroundImageUrl);
+      if (fullEventData.designSettings?.bgImgUrl) {
+        setBackgroundPreview(fullEventData.designSettings.bgImgUrl);
+      }
+      if (fullEventData.designSettings?.logoSize) {
+        setLogoSize(fullEventData.designSettings.logoSize);
       }
       
       // If liveFeedUrl doesn't exist in the document, save it
@@ -171,6 +178,8 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
     setLogoPreview,
     backgroundPreview,
     setBackgroundPreview,
+    logoSize,
+    setLogoSize,
     getLiveFeedUrl,
     updateQrUrl
   };

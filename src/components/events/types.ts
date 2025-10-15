@@ -25,7 +25,8 @@ export interface DesignSettings {
   secondaryColor: string;
   font: string;
   logoUrl: string;
-  backgroundImageUrl?: string;
+  logoSize?: number;
+  bgImgUrl?: string;
   topText?: string;
   bottomText?: string;
 }
