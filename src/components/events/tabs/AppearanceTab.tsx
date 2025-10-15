@@ -435,6 +435,46 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 )}
               </>
             )}
+            {formData.designSettings.theme === 'אלגנטית' && (
+              <>
+                {formData.designSettings.topText && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '63%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    color: '#ffffff',
+                    fontSize: '16px',
+                    fontWeight: '700',
+                    textAlign: 'center',
+                    zIndex: 3,
+                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    width: '80%',
+                    lineHeight: '1.2'
+                  }}>
+                    {formData.designSettings.topText}
+                  </div>
+                )}
+                {formData.designSettings.bottomText && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '69%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    color: '#ffffff',
+                    fontSize: '25px',
+                    fontWeight: '600',
+                    textAlign: 'center',
+                    zIndex: 3,
+                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    width: '80%',
+                    lineHeight: '1.2'
+                  }}>
+                    {formData.designSettings.bottomText}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
 
