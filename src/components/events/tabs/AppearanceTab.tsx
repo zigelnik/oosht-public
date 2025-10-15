@@ -150,6 +150,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
 }) => {
   const [backgroundFileName, setBackgroundFileName] = React.useState('');
   const [logoFileName, setLogoFileName] = React.useState('');
+  const [logoSize, setLogoSize] = React.useState(100);
 
   // Track file selection changes
   React.useEffect(() => {
@@ -302,7 +303,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               style={inputFieldStyle}
             >
               {fontOptions.map(font => (
-                <option key={font} value={font}>{font.split(',')[0]}</option>
+                <option key={font.value} value={font.value}>{font.label}</option>
               ))}
             </select>
           </div>
@@ -345,15 +346,6 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7h3l2-3h8l2 3h3a2 2 0 012 2v9a2 2 0 01-2 2H3a2 2 0 01-2-2V9a2 2 0 012-2zm9 3a4 4 0 100 8 4 4 0 000-8z" />
             </svg>
           </div>
-          {(logoPreview || formData.designSettings.logoUrl) && (
-            <div style={{ marginTop: '10px', maxWidth: '200px' }}>
-              <img 
-                src={logoPreview || formData.designSettings.logoUrl} 
-                alt="Logo preview" 
-                style={{ width: '100%' }} 
-              />
-            </div>
-          )}
         </div>
 
         
@@ -407,7 +399,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                     fontWeight: '700',
                     textAlign: 'center',
                     zIndex: 3,
-                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
                     width: '80%',
                     lineHeight: '1.2'
                   }}>
@@ -426,7 +418,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                     fontWeight: '700',
                     textAlign: 'center',
                     zIndex: 3,
-                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
                     width: '80%',
                     lineHeight: '1.2'
                   }}>
@@ -448,7 +440,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                     fontWeight: '700',
                     textAlign: 'center',
                     zIndex: 3,
-                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
                     width: '80%',
                     lineHeight: '1.2'
                   }}>
@@ -466,7 +458,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                     fontWeight: '600',
                     textAlign: 'center',
                     zIndex: 3,
-                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
                     width: '80%',
                     lineHeight: '1.2'
                   }}>
@@ -480,15 +472,15 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 {formData.designSettings.topText && (
                   <div style={{
                     position: 'absolute',
-                    top: '11%',
+                    top: '11.2%',
                     left: '54%',
                     transform: 'translate(-50%, -50%)',
                     color: '#ffffff',
-                    fontSize: '18px',
+                    fontSize: '19px',
                     fontWeight: '700',
                     textAlign: 'center',
                     zIndex: 3,
-                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
                     width: '80%',
                     lineHeight: '1.2'
                   }}>
@@ -506,7 +498,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                     fontWeight: '700',
                     textAlign: 'center',
                     zIndex: 3,
-                    fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
                     width: '80%',
                     lineHeight: '1.2'
                   }}>

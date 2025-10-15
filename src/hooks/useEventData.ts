@@ -28,11 +28,11 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
       theme: 'Default',
       primaryColor: '#4CAF50',
       secondaryColor: '#2196F3',
-      font: 'Arial, sans-serif',
+      font: 'Rubik, sans-serif',
       logoUrl: '',
       backgroundImageUrl: '',
-      topText: '',
-      bottomText: ''
+      topText: 'ברוכים הבאים לבת מצווש',
+      bottomText: 'של רומי'
     }
   });
   const [logoPreview, setLogoPreview] = useState<string>('');

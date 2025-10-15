@@ -89,11 +89,11 @@ const EventPage = () => {
         theme: 'Default',
         primaryColor: '#4CAF50',
         secondaryColor: '#2196F3',
-        font: 'Arial, sans-serif',
+        font: 'Rubik, sans-serif',
         logoUrl: '',
         backgroundImageUrl: '',
-        topText: '',
-        bottomText: ''
+        topText: 'ברוכים הבאים לבת מצווש',
+        bottomText: 'של רומי'
       };
       setFormData({
         name: event.name,
