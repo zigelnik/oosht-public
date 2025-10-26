@@ -94,7 +94,7 @@
   border-radius: 16px;
   max-width: 75%;
   word-wrap: break-word;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.4;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   position: relative;
@@ -113,7 +113,7 @@
 .messageAuthor {
   font-weight: 600;
   margin-bottom: 4px;
-  font-size: 0.9rem;
+  font-size: 15px;
   font-family: Arial;
   letter-spacing: 0.3px;
   color: #f5066c;
