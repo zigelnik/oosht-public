@@ -6,9 +6,10 @@ interface GuestOnboardingProps {
   onComplete: (name: string) => void;
   eventStyles: any;
   combinedStyles: any;
+  backgroundImage?: string;
 }
 
-const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles }: GuestOnboardingProps) => {
+const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, backgroundImage }: GuestOnboardingProps) => {
   const [step, setStep] = useState(1);
   const [guestName, setGuestName] = useState('');
   const [nameError, setNameError] = useState('');
@@ -47,23 +48,34 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles }:
   // Step 1: Simple Welcome
   if (step === 1) {
     return (
-      <div className={styles.onboardingContainer}>
+      <div className={styles.onboardingContainer} style={backgroundImage ? {
+        backgroundImage: `url(${backgroundImage})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat'
+      } : {}}>
         <div className={styles.backgroundBlur}></div>
         <div className={styles.welcomeCard}>
           <div className={styles.simpleWelcome}>
             <h1 className={styles.welcomeTitle}>ברוכים הבאים לחתונה של</h1>
-            <h2 className={styles.eventName} style={{ color: eventStyles?.primaryColor || '#e91e63' }}>
+            <h2 className={styles.eventName}>
               {eventName}
             </h2>
           </div>
           
           <button 
             className={styles.enterButton}
-            style={{ backgroundColor: eventStyles?.primaryColor || '#6750a4' }}
             onClick={nextStep}
           >
             כניסה ללייב צ'אט
           </button>
+          
+          <p className={styles.bottomText}>
+            הצטרפו ללייב צ'אט לחוויה ראשונה מסוגה!
+          </p>
+        </div>
+        <div className={styles.logoContainer}>
+          <img src="/assets/oosht_logo.svg" alt="Oosht" className={styles.logo} />
         </div>
       </div>
     );
@@ -72,7 +84,12 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles }:
   // Step 2: Name Input
   if (step === 2) {
     return (
-      <div className={styles.onboardingContainer}>
+      <div className={styles.onboardingContainer} style={backgroundImage ? {
+        backgroundImage: `url(${backgroundImage})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat'
+      } : {}}>
         <div className={styles.backgroundBlur}></div>
         <div className={styles.nameCard}>
           <form onSubmit={handleNameSubmit} className={styles.nameForm}>
@@ -106,7 +123,12 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles }:
   // Step 3: Features Explanation
   if (step === 3) {
     return (
-      <div className={styles.onboardingContainer}>
+      <div className={styles.onboardingContainer} style={backgroundImage ? {
+        backgroundImage: `url(${backgroundImage})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat'
+      } : {}}>
         <div className={styles.backgroundBlur}></div>
         <div className={styles.explanationCard}>
           <div className={styles.appHeader}>

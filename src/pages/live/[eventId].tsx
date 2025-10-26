@@ -302,6 +302,10 @@ const LiveFeedPage = () => {
             secondaryColor: '#2196F3',
             font: 'Arial, sans-serif',
             logoUrl: '',
+            bgImgUrl: undefined,
+            logoSize: undefined,
+            topText: undefined,
+            bottomText: undefined,
           }
         });
         setIsLoading(false);
@@ -725,6 +729,7 @@ const LiveFeedPage = () => {
           onComplete={handleGuestOnboardingComplete}
           eventStyles={createEventStyles(event, createBaseStyles(event).messageStyle, createBaseStyles(event).buttonStyle)}
           combinedStyles={createCombinedStyles(createBaseStyles(event), getThemeStyles(event?.designSettings?.theme))}
+          backgroundImage={event?.designSettings?.bgImgUrl}
         />
       </>
     );

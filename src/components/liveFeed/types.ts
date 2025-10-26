@@ -21,6 +21,10 @@ export interface EventData {
     secondaryColor: string;
     font: string;
     logoUrl: string;
+    bgImgUrl?: string;
+    logoSize?: number;
+    topText?: string;
+    bottomText?: string;
   };
 }
 
