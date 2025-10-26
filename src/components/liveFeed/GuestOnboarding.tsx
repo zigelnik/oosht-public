@@ -131,12 +131,14 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, b
       } : {}}>
         <div className={styles.backgroundBlur}></div>
         <div className={styles.explanationCard}>
+          <img 
+            src="/assets/guest_explanation_mockup.svg" 
+            alt="Guest interface mockup" 
+            className={styles.mockupImage}
+          />
           <div className={styles.appHeader}>
             <h1 className={styles.appTitle}>
-              ברוכים הבאים ל-
-              <span className={styles.appName} style={{ color: eventStyles?.primaryColor || '#e91e63' }}>
-                Oosht!
-              </span>
+              ברוכים הבאים ל- <span className={styles.appName}>Oosht</span>
             </h1>
             <p className={styles.appSubtitle}>
               פלטפורמת אלבום דיגיטלי ולייב צ'אט הראשונה מסוגה
@@ -145,30 +147,50 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, b
 
           <div className={styles.featuresGrid}>
             <div className={styles.featureHighlight}>
-              🎉 אורחים יקרים, ברוכים הבאים!
+              אורחים יקרים, ברוכים הבאים! <span className={styles.featureEmoji}>🎉</span>
             </div>
             
             <div className={styles.featuresList}>
-              <div className={styles.featureItem}>
-                <span className={styles.featureEmoji}>📸</span>
-                <span>האירוע הזה הוא לא רק חוויה - הוא גם יכניס תיעודים חיותיים במידה</span>
+              <div    >
+                האירוע הזה הוא לא רק חוויה – 
               </div>
-              
-              <div className={styles.featureItem}>
-                <span className={styles.featureEmoji}>💬</span>
-                <span>הצטרפו לליב צ'אט היילי שלנו שתמר ברכות ממקורבים בתוכנות ברמות וכמויות מגן על הטקסים באירוע בליילי!</span>
+              <div >
+                הוא גם זיכרון דיגיטלי מתועד
+              </div>
+              <div >
+                בזמן אמת
+              </div>
+              <div>
+                הצטרפו לצ'אט הלייב שלנו:
+              </div>
+              <div  >
+                שתפו רגעים מצולמים
+              </div>
+              <div>
+                שלחו ברכות, בדיחות ורגשות
+              </div>
+              <div >
+                הכל מוצג על המסכים באירוע 
+              </div>
+              <div>
+                <strong>בלייב</strong>!
               </div>
             </div>
 
-            <div className={styles.instructionsBox}>
-              <h3>להנחיותיכם:</h3>
-              <p>מ 5 עד 10 דקות לטליפה תצירת רגשני מסיחותי, מושמט, ברגש רלחותי ברק שבח! הלוו מציע שלטכתם באווירת</p>
+            <div className={styles.instructionsBox} style={{ marginTop: '12px' }}>
+              <h3>לרשותכם</h3>
+              <p>:</p>
+              <br />
+              <p>עד <strong style={{ color: '#ff066c' }}>5</strong> תמונות להעלאה</p>
+              <br />
+              <p>עד <strong style={{ color: '#ff066c' }}>10</strong> הודעות לשליחה</p>
+              <br />
+              <p>תיהנו, תשתתפו, תיצרו רגעים בלתי נשכחים!</p>
             </div>
           </div>
 
           <button 
             className={styles.enterChatButton}
-            style={{ backgroundColor: eventStyles?.primaryColor || '#e91e63' }}
             onClick={handleFinalSubmit}
           >
             כניסה לצ'אט

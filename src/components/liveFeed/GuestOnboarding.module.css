@@ -59,7 +59,7 @@
 }
 
 .welcomeTitle {
-  font-size: 24px;
+  font-size: 2px;
   font-weight: 700;
   font-family: 'Assistant', sans-serif;
   color: #ffffff;
@@ -210,119 +210,153 @@
 /* Step 3: Explanation Card */
 .explanationCard {
   background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-radius: 24px;
-  padding: 32px 28px;
-  max-width: 420px;
-  width: 100%;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  text-align: center;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 6px;
+  padding: clamp(20px, 2.5vw, 32px);
+  max-width: 355px;
+  width: 355px;
+  height: 558px;
+  box-shadow: none;
+  text-align: right;
   animation: slideIn 0.8s ease-out;
   position: relative;
   z-index: 10;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: none;
   direction: rtl;
+  box-sizing: border-box;
+  overflow: visible;
 }
 
 .appHeader {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 
 .appTitle {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 34px;
+  font-weight: 400;
+  font-family: 'Assistant', sans-serif;
   margin: 0 0 8px 0;
-  color: #333;
-  line-height: 1.3;
+  color: #311f62;
+  line-height: 14.7px;
+  text-align: right;
 }
 
 .appName {
-  color: #e91e63;
+  color: #ff066c;
+  font-weight: 700;
+  line-height: 1.0
 }
 
 .appSubtitle {
-  font-size: 14px;
-  color: #666;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: 'Assistant', sans-serif;
+  color: #311f62;
   margin: 0;
-  line-height: 1.4;
+  line-height: 15.039px;
+  text-align: right;
 }
 
 .featuresGrid {
-  margin-bottom: 28px;
+  margin-bottom: 20px;
   text-align: right;
+  font-family: 'Assistant', sans-serif;
 }
 
 .featureHighlight {
-  background: rgba(255, 193, 7, 0.1);
-  padding: 12px 16px;
-  border-radius: 12px;
-  margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  border: 1px solid rgba(255, 193, 7, 0.3);
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  margin-bottom: 12px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #ff066c;
+  border: none;
+  line-height: 22.3px;
 }
 
 .featuresList {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .featureItem {
-  display: flex;
-  align-items: flex-start;
-  margin-bottom: 12px;
-  font-size: 14px;
+  display: block;
+  margin-bottom: 8px;
+  font-size: 17px;
   line-height: 1.5;
-  color: #555;
+  color: #311f62;
+  font-weight: 400;
 }
 
 .featureEmoji {
-  margin-left: 8px;
-  flex-shrink: 0;
-  font-size: 16px;
+  display: inline;
+  font-size: 20px;
 }
 
 .instructionsBox {
-  background: rgba(248, 249, 250, 0.8);
-  padding: 16px;
-  border-radius: 12px;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
   text-align: right;
-  border: 1px solid rgba(225, 229, 233, 0.5);
+  border: none;
+  margin-top: 12px;
 }
 
 .instructionsBox h3 {
-  margin: 0 0 8px 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
+  margin: 0 0 4px 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #311f62;
+  display: inline;
 }
 
 .instructionsBox p {
   margin: 0;
-  font-size: 13px;
-  color: #666;
+  font-size: 17px;
+  color: #311f62;
   line-height: 1.5;
+  display: inline;
 }
 
+.mockupImage {
+  position: absolute;                 /* anchor to the card, not the viewport */
+  inset-block-start: clamp(160px, 60vh, 24px);   /* ~top (responsive) */
+  inset-inline-end: clamp(-120px, 40vw, -50px);    /* in RTL, inline-end = left */
+  width: clamp(120px, 60vw, 220px);
+  height: auto;                        /* keep aspect ratio */
+  transform: rotate(-4deg);
+  z-index: 1;
+  pointer-events: none;
+}
+
+
 .enterChatButton {
-  background: #e91e63;
-  color: white;
+  background: #ff066c;
+  color: #f7f7f7;
   border: none;
-  padding: 16px 32px;
-  border-radius: 24px;
-  font-size: 16px;
-  font-weight: 600;
+  padding: 13.577px;
+  border-radius: 7.4px;
+  font-size: 29.09px;
+  font-weight: 700;
+  font-family: 'Assistant', sans-serif;
   cursor: pointer;
   transition: all 0.3s ease;
-  width: 100%;
-  box-shadow: 0 4px 15px rgba(233, 30, 99, 0.3);
+  width: 272px;
+  height: 40px;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 27.153px;
+  position: absolute;
+  bottom: 31px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .enterChatButton:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(233, 30, 99, 0.4);
-  background: #c2185b;
+  opacity: 0.9;
 }
 
 @keyframes slideIn {
@@ -366,9 +400,12 @@
   
   .nameCard,
   .explanationCard {
-    padding: 28px 24px;
-    border-radius: 20px;
-    max-width: 100%;
+    padding: 26px 21px 60px 21px;
+    border-radius: 6px;
+    max-width: calc(100% - 32px);
+    width: 355px;
+    height: auto;
+    min-height: 558px;
   }
   
   .welcomeTitle {
@@ -409,16 +446,58 @@
   }
   
   .appTitle {
-    font-size: 18px;
+    font-size: 28px;
+    line-height: 1.2;
+  }
+  
+  .appSubtitle {
+    font-size: 14px;
+    line-height: 1.3;
   }
   
   .featureItem {
-    font-size: 13px;
+    font-size: 15px;
+    line-height: 1.5;
   }
   
-  .startButton,
-  .enterChatButton {
+  .featureHighlight {
+    font-size: 18px;
+  }
+  
+  .instructionsBox h3,
+  .instructionsBox p {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  
+  .mockupImage {
+    left: -100px;
+    top: 130px;
+    width: 300px;
+    height: 330px;
+  }
+  
+  .startButton {
     padding: 14px 28px;
     font-size: 15px;
   }
+  
+  .enterChatButton {
+    padding: 10px;
+    font-size: 24px;
+    width: 240px;
+    height: 40px;
+    position: static;
+    transform: none;
+    padding-top: 10px;
+    margin: 20px auto 0;
+  }
 } 
+@media (max-width: 480px) {
+  .mockupImage {
+    margin-top: 20px;
+    margin-left: 20px;
+    width: 240px;
+    height: 240px;
+  }
+}
