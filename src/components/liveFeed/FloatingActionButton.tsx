@@ -30,7 +30,7 @@ const FloatingActionButton = ({
   // Main button style
   const mainButtonStyle: React.CSSProperties = {
     position: 'fixed',
-    bottom: '30px',
+    bottom: '40px',
     left: '50%',
     width: '60px',
     height: '60px',
@@ -38,7 +38,8 @@ const FloatingActionButton = ({
     backgroundColor: primaryColor,
     color: 'white',
     border: 'none',
-    fontSize: '24px',
+    fontSize: '40px',
+    fontWeight: 'normal',
     cursor: 'pointer',
     boxShadow: '0 4px 20px rgba(244, 6, 107, 0.4)',
     zIndex: 1000,
