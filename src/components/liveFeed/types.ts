@@ -75,6 +75,8 @@ export interface PostCreationModalProps {
   eventStyles?: Record<string, CSSProperties>;
   combinedStyles: Record<string, CSSProperties>;
   MAX_IMAGE_SIZE: number;
+  remainingPosts?: number;
+  isAuthenticated?: boolean;
 }
 
 // Props for the NameSetupForm component

@@ -90,6 +90,8 @@ const LiveFeedPage = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [modalType, setModalType] = useState<'gallery' | 'camera'>('gallery');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [remainingPosts, setRemainingPosts] = useState(5); // Default 5 posts per guest
+  const MAX_POSTS_PER_GUEST = 5;
 
   // Check authentication status and handle guest flow
   useEffect(() => {
@@ -274,6 +276,30 @@ const LiveFeedPage = () => {
       }
     }
   }, [isAuthenticated]);
+
+  // Track remaining posts for guests
+  useEffect(() => {
+    if (!isAuthenticated && guestId && eventId) {
+      // Count the number of posts this guest has made for this event
+      const postsRef = collection(db, 'posts');
+      const guestPostsQuery = query(
+        postsRef,
+        where('eventId', '==', eventId),
+        where('guestId', '==', guestId)
+      );
+      
+      const unsubscribe = onSnapshot(guestPostsQuery, (snapshot) => {
+        const postCount = snapshot.size;
+        const remaining = Math.max(0, MAX_POSTS_PER_GUEST - postCount);
+        setRemainingPosts(remaining);
+      });
+      
+      return () => unsubscribe();
+    } else if (isAuthenticated) {
+      // Authenticated users have unlimited posts
+      setRemainingPosts(Infinity);
+    }
+  }, [guestId, eventId, isAuthenticated, MAX_POSTS_PER_GUEST]);
 
   // Subscribe to event data (real-time) so moderation toggle updates immediately
   useEffect(() => {
@@ -468,6 +494,12 @@ const LiveFeedPage = () => {
     
     // Validate that we have content (text or image) and sender info
     if (!eventId || (!newMessage.trim() && !selectedImage) || !senderName.trim() || !senderId) {
+      return;
+    }
+    
+    // Check if guest has reached post limit
+    if (!isAuthenticated && remainingPosts <= 0) {
+      setModerationError('You have reached the maximum number of posts allowed.');
       return;
     }
     
@@ -839,8 +871,8 @@ const LiveFeedPage = () => {
           formatPostTime={formatPostTime} 
         />
         
-        {/* Floating Action Button - Show only for guest users who have a name, hide for authenticated users */}
-        {!isAuthenticated && guestName && (
+        {/* Floating Action Button - Show only for guest users who have a name and haven't reached post limit */}
+        {!isAuthenticated && guestName && remainingPosts > 0 && (
           <div className={styles.fabContainer}>
             <FloatingActionButton 
               onGalleryUpload={handleGalleryUpload}
@@ -870,6 +902,8 @@ const LiveFeedPage = () => {
           combinedStyles={combinedStyles}
           MAX_IMAGE_SIZE={MAX_IMAGE_SIZE}
           modalType={modalType}
+          remainingPosts={remainingPosts}
+          isAuthenticated={isAuthenticated}
         />
         
         {/* Name input form (only for non-authenticated users who haven't completed onboarding) */}
@@ -890,23 +924,47 @@ const LiveFeedPage = () => {
             <button 
               className={styles.mobileInputBarButton}
               onClick={handleSendMessage}
-              disabled={isSending || (!newMessage.trim() && !selectedImage)}
+              disabled={isSending || (!newMessage.trim() && !selectedImage) || (!isAuthenticated && remainingPosts <= 0)}
               aria-label="Send message"
             >
               {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '42px', height: '42px' }} />}
             </button>
-            <input
-              type="text"
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter' && newMessage.trim()) {
-                  handleSendMessage(e as any);
-                }
-              }}
-              placeholder="מה תאחלו?"
-              disabled={isSending}
-            />
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <input
+                type="text"
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyPress={(e) => {
+                  if (e.key === 'Enter' && newMessage.trim() && (!isAuthenticated ? remainingPosts > 0 : true)) {
+                    handleSendMessage(e as any);
+                  }
+                }}
+                placeholder="מה תאחלו?"
+                disabled={isSending || (!isAuthenticated && remainingPosts <= 0)}
+              />
+              {!isAuthenticated && (
+                <div style={{
+                  fontSize: '12px',
+                  textAlign: 'right',
+                  fontWeight: '500',
+                  //padding: '6px 12px',
+                  borderRadius: '6px',
+                  marginRight: '8px'
+                }}>
+                  {remainingPosts > 0 ? (
+                    <>
+                      <span style={{ color: 'white' }}>נותרו </span>
+                      <span style={{ color: '#f4066b' }}>{remainingPosts}</span>
+                      <span style={{ color: 'white' }}> איחולים להוסיף</span>
+                      <span style={{ color: '#f4066b' }}>*</span>
+                    </>
+                  ) : (
+                    <span style={{ color: '#e74c3c', fontWeight: '600' }}>הגעת למגבלת ההודעות</span>
+                  )}
+                </div>
+              )}
+            </div>
+
           </div>
         )}
     </div>
