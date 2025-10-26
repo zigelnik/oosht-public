@@ -227,15 +227,15 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               style={inputFieldStyle}
               required
             >
-              {['קלאסית','אלגנטית','אנרגטית'].map(option => (
+              {['קלאסית'].map(option => (
                 <option key={option} value={option}>{option}</option>
               ))}
             </select>
           </div>
         </div>
 
-        {/* טקסט עליון */}
-        <div style={fieldWrapperStyle}>
+        {/* טקסט עליון - Hidden for now */}
+        {/* <div style={fieldWrapperStyle}>
           <label style={labelStyle}>טקסט עליון</label>
           <div style={fieldContainerStyle}>
             <input
@@ -248,10 +248,10 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               placeholder="ברוכים הבאים..."
             />
           </div>
-        </div>
+        </div> */}
 
-        {/* טקסט תחתון */}
-        <div style={fieldWrapperStyle}>
+        {/* טקסט תחתון - Hidden for now */}
+        {/* <div style={fieldWrapperStyle}>
           <label style={labelStyle}>טקסט תחתון</label>
           <div style={fieldContainerStyle}>
             <input
@@ -264,7 +264,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               placeholder="תודה שהצטרפתם..."
             />
           </div>
-        </div>
+        </div> */}
 
         {/* תמונת רקע */}
         <div style={fieldWrapperStyle}>
@@ -306,8 +306,8 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
           <div style={{ color: '#d32f2f', fontSize: '12px', marginTop: '6px', textAlign: 'right' }}>*מומלץ לבחור תמונה לאורך</div>
         </div>
 
-        {/* פונט */}
-        <div style={fieldWrapperStyle}>
+        {/* פונט - Hidden for now */}
+        {/* <div style={fieldWrapperStyle}>
           <label style={labelStyle}>פונט</label>
           <div style={fieldContainerStyle}>
             <select
@@ -322,10 +322,10 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               ))}
             </select>
           </div>
-        </div>
+        </div> */}
 
-        {/* לוגו חברה */}
-        <div style={fieldWrapperStyle}>
+        {/* לוגו חברה - Hidden for now */}
+        {/* <div style={fieldWrapperStyle}>
           <label style={{ ...labelStyle, color: formData.designSettings.theme !== 'אלגנטית' ? '#999' : '#333333' }}>
             לוגו חברה {formData.designSettings.theme !== 'אלגנטית' && '(זמין רק בתבנית אלגנטית)'}
           </label>
@@ -362,7 +362,6 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               }}
               onClick={() => formData.designSettings.theme === 'אלגנטית' && fileInputRef.current?.click()}
             />
-            {/* Clickable photo icon aligned to the left (place after input in RTL flex) */}
             <svg
               onClick={() => formData.designSettings.theme === 'אלגנטית' && fileInputRef.current?.click()}
               style={{ 
@@ -380,7 +379,6 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
             </svg>
           </div>
           
-          {/* Size slider - only visible for elegant theme when logo is selected */}
           {formData.designSettings.theme === 'אלגנטית' && (logoPreview || formData.designSettings.logoUrl) && (
             <div style={{ marginTop: '12px', direction: 'rtl' }}>
               <label style={{ fontSize: '14px', color: '#666', marginBottom: '8px', display: 'block' }}>
@@ -400,7 +398,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               />
             </div>
           )}
-        </div>
+        </div> */}
 
         
       </div>
@@ -441,44 +439,40 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
             {/* Text overlays */}
             {formData.designSettings.theme === 'קלאסית' && (
               <>
-                {formData.designSettings.topText && (
-                  <div style={{
-                    position: 'absolute',
-                    textShadow: '0 4px 4px rgba(0, 0, 0, 0.5)',
-                    top: '43%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    color: '#ffffff',
-                    fontSize: '16px',
-                    fontWeight: '700',
-                    textAlign: 'center',
-                    zIndex: 3,
-                    fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
-                    width: '80%',
-                    lineHeight: '1.2'
-                  }}>
-                    {formData.designSettings.topText}
-                  </div>
-                )}
-                {formData.designSettings.bottomText && (
-                  <div style={{
-                    position: 'absolute',
-                    top: '52%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    color: '#FF066C',
-                    fontSize: '25px',
-                    
-                    fontWeight: '700',
-                    textAlign: 'center',
-                    zIndex: 3,
-                    fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
-                    width: '80%',
-                    lineHeight: '1.2'
-                  }}>
-                    {formData.designSettings.bottomText}
-                  </div>
-                )}
+                <div style={{
+                  position: 'absolute',
+                  textShadow: '0 4px 4px rgba(0, 0, 0, 0.5)',
+                  top: '43%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  color: '#ffffff',
+                  fontSize: '16px',
+                  fontWeight: '700',
+                  textAlign: 'center',
+                  zIndex: 3,
+                  fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
+                  width: '80%',
+                  lineHeight: '1.2'
+                }}>
+                  ברוכים הבאים ל{formData.type || 'אירוע'}
+                </div>
+                <div style={{
+                  position: 'absolute',
+                  top: '52%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  color: '#FF066C',
+                  fontSize: '25px',
+                  
+                  fontWeight: '700',
+                  textAlign: 'center',
+                  zIndex: 3,
+                  fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
+                  width: '80%',
+                  lineHeight: '1.2'
+                }}>
+                  {formData.name || 'שם האירוע'}
+                </div>
               </>
             )}
             {formData.designSettings.theme === 'אלגנטית' && (
