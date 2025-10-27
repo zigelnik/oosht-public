@@ -866,8 +866,8 @@ const LiveFeedPage = () => {
           <button 
             className={styles.fullscreenButton}
             onClick={toggleFullscreen}
-            aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-            title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+        //    aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+        //    title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
           >
             {isFullscreen ? '✕' : '⛶'}
           </button>
@@ -876,10 +876,14 @@ const LiveFeedPage = () => {
           <button 
             className={`${styles.chatToggleButton} ${isChatHidden ? styles.chatHidden : ''}`}
             onClick={() => setIsChatHidden(!isChatHidden)}
-            aria-label={isChatHidden ? "Show Chat" : "Hide Chat"}
-            title={isChatHidden ? "Show Chat" : "Hide Chat"}
+         //   aria-label={isChatHidden ? "Show Chat" : "Hide Chat"}
+         //   title={isChatHidden ? "Show Chat" : "Hide Chat"}
           >
-            {isChatHidden ? '←' : '→'}
+            {isChatHidden ? (
+              <img src="/assets/right_arrow_pink.svg" alt="Show Chat" style={{ width: '24px', height: '24px', transform: 'scaleX(-1)' }} />
+            ) : (
+              <img src="/assets/right_arrow_pink.svg" alt="Hide Chat" style={{ width: '24px', height: '24px', marginLeft: '50px' }} />
+            )}
           </button>
         </>
       )}
