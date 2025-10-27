@@ -927,7 +927,7 @@ const LiveFeedPage = () => {
               disabled={isSending || (!newMessage.trim() && !selectedImage) || (!isAuthenticated && remainingPosts <= 0)}
               aria-label="Send message"
             >
-              {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '42px', height: '42px' }} />}
+              {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '50px', height: '50px' }} />}
             </button>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <input
