@@ -118,6 +118,7 @@ const FloatingActionButton = ({
           src="/assets/livechat_add_photo.svg" 
           alt="Add" 
           style={{ 
+            marginBottom: '11px',
             width: '100%', 
             height: '100%',
             transition: 'transform 0.3s ease',

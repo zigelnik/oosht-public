@@ -927,7 +927,7 @@ const LiveFeedPage = () => {
               disabled={isSending || (!newMessage.trim() && !selectedImage) || (!isAuthenticated && remainingPosts <= 0)}
               aria-label="Send message"
             >
-              {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '50px', height: '50px' }} />}
+              {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '40px', height: '40px', marginBottom: '13px' }} />}
             </button>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <input
@@ -953,10 +953,12 @@ const LiveFeedPage = () => {
                 }}>
                   {remainingPosts > 0 ? (
                     <>
+                    <div style={{fontSize: '10px', marginTop: '5px'}}>
                       <span style={{ color: 'white' }}>נותרו </span>
                       <span style={{ color: '#f4066b' }}>{remainingPosts}</span>
                       <span style={{ color: 'white' }}> איחולים להוסיף</span>
                       <span style={{ color: '#f4066b' }}>*</span>
+                    </div>
                     </>
                   ) : (
                     <span style={{ color: '#e74c3c', fontWeight: '600' }}>הגעת למגבלת ההודעות</span>
