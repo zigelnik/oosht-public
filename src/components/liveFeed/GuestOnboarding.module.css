@@ -59,7 +59,7 @@
 }
 
 .welcomeTitle {
-  font-size: 2px;
+  font-size: 20px;
   font-weight: 700;
   font-family: 'Assistant', sans-serif;
   color: #ffffff;
@@ -398,7 +398,14 @@
     border: none;
   }
   
-  .nameCard,
+  .nameCard {
+    padding: 32px 28px;
+    border-radius: 24px;
+    max-width: 320px;
+    width: 100%;
+    height: auto;
+  }
+  
   .explanationCard {
     padding: 26px 21px 60px 21px;
     border-radius: 6px;
