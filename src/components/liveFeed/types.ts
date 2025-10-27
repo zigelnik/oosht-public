@@ -46,6 +46,7 @@ export interface ImageCarouselProps {
   formatPostTime: (timestamp: Timestamp) => string;
   eventStyles: Record<string, CSSProperties>;
   themeStyles: Partial<Record<string, CSSProperties>>;
+  isChatHidden?: boolean;
 }
 
 // Props for the MessagesList component
@@ -54,6 +55,7 @@ export interface MessagesListProps {
   guestId: string;
   eventStyles: Record<string, CSSProperties>;
   formatPostTime: (timestamp: Timestamp) => string;
+  isChatHidden?: boolean;
 }
 
 // Props for the PostCreationModal component

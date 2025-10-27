@@ -7,7 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { ImageCarouselProps } from './types';
 import styles from './ImageCarousel.module.css';
 
-const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }: ImageCarouselProps) => {
+const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, isChatHidden }: ImageCarouselProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isSlideShowPaused, setIsSlideShowPaused] = useState(false);
 
@@ -32,7 +32,7 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
 
   if (imagePosts.length === 0) {
     return (
-      <div className={styles.carouselContainer}>
+      <div className={`${styles.carouselContainer} ${isChatHidden ? styles.fullWidth : ''}`}>
         <div className={styles.noImages}>
           !אין תמונות עדיין. היה הראשון להעלות
         </div>
@@ -129,7 +129,7 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles }:
   };
 
   return (
-    <div className={styles.carouselContainer}>
+    <div className={`${styles.carouselContainer} ${isChatHidden ? styles.fullWidth : ''}`}>
       <div className={styles.imageContainer}>
         <img
           src={currentImage?.imageUrl}
