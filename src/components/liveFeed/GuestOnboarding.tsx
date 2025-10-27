@@ -13,6 +13,7 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, b
   const [step, setStep] = useState(1);
   const [guestName, setGuestName] = useState('');
   const [nameError, setNameError] = useState('');
+  const [imageLoaded, setImageLoaded] = useState(false);
 
   const handleNameSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,6 +35,7 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, b
       return;
     }
     
+    setImageLoaded(false); // Reset image loaded state
     setStep(3); // Move to explanation step
   };
 
@@ -135,66 +137,76 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, b
             src="/assets/guest_explanation_mockup.svg" 
             alt="Guest interface mockup" 
             className={styles.mockupImage}
+            onLoad={() => setImageLoaded(true)}
+            style={{ 
+              opacity: imageLoaded ? 1 : 0,
+              transition: 'opacity 0.3s ease-in'
+            }}
           />
-          <div className={styles.appHeader}>
-            <h1 className={styles.appTitle}>
-              ברוכים הבאים ל- <span className={styles.appName}>Oosht</span>
-            </h1>
-            <p className={styles.appSubtitle}>
-              פלטפורמת אלבום דיגיטלי ולייב צ'אט הראשונה מסוגה
-            </p>
+          <div style={{ 
+            opacity: imageLoaded ? 1 : 0,
+            transition: 'opacity 0.3s ease-in'
+          }}>
+            <div className={styles.appHeader}>
+              <h1 className={styles.appTitle}>
+                ברוכים הבאים ל- <span className={styles.appName}>Oosht</span>
+              </h1>
+              <p className={styles.appSubtitle}>
+                פלטפורמת אלבום דיגיטלי ולייב צ'אט הראשונה מסוגה
+              </p>
+            </div>
+
+            <div className={styles.featuresGrid}>
+              <div className={styles.featureHighlight}>
+                אורחים יקרים, ברוכים הבאים! <span className={styles.featureEmoji}>🎉</span>
+              </div>
+              
+              <div className={styles.featuresList}>
+                <div    >
+                  האירוע הזה הוא לא רק חוויה – 
+                </div>
+                <div >
+                  הוא גם זיכרון דיגיטלי מתועד
+                </div>
+                <div >
+                  בזמן אמת
+                </div>
+                <div>
+                  הצטרפו לצ'אט הלייב שלנו:
+                </div>
+                <div  >
+                  שתפו רגעים מצולמים
+                </div>
+                <div>
+                  שלחו ברכות, בדיחות ורגשות
+                </div>
+                <div >
+                  הכל מוצג על המסכים באירוע 
+                </div>
+                <div>
+                  <strong>בלייב</strong>!
+                </div>
+              </div>
+
+              <div className={styles.instructionsBox} style={{ marginTop: '12px' }}>
+                <h3>לרשותכם</h3>
+                <p>:</p>
+                <br />
+                <p>עד <strong style={{ color: '#ff066c' }}>5</strong> תמונות להעלאה</p>
+                <br />
+                <p>עד <strong style={{ color: '#ff066c' }}>5</strong> הודעות לשליחה</p>
+                <br />
+                <p>תיהנו, תשתתפו, תיצרו רגעים בלתי נשכחים!</p>
+              </div>
+            </div>
+
+            <button 
+              className={styles.enterChatButton}
+              onClick={handleFinalSubmit}
+            >
+              כניסה לצ'אט
+            </button>
           </div>
-
-          <div className={styles.featuresGrid}>
-            <div className={styles.featureHighlight}>
-              אורחים יקרים, ברוכים הבאים! <span className={styles.featureEmoji}>🎉</span>
-            </div>
-            
-            <div className={styles.featuresList}>
-              <div    >
-                האירוע הזה הוא לא רק חוויה – 
-              </div>
-              <div >
-                הוא גם זיכרון דיגיטלי מתועד
-              </div>
-              <div >
-                בזמן אמת
-              </div>
-              <div>
-                הצטרפו לצ'אט הלייב שלנו:
-              </div>
-              <div  >
-                שתפו רגעים מצולמים
-              </div>
-              <div>
-                שלחו ברכות, בדיחות ורגשות
-              </div>
-              <div >
-                הכל מוצג על המסכים באירוע 
-              </div>
-              <div>
-                <strong>בלייב</strong>!
-              </div>
-            </div>
-
-            <div className={styles.instructionsBox} style={{ marginTop: '12px' }}>
-              <h3>לרשותכם</h3>
-              <p>:</p>
-              <br />
-              <p>עד <strong style={{ color: '#ff066c' }}>5</strong> תמונות להעלאה</p>
-              <br />
-              <p>עד <strong style={{ color: '#ff066c' }}>10</strong> הודעות לשליחה</p>
-              <br />
-              <p>תיהנו, תשתתפו, תיצרו רגעים בלתי נשכחים!</p>
-            </div>
-          </div>
-
-          <button 
-            className={styles.enterChatButton}
-            onClick={handleFinalSubmit}
-          >
-            כניסה לצ'אט
-          </button>
         </div>
       </div>
     );
