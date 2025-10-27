@@ -16,6 +16,11 @@
     height: 100%;
     top: 0;
     bottom: auto;
+    transition: transform 0.3s ease;
+  }
+
+  .messagesContainer.hidden {
+    transform: translateX(100%);
   }
 }
 

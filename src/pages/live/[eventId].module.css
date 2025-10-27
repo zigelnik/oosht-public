@@ -148,7 +148,7 @@
   left: 10px;
   bottom: calc(60% + 10px);
   background-color: rgba(49, 31, 97, 0.9);
-  color: white;
+  color: #FF066C;
   border: none;
   border-radius: 50%;
   width: 35px;
@@ -259,7 +259,7 @@
   left: 20px;
   top: 20px;
   background-color: rgba(49, 31, 97, 0.9);
-  color: white;
+  color: #FF066C;
   border: none;
   border-radius: 50%;
   width: 45px;
@@ -282,6 +282,46 @@
 
 .fullscreenButton:active {
   transform: scale(0.95);
+}
+
+/* Chat Toggle Button Styles - Desktop Only */
+.chatToggleButton {
+  position: fixed;
+  right: calc(30% - 22px);
+  top: 8px;
+  background-color: transparent;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 45px;
+  height: 45px;
+  display: none; /* Hidden by default (mobile) */
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+  cursor: pointer;
+  z-index: 103;
+  font-size: 20px;
+  opacity: 1;
+  transition: right 0.3s ease, opacity 0.3s ease, transform 0.2s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.chatToggleButton:hover {
+  opacity: 1;
+  transform: scale(1.05);
+}
+
+.chatToggleButton:active {
+  transform: scale(0.95);
+}
+
+.chatToggleButton.chatHidden {
+  right: 20px;
+  opacity: 0.5;
+}
+
+.chatToggleButton.chatHidden:hover {
+  opacity: 1;
 }
 
 /* Responsive fullscreen button */
@@ -312,6 +352,11 @@
     width: 45px;
     height: 45px;
     font-size: 20px;
+  }
+
+  /* Show chat toggle button on desktop only */
+  .chatToggleButton {
+    display: flex;
   }
 }
 

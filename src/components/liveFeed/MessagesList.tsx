@@ -8,7 +8,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { MessagesListProps } from './types';
 import styles from './MessagesList.module.css';
 
-const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: MessagesListProps) => {
+const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime, isChatHidden }: MessagesListProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesAreaRef = useRef<HTMLDivElement>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
@@ -47,7 +47,7 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime }: Messa
   });
 
   return (
-    <div className={styles.messagesContainer}>
+    <div className={`${styles.messagesContainer} ${isChatHidden ? styles.hidden : ''}`}>
       <div className={styles.header}>
         <div style={{ 
           display: 'flex',

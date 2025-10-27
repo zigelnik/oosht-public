@@ -94,6 +94,7 @@ const LiveFeedPage = () => {
   const [remainingPhotoPosts, setRemainingPhotoPosts] = useState(5); // Default 5 photo posts per guest
   const MAX_POSTS_PER_GUEST = 5;
   const MAX_PHOTO_POSTS_PER_GUEST = 5;
+  const [isChatHidden, setIsChatHidden] = useState(false);
 
   // Check authentication status and handle guest flow
   useEffect(() => {
@@ -865,10 +866,24 @@ const LiveFeedPage = () => {
           <button 
             className={styles.fullscreenButton}
             onClick={toggleFullscreen}
-            aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-            title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+        //    aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+        //    title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
           >
             {isFullscreen ? '✕' : '⛶'}
+          </button>
+
+          {/* Chat Toggle Button - Desktop Only */}
+          <button 
+            className={`${styles.chatToggleButton} ${isChatHidden ? styles.chatHidden : ''}`}
+            onClick={() => setIsChatHidden(!isChatHidden)}
+         //   aria-label={isChatHidden ? "Show Chat" : "Hide Chat"}
+         //   title={isChatHidden ? "Show Chat" : "Hide Chat"}
+          >
+            {isChatHidden ? (
+              <img src="/assets/right_arrow_pink.svg" alt="Show Chat" style={{ width: '24px', height: '24px', transform: 'scaleX(-1)' }} />
+            ) : (
+              <img src="/assets/right_arrow_pink.svg" alt="Hide Chat" style={{ width: '24px', height: '24px', marginLeft: '50px' }} />
+            )}
           </button>
         </>
       )}
@@ -888,6 +903,7 @@ const LiveFeedPage = () => {
           formatPostTime={formatPostTime} 
           eventStyles={eventStyles} 
           themeStyles={themeStyles} 
+          isChatHidden={isChatHidden}
         />
         
         {/* Text Messages List */}
@@ -896,6 +912,7 @@ const LiveFeedPage = () => {
           guestId={isAuthenticated ? user?.uid || guestId : guestId} 
           eventStyles={eventStyles} 
           formatPostTime={formatPostTime} 
+          isChatHidden={isChatHidden}
         />
         
         {/* Floating Action Button - Show only for guest users who have a name and haven't reached photo post limit */}
@@ -955,7 +972,7 @@ const LiveFeedPage = () => {
               disabled={isSending || (!newMessage.trim() && !selectedImage) || (!isAuthenticated && remainingPosts <= 0)}
               aria-label="Send message"
             >
-              {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '40px', height: '40px', marginBottom: '13px' }} />}
+              {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '40px', height: '40px', marginBottom: '14px' }} />}
             </button>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <input
