@@ -76,6 +76,7 @@ export interface PostCreationModalProps {
   combinedStyles: Record<string, CSSProperties>;
   MAX_IMAGE_SIZE: number;
   remainingPosts?: number;
+  remainingPhotoPosts?: number;
   isAuthenticated?: boolean;
 }
 
