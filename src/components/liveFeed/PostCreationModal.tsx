@@ -25,13 +25,14 @@ const PostCreationModal = ({
   MAX_IMAGE_SIZE,
   modalType = 'gallery', // Default to gallery since we removed text
   remainingPosts = Infinity,
+  remainingPhotoPosts = Infinity,
   isAuthenticated = false
 }: PostCreationModalProps & { modalType?: 'gallery' | 'camera' }) => {
 
   if (!isOpen) return null;
 
-  // Check if guest has reached post limit
-  const hasReachedLimit = !isAuthenticated && remainingPosts <= 0;
+  // Check if guest has reached photo post limit (for photo modals)
+  const hasReachedPhotoLimit = !isAuthenticated && remainingPhotoPosts <= 0;
 
   // Handle camera capture
   const handleCameraCapture = () => {
@@ -94,6 +95,9 @@ const PostCreationModal = ({
     <div style={modalOverlayStyle} onClick={onClose}>
       <div style={modalContentStyle} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <h3 style={{ margin: 0, fontSize: '20px', fontWeight: '600', color: '#333' }}>
+            {getModalTitle()}
+          </h3>
           <button 
             onClick={onClose}
             style={{ 
@@ -108,9 +112,6 @@ const PostCreationModal = ({
           >
             ×
           </button>
-          <h3 style={{ margin: 0, fontSize: '20px', fontWeight: '600', color: '#333' }}>
-            {getModalTitle()}
-          </h3>
         </div>
 
         <div>
@@ -124,7 +125,7 @@ const PostCreationModal = ({
             מפרסם בתור: {guestName}
           </p>
 
-          {/* Show remaining posts counter for guests */}
+          {/* Show remaining photo posts counter for guests */}
           {!isAuthenticated && (
             <div style={{
               margin: '0 0 15px',
@@ -135,14 +136,14 @@ const PostCreationModal = ({
               padding: '10px 15px',
               borderRadius: '8px'
             }}>
-              {remainingPosts > 0 ? (
+              {remainingPhotoPosts > 0 ? (
                 <>
                   <span style={{ color: 'white' }}>נותרו </span>
-                  <span style={{ color: '#f4066b', fontWeight: '700' }}>{remainingPosts}</span>
-                  <span style={{ color: 'white' }}> הודעות לחופסי</span>
+                  <span style={{ color: '#f4066b', fontWeight: '700' }}>{remainingPhotoPosts}</span>
+                  <span style={{ color: 'white' }}> תמונות להעלות</span>
                 </>
               ) : (
-                <span style={{ color: '#e74c3c', fontWeight: '600' }}>הגעת למגבלת ההודעות</span>
+                <span style={{ color: '#e74c3c', fontWeight: '600' }}>הגעת למגבלת התמונות</span>
               )}
             </div>
           )}
@@ -165,7 +166,7 @@ const PostCreationModal = ({
                   <button
                     type="button"
                     onClick={handleCameraCapture}
-                    disabled={hasReachedLimit}
+                    disabled={hasReachedPhotoLimit}
                     style={{
                       ...combinedStyles.buttonStyle,
                       backgroundColor: '#f4066b',
@@ -176,8 +177,8 @@ const PostCreationModal = ({
                       borderRadius: '12px',
                       padding: '12px 20px',
                       fontSize: '16px',
-                      opacity: hasReachedLimit ? 0.6 : 1,
-                      cursor: hasReachedLimit ? 'not-allowed' : 'pointer'
+                      opacity: hasReachedPhotoLimit ? 0.6 : 1,
+                      cursor: hasReachedPhotoLimit ? 'not-allowed' : 'pointer'
                     }}
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -190,7 +191,7 @@ const PostCreationModal = ({
                   <button
                     type="button"
                     onClick={handleGalleryUpload}
-                    disabled={hasReachedLimit}
+                    disabled={hasReachedPhotoLimit}
                     style={{
                       ...combinedStyles.buttonStyle,
                       backgroundColor: '#f4066b',
@@ -201,8 +202,8 @@ const PostCreationModal = ({
                       borderRadius: '12px',
                       padding: '12px 20px',
                       fontSize: '16px',
-                      opacity: hasReachedLimit ? 0.6 : 1,
-                      cursor: hasReachedLimit ? 'not-allowed' : 'pointer'
+                      opacity: hasReachedPhotoLimit ? 0.6 : 1,
+                      cursor: hasReachedPhotoLimit ? 'not-allowed' : 'pointer'
                     }}
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -237,7 +238,7 @@ const PostCreationModal = ({
                   </label>
                 )}
                 
-                <span style={{ 
+                {/* <span style={{ 
                   marginRight: '15px', 
                   fontSize: '13px', 
                   color: '#666',
@@ -246,7 +247,7 @@ const PostCreationModal = ({
                   textAlign: 'right'
                 }}>
                   ללא הגבלת גודל – נטען לאחסון ענן
-                </span>
+                </span> */}
               </div>
               
               {imagePreview && (
@@ -314,13 +315,13 @@ const PostCreationModal = ({
             
             <div style={{ 
               display: 'flex', 
-              justifyContent: 'flex-start', 
+              justifyContent: 'center', 
               gap: '12px',
               marginTop: '10px'
             }}>
               <button 
                 type="submit" 
-                disabled={isSending || !(selectedImage || imagePreview) || hasReachedLimit}
+                disabled={isSending || !(selectedImage || imagePreview) || hasReachedPhotoLimit}
                 style={{
                   backgroundColor: '#f4066b',
                   color: 'white',
@@ -331,10 +332,10 @@ const PostCreationModal = ({
                   fontWeight: '600',
                   cursor: 'pointer',
                   transition: 'all 0.3s ease',
-                  opacity: (isSending || !(selectedImage || imagePreview) || hasReachedLimit) ? 0.6 : 1
+                  opacity: (isSending || !(selectedImage || imagePreview) || hasReachedPhotoLimit) ? 0.6 : 1
                 }}
               >
-                {isSending ? 'שולח...' : hasReachedLimit ? 'הגעת למגבלה' : 'שלח'}
+                {isSending ? 'שולח...' : hasReachedPhotoLimit ? 'הגעת למגבלה' : 'שלח'}
               </button>
               <button
                 type="button"
