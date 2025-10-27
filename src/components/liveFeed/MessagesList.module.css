@@ -94,7 +94,7 @@
   border-radius: 16px;
   max-width: 75%;
   word-wrap: break-word;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.4;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   position: relative;
@@ -113,7 +113,7 @@
 .messageAuthor {
   font-weight: 600;
   margin-bottom: 4px;
-  font-size: 0.9rem;
+  font-size: 15px;
   font-family: Arial;
   letter-spacing: 0.3px;
   color: #f5066c;
@@ -149,20 +149,20 @@
 
 .scrollToBottomButton {
   position: absolute;
-  bottom: 95px;
+  bottom: 103px;
   right: 50%;
   transform: translateX(50%);
   background-color: #f4066b;
   color: white;
   border: none;
   border-radius: 50%;
-  width: 40px;
-  height: 40px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: bold;
   box-shadow: 0 4px 12px rgba(244, 6, 107, 0.4);
   z-index: 10;

@@ -30,23 +30,21 @@ const FloatingActionButton = ({
   // Main button style
   const mainButtonStyle: React.CSSProperties = {
     position: 'fixed',
-    bottom: '30px',
+    bottom: '40px',
     left: '50%',
     width: '60px',
     height: '60px',
-    borderRadius: '50%',
-    backgroundColor: primaryColor,
+    backgroundColor: 'transparent',
     color: 'white',
     border: 'none',
-    fontSize: '24px',
     cursor: 'pointer',
-    boxShadow: '0 4px 20px rgba(244, 6, 107, 0.4)',
+    boxShadow: 'none',
     zIndex: 1000,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     transition: 'all 0.3s ease',
-    transform: `translateX(-50%) ${isExpanded ? 'rotate(45deg)' : 'rotate(0deg)'}`
+    transform: 'translateX(-50%)'
   };
 
   // Option button base style
@@ -116,7 +114,17 @@ const FloatingActionButton = ({
         style={mainButtonStyle}
         aria-label={isExpanded ? "Close menu" : "Open menu"}
       >
-        +
+        <img 
+          src="/assets/livechat_add_photo.svg" 
+          alt="Add" 
+          style={{ 
+            marginBottom: '11px',
+            width: '100%', 
+            height: '100%',
+            transition: 'transform 0.3s ease',
+            transform: isExpanded ? 'rotate(45deg)' : 'rotate(0deg)'
+          }} 
+        />
       </button>
 
       {/* Backdrop to close menu when clicking outside */}

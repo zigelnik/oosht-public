@@ -21,6 +21,10 @@ export interface EventData {
     secondaryColor: string;
     font: string;
     logoUrl: string;
+    bgImgUrl?: string;
+    logoSize?: number;
+    topText?: string;
+    bottomText?: string;
   };
 }
 
@@ -71,6 +75,9 @@ export interface PostCreationModalProps {
   eventStyles?: Record<string, CSSProperties>;
   combinedStyles: Record<string, CSSProperties>;
   MAX_IMAGE_SIZE: number;
+  remainingPosts?: number;
+  remainingPhotoPosts?: number;
+  isAuthenticated?: boolean;
 }
 
 // Props for the NameSetupForm component

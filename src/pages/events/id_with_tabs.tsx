@@ -44,7 +44,9 @@ const EventPage = () => {
     logoPreview,
     setLogoPreview,
     backgroundPreview,
-    setBackgroundPreview
+    setBackgroundPreview,
+    logoSize,
+    setLogoSize
   } = useEventData(id, user);
 
   const {
@@ -67,7 +69,10 @@ const EventPage = () => {
     setError,
     formData,
     setFormData,
-    setIsEditing
+    setIsEditing,
+    setLogoPreview,
+    setBackgroundPreview,
+    logoSize
   );
 
   const handleCancelClick = () => {
@@ -76,11 +81,12 @@ const EventPage = () => {
         theme: 'Default',
         primaryColor: '#4CAF50',
         secondaryColor: '#2196F3',
-        font: 'Arial, sans-serif',
+        font: 'Rubik, sans-serif',
         logoUrl: '',
-        backgroundImageUrl: '',
-        topText: '',
-        bottomText: ''
+        logoSize: 100,
+        bgImgUrl: '',
+        topText: 'ברוכים הבאים לבת מצווש',
+        bottomText: 'של רומי'
       };
       setFormData({
         name: event.name,
@@ -90,6 +96,27 @@ const EventPage = () => {
         moderationEnabled: event.moderationEnabled || false,
         designSettings: event.designSettings || defaultDesign
       });
+      
+      // Reset preview states to saved values
+      if (event.designSettings?.logoUrl) {
+        setLogoPreview(event.designSettings.logoUrl);
+      } else {
+        setLogoPreview('');
+      }
+      
+      if (event.designSettings?.bgImgUrl) {
+        setBackgroundPreview(event.designSettings.bgImgUrl);
+      } else {
+        setBackgroundPreview('');
+      }
+      
+      // Reset logo size to saved value
+      if (event.designSettings?.logoSize) {
+        setLogoSize(event.designSettings.logoSize);
+      } else {
+        setLogoSize(100);
+      }
+      
       if (fileInputRef.current) fileInputRef.current.value = '';
       if (backgroundInputRef.current) backgroundInputRef.current.value = '';
     }
@@ -143,6 +170,8 @@ const EventPage = () => {
               handleBackgroundChange={handleBackgroundChange}
               onCancel={handleCancelClick}
               isSaving={isSaving}
+              logoSize={logoSize}
+              setLogoSize={setLogoSize}
             />
           );
         case 'moderation':
@@ -185,6 +214,8 @@ const EventPage = () => {
               handleBackgroundChange={handleBackgroundChange}
               onCancel={handleCancelClick}
               isSaving={isSaving}
+              logoSize={logoSize}
+              setLogoSize={setLogoSize}
             />
           );
         case 'moderation':

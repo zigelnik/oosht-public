@@ -9,7 +9,6 @@
  */
 
 import { useState, useRef } from 'react';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { doc, updateDoc, deleteDoc, collection, query, where, getDocs, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { useRouter } from 'next/router';
@@ -24,7 +23,10 @@ export const useEventForm = (
   setError: (error: string | null) => void,
   formData: EventFormData,
   setFormData: (formData: EventFormData) => void,
-  setIsEditing: (isEditing: boolean) => void
+  setIsEditing: (isEditing: boolean) => void,
+  setLogoPreview?: (preview: string) => void,
+  setBackgroundPreview?: (preview: string) => void,
+  logoSize?: number
 ) => {
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
@@ -68,10 +70,8 @@ export const useEventForm = (
       const fileReader = new FileReader();
       fileReader.onloadend = () => {
         const result = fileReader.result as string;
-        if (result) {
-          // Set preview in the local component state
-          const previewElement = document.createElement('img');
-          previewElement.src = result;
+        if (result && setLogoPreview) {
+          setLogoPreview(result);
         }
       };
       fileReader.readAsDataURL(file);
@@ -85,9 +85,8 @@ export const useEventForm = (
       const reader = new FileReader();
       reader.onloadend = () => {
         const result = reader.result as string;
-        if (result) {
-          const previewElement = document.createElement('img');
-          previewElement.src = result;
+        if (result && setBackgroundPreview) {
+          setBackgroundPreview(result);
         }
       };
       reader.readAsDataURL(file);
@@ -110,20 +109,84 @@ export const useEventForm = (
     try {
       const eventDocRef = doc(db, 'events', id as string);
       
-      // If logo/background files are selected, upload to Firebase Storage
+      // If logo/background files are selected, upload to R2 Storage
       let logoUrl = formData.designSettings.logoUrl;
-      let backgroundImageUrl = formData.designSettings.backgroundImageUrl || '';
+      let bgImgUrl = formData.designSettings.bgImgUrl || '';
+      
+      // Upload logo to R2
       if (logoFile) {
-        const storage = getStorage();
-        const storageRef = ref(storage, `eventLogos/${user.uid}/${Date.now()}_${logoFile.name}`);
-        await uploadBytes(storageRef, logoFile);
-        logoUrl = await getDownloadURL(storageRef);
+        try {
+          // Get presigned URL for logo upload
+          const response = await fetch('/api/r2/upload-url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ eventId: `${id}/settings` })
+          });
+          
+          if (!response.ok) {
+            throw new Error('Failed to get upload URL for logo');
+          }
+          
+          const { uploadUrl, publicUrl } = await response.json();
+          
+          // Upload the file to R2
+          const uploadResponse = await fetch(uploadUrl, {
+            method: 'PUT',
+            body: logoFile,
+            headers: {
+              'Content-Type': logoFile.type
+            }
+          });
+          
+          if (!uploadResponse.ok) {
+            throw new Error('Failed to upload logo to R2');
+          }
+          
+          logoUrl = publicUrl;
+        } catch (err: any) {
+          console.error('Error uploading logo:', err);
+          setError('Failed to upload logo image');
+          setIsSaving(false);
+          return;
+        }
       }
+      
+      // Upload background to R2
       if (backgroundFile) {
-        const storage = getStorage();
-        const storageRef = ref(storage, `eventBackgrounds/${user.uid}/${Date.now()}_${backgroundFile.name}`);
-        await uploadBytes(storageRef, backgroundFile);
-        backgroundImageUrl = await getDownloadURL(storageRef);
+        try {
+          // Get presigned URL for background upload
+          const response = await fetch('/api/r2/upload-url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ eventId: `${id}/settings` })
+          });
+          
+          if (!response.ok) {
+            throw new Error('Failed to get upload URL for background');
+          }
+          
+          const { uploadUrl, publicUrl } = await response.json();
+          
+          // Upload the file to R2
+          const uploadResponse = await fetch(uploadUrl, {
+            method: 'PUT',
+            body: backgroundFile,
+            headers: {
+              'Content-Type': backgroundFile.type
+            }
+          });
+          
+          if (!uploadResponse.ok) {
+            throw new Error('Failed to upload background to R2');
+          }
+          
+          bgImgUrl = publicUrl;
+        } catch (err: any) {
+          console.error('Error uploading background:', err);
+          setError('Failed to upload background image');
+          setIsSaving(false);
+          return;
+        }
       }
       
       await updateDoc(eventDocRef, {
@@ -136,7 +199,8 @@ export const useEventForm = (
         designSettings: {
           ...formData.designSettings,
           logoUrl,
-          backgroundImageUrl
+          bgImgUrl,
+          logoSize: logoSize || formData.designSettings.logoSize || 100
         }
         // Don't update userId or createdAt
       });
@@ -152,7 +216,8 @@ export const useEventForm = (
         designSettings: {
           ...formData.designSettings,
           logoUrl,
-          backgroundImageUrl
+          bgImgUrl,
+          logoSize: logoSize || formData.designSettings.logoSize || 100
         }
       });
       

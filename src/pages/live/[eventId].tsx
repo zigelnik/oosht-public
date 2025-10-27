@@ -90,6 +90,10 @@ const LiveFeedPage = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [modalType, setModalType] = useState<'gallery' | 'camera'>('gallery');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [remainingPosts, setRemainingPosts] = useState(5); // Default 5 text posts per guest
+  const [remainingPhotoPosts, setRemainingPhotoPosts] = useState(5); // Default 5 photo posts per guest
+  const MAX_POSTS_PER_GUEST = 5;
+  const MAX_PHOTO_POSTS_PER_GUEST = 5;
 
   // Check authentication status and handle guest flow
   useEffect(() => {
@@ -275,6 +279,49 @@ const LiveFeedPage = () => {
     }
   }, [isAuthenticated]);
 
+  // Track remaining posts for guests (text and photo posts separately)
+  useEffect(() => {
+    if (!isAuthenticated && guestId && eventId) {
+      // Count the number of text posts this guest has made for this event
+      const postsRef = collection(db, 'posts');
+      const guestTextPostsQuery = query(
+        postsRef,
+        where('eventId', '==', eventId),
+        where('guestId', '==', guestId),
+        where('type', '==', 'text')
+      );
+      
+      const textPostsUnsubscribe = onSnapshot(guestTextPostsQuery, (snapshot) => {
+        const textPostCount = snapshot.size;
+        const remainingText = Math.max(0, MAX_POSTS_PER_GUEST - textPostCount);
+        setRemainingPosts(remainingText);
+      });
+      
+      // Count the number of photo posts this guest has made for this event
+      const guestPhotoPostsQuery = query(
+        postsRef,
+        where('eventId', '==', eventId),
+        where('guestId', '==', guestId),
+        where('type', '==', 'image')
+      );
+      
+      const photoPostsUnsubscribe = onSnapshot(guestPhotoPostsQuery, (snapshot) => {
+        const photoPostCount = snapshot.size;
+        const remainingPhotos = Math.max(0, MAX_PHOTO_POSTS_PER_GUEST - photoPostCount);
+        setRemainingPhotoPosts(remainingPhotos);
+      });
+      
+      return () => {
+        textPostsUnsubscribe();
+        photoPostsUnsubscribe();
+      };
+    } else if (isAuthenticated) {
+      // Authenticated users have unlimited posts
+      setRemainingPosts(Infinity);
+      setRemainingPhotoPosts(Infinity);
+    }
+  }, [guestId, eventId, isAuthenticated, MAX_POSTS_PER_GUEST, MAX_PHOTO_POSTS_PER_GUEST]);
+
   // Subscribe to event data (real-time) so moderation toggle updates immediately
   useEffect(() => {
     if (!eventId) return;
@@ -302,6 +349,10 @@ const LiveFeedPage = () => {
             secondaryColor: '#2196F3',
             font: 'Arial, sans-serif',
             logoUrl: '',
+            bgImgUrl: undefined,
+            logoSize: undefined,
+            topText: undefined,
+            bottomText: undefined,
           }
         });
         setIsLoading(false);
@@ -464,6 +515,18 @@ const LiveFeedPage = () => {
     
     // Validate that we have content (text or image) and sender info
     if (!eventId || (!newMessage.trim() && !selectedImage) || !senderName.trim() || !senderId) {
+      return;
+    }
+    
+    // Check if guest has reached post limit (text posts)
+    if (!isAuthenticated && !selectedImage && remainingPosts <= 0) {
+      setModerationError('You have reached the maximum number of text posts allowed.');
+      return;
+    }
+    
+    // Check if guest has reached photo post limit
+    if (!isAuthenticated && selectedImage && remainingPhotoPosts <= 0) {
+      setModerationError('You have reached the maximum number of photo posts allowed.');
       return;
     }
     
@@ -725,6 +788,7 @@ const LiveFeedPage = () => {
           onComplete={handleGuestOnboardingComplete}
           eventStyles={createEventStyles(event, createBaseStyles(event).messageStyle, createBaseStyles(event).buttonStyle)}
           combinedStyles={createCombinedStyles(createBaseStyles(event), getThemeStyles(event?.designSettings?.theme))}
+          backgroundImage={event?.designSettings?.bgImgUrl}
         />
       </>
     );
@@ -834,8 +898,8 @@ const LiveFeedPage = () => {
           formatPostTime={formatPostTime} 
         />
         
-        {/* Floating Action Button - Show only for guest users who have a name, hide for authenticated users */}
-        {!isAuthenticated && guestName && (
+        {/* Floating Action Button - Show only for guest users who have a name and haven't reached photo post limit */}
+        {!isAuthenticated && guestName && remainingPhotoPosts > 0 && (
           <div className={styles.fabContainer}>
             <FloatingActionButton 
               onGalleryUpload={handleGalleryUpload}
@@ -865,6 +929,9 @@ const LiveFeedPage = () => {
           combinedStyles={combinedStyles}
           MAX_IMAGE_SIZE={MAX_IMAGE_SIZE}
           modalType={modalType}
+          remainingPosts={remainingPosts}
+          remainingPhotoPosts={remainingPhotoPosts}
+          isAuthenticated={isAuthenticated}
         />
         
         {/* Name input form (only for non-authenticated users who haven't completed onboarding) */}
@@ -885,23 +952,49 @@ const LiveFeedPage = () => {
             <button 
               className={styles.mobileInputBarButton}
               onClick={handleSendMessage}
-              disabled={isSending || (!newMessage.trim() && !selectedImage)}
+              disabled={isSending || (!newMessage.trim() && !selectedImage) || (!isAuthenticated && remainingPosts <= 0)}
               aria-label="Send message"
             >
-              {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '42px', height: '42px' }} />}
+              {isSending ? '...' : <img src="/assets/sendmessage.svg" alt="Send" style={{ width: '40px', height: '40px', marginBottom: '13px' }} />}
             </button>
-            <input
-              type="text"
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter' && newMessage.trim()) {
-                  handleSendMessage(e as any);
-                }
-              }}
-              placeholder="מה תאחלו?"
-              disabled={isSending}
-            />
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <input
+                type="text"
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyPress={(e) => {
+                  if (e.key === 'Enter' && newMessage.trim() && (!isAuthenticated ? remainingPosts > 0 : true)) {
+                    handleSendMessage(e as any);
+                  }
+                }}
+                placeholder="מה תאחלו?"
+                disabled={isSending || (!isAuthenticated && remainingPosts <= 0)}
+              />
+              {!isAuthenticated && (
+                <div style={{
+                  fontSize: '12px',
+                  textAlign: 'right',
+                  fontWeight: '500',
+                  //padding: '6px 12px',
+                  borderRadius: '6px',
+                  marginRight: '8px'
+                }}>
+                  {remainingPosts > 0 ? (
+                    <>
+                    <div style={{fontSize: '10px', marginTop: '5px'}}>
+                      <span style={{ color: 'white' }}>נותרו </span>
+                      <span style={{ color: '#f4066b' }}>{remainingPosts}</span>
+                      <span style={{ color: 'white' }}> איחולים להוסיף</span>
+                      <span style={{ color: '#f4066b' }}>*</span>
+                    </div>
+                    </>
+                  ) : (
+                    <span style={{ color: '#e74c3c', fontWeight: '600' }}>הגעת למגבלת ההודעות</span>
+                  )}
+                </div>
+              )}
+            </div>
+
           </div>
         )}
     </div>

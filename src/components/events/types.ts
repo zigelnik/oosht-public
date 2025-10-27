@@ -25,7 +25,8 @@ export interface DesignSettings {
   secondaryColor: string;
   font: string;
   logoUrl: string;
-  backgroundImageUrl?: string;
+  logoSize?: number;
+  bgImgUrl?: string;
   topText?: string;
   bottomText?: string;
 }
@@ -60,10 +61,14 @@ export const themeOptions = [
 ];
 
 export const fontOptions = [
-  'Arial, sans-serif',
-  'Verdana, sans-serif',
-  'Helvetica, sans-serif',
-  'Georgia, serif',
-  'Times New Roman, serif',
-  'Courier New, monospace'
+  { value: 'Rubik, sans-serif', label: 'רוביק' },
+  { value: 'Heebo, sans-serif', label: 'היבו' },
+  { value: 'Varela Round, sans-serif', label: 'ורלה עגול' },
+  { value: 'Alef, sans-serif', label: 'אלף' },
+  { value: 'Amatic SC, cursive', label: 'אמטיק' },
+  { value: 'Secular One, sans-serif', label: 'סקיולר' },
+  { value: 'Suez One, serif', label: 'סואץ' },
+  { value: 'Frank Ruhl Libre, serif', label: 'פרנק רוהל' },
+  { value: 'Miriam Libre, sans-serif', label: 'מרים' },
+  { value: 'Tinos, serif', label: 'טינוס' }
 ]; 
