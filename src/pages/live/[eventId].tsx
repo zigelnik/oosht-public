@@ -799,7 +799,7 @@ const LiveFeedPage = () => {
     return (
       <>
         <Head>
-          <title>Loading Event...</title>
+          <title>Oosht!</title>
         </Head>
         <LoadingState srText="Loading event details…" />
       </>
