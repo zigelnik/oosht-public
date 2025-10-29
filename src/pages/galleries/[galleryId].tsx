@@ -205,14 +205,18 @@ const PublicGalleryPage = () => {
       margin: '0 auto',
       display: 'flex',
       alignItems: isMobile ? 'center' : 'flex-end',
-      justifyContent: isMobile ? 'center' : 'space-between',
+      justifyContent: 'center',
       flexDirection: isMobile ? ('column' as const) : ('row' as const),
       gap: isMobile ? '20px' : '40px',
       width: '100%',
+      position: 'relative' as const,
     },
     headerLeftSection: {
       display: isMobile ? 'none' : 'flex',
       alignItems: 'flex-end',
+      position: 'absolute' as const,
+      left: 0,
+      bottom: 0,
     },
     headerCenterSection: {
       display: 'flex',
@@ -224,6 +228,9 @@ const PublicGalleryPage = () => {
     headerRightSection: {
       width: isMobile ? '0' : '230px',
       display: isMobile ? 'none' : 'block',
+      position: 'absolute' as const,
+      right: 0,
+      bottom: 0,
     },
     viewToggleContainer: {
       display: 'inline-flex',
@@ -313,11 +320,12 @@ const PublicGalleryPage = () => {
       gap: '6px',
       color: 'white',
       fontWeight: '400',
+      direction: 'rtl' as const,
     },
     infoSeparator: {
-      width: '1px',
+      width: '3px',
       height: isMobile ? '24px' : '37px',
-      backgroundColor: 'rgba(255, 255, 255, 0.5)',
+      backgroundColor: 'rgb(255, 255, 255)',
     },
     infoIcon: {
       fontSize: '18px',
@@ -326,9 +334,11 @@ const PublicGalleryPage = () => {
       fontWeight: '400',
     },
     content: {
-      maxWidth: isMobile ? '100%' : '1200px',
+      maxWidth: viewMode === 'grid' ? '100%' : (isMobile ? '100%' : '1200px'),
       margin: '0 auto',
-      padding: isMobile ? '30px 20px' : '60px 20px',
+      padding: viewMode === 'grid' 
+        ? (isMobile ? '30px 20px' : '60px 40px')
+        : (isMobile ? '30px 20px' : '60px 20px'),
     },
     grid: {
       display: 'grid',
@@ -339,7 +349,7 @@ const PublicGalleryPage = () => {
     gridDesktop: {
       display: 'grid',
       gridTemplateColumns: viewMode === 'grid' ? 'repeat(4, 1fr)' : '1fr',
-      gap: '28px',
+      gap: '27px',
       marginBottom: '40px',
     },
     gridSingle: {
@@ -360,14 +370,17 @@ const PublicGalleryPage = () => {
     },
     imageCardSingle: {
       position: 'relative' as const,
-      borderRadius: '16px',
+      borderRadius: isMobile ? '12px' : '0px',
       overflow: 'hidden',
       cursor: 'pointer',
       transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-      backgroundColor: '#fff',
-      boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
-      maxWidth: '100%',
+      backgroundColor: 'transparent',
+      boxShadow: 'none',
+      maxWidth: isMobile ? '100%' : '1200px',
       width: '100%',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     imageCardHover: {
       transform: 'scale(1.02)',
@@ -378,8 +391,8 @@ const PublicGalleryPage = () => {
       height: viewMode === 'grid' ? '100%' : 'auto',
       objectFit: viewMode === 'grid' ? ('cover' as const) : ('contain' as const),
       display: 'block',
-      maxHeight: viewMode === 'single' ? '800px' : 'none',
-      backgroundColor: '#fff',
+      maxHeight: viewMode === 'single' ? (isMobile ? '472px' : '800px') : 'none',
+      backgroundColor: viewMode === 'single' ? 'transparent' : '#fff',
     },
     imageOverlay: {
       position: 'absolute' as const,
@@ -644,7 +657,7 @@ const PublicGalleryPage = () => {
                 <div style={styles.infoSeparator} />
 
                 <div style={styles.infoItem}>
-                  <span style={styles.infoText}>{imagePosts.length} קבצים</span>
+                  <span style={styles.infoText}> {imagePosts.length} קבצים </span>
                 </div>
               </div>
             </div>
@@ -713,7 +726,9 @@ const PublicGalleryPage = () => {
                     key={post.id}
                     style={viewMode === 'grid' ? styles.imageCard : styles.imageCardSingle}
                     onMouseEnter={(e) => {
-                      Object.assign(e.currentTarget.style, styles.imageCardHover);
+                      if (viewMode === 'grid') {
+                        Object.assign(e.currentTarget.style, styles.imageCardHover);
+                      }
                     }}
                     onMouseLeave={(e) => {
                       Object.assign(e.currentTarget.style, viewMode === 'grid' ? styles.imageCard : styles.imageCardSingle);
@@ -726,12 +741,14 @@ const PublicGalleryPage = () => {
                       style={styles.image}
                       loading="lazy"
                     />
-                    <div style={styles.imageOverlay}>
-                      <div style={styles.authorName}>{post.guestName}</div>
-                      <div style={styles.timestamp}>
-                        {formatPostTime(post.createdAt)}
+                    {viewMode === 'grid' && (
+                      <div style={styles.imageOverlay}>
+                        <div style={styles.authorName}>{post.guestName}</div>
+                        <div style={styles.timestamp}>
+                          {formatPostTime(post.createdAt)}
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 ))}
               </div>
