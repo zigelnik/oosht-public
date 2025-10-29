@@ -13,6 +13,7 @@ import { collection, query, where, orderBy, onSnapshot, doc, getDoc } from 'fire
 import { db } from '@/lib/firebaseConfig';
 import { Post, EventData } from '@/components/liveFeed/types';
 import LoadingState from '@/components/LoadingState';
+import styles from './[galleryId].module.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,9 +33,20 @@ const PublicGalleryPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<Post | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  
-  const PHOTOS_PER_PAGE = 12; // More photos per page for public gallery
+  const [viewMode, setViewMode] = useState<'grid' | 'single'>('grid'); // View toggle state
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Detect mobile/desktop on mount and resize
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Fetch event data
   useEffect(() => {
@@ -66,6 +78,7 @@ const PublicGalleryPage = () => {
             secondaryColor: '#2196F3',
             font: 'Arial, sans-serif',
             logoUrl: '',
+            bgImgUrl: '',
           }
         });
       } catch (err) {
@@ -126,24 +139,16 @@ const PublicGalleryPage = () => {
     return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
-  // Pagination logic
-  const totalPages = Math.ceil(imagePosts.length / PHOTOS_PER_PAGE);
-  const startIndex = (currentPage - 1) * PHOTOS_PER_PAGE;
-  const endIndex = startIndex + PHOTOS_PER_PAGE;
-  const currentPhotos = imagePosts.slice(startIndex, endIndex);
-
-  // Pagination handlers
-  const goToPage = (page: number) => {
-    setCurrentPage(page);
+  // Format date in DD/MM/YYYY format
+  const formatDateDDMMYYYY = (dateString: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
   };
 
-  const goToPreviousPage = () => {
-    setCurrentPage(prev => Math.max(prev - 1, 1));
-  };
-
-  const goToNextPage = () => {
-    setCurrentPage(prev => Math.min(prev + 1, totalPages));
-  };
 
   // Share functionality
   const shareGallery = async () => {
@@ -171,247 +176,23 @@ const PublicGalleryPage = () => {
     }
   };
 
-  // Styles
-  const styles = {
-    container: {
-      minHeight: '100vh',
-      backgroundColor: '#f8f9fa',
-      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
-    },
-    header: {
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-      color: 'white',
-      padding: '60px 20px',
-      textAlign: 'center' as const,
-    },
-    headerTitle: {
-      fontSize: '3rem',
-      fontWeight: 'bold',
-      marginBottom: '10px',
-      textShadow: '0 2px 4px rgba(0,0,0,0.3)',
-    },
-    headerSubtitle: {
-      fontSize: '1.2rem',
-      opacity: 0.9,
-      marginBottom: '20px',
-    },
-    headerMeta: {
-      display: 'flex',
-      justifyContent: 'center',
-      gap: '30px',
-      flexWrap: 'wrap' as const,
-      fontSize: '1rem',
-      opacity: 0.8,
-    },
-    metaItem: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '8px',
-    },
-    shareButton: {
-      backgroundColor: 'rgba(255, 255, 255, 0.2)',
-      color: 'white',
-      border: '2px solid rgba(255, 255, 255, 0.3)',
-      borderRadius: '25px',
-      padding: '12px 24px',
-      fontSize: '1rem',
-      fontWeight: '600',
-      cursor: 'pointer',
-      transition: 'all 0.3s ease',
-      marginTop: '20px',
-    },
-    content: {
-      maxWidth: '1200px',
-      margin: '0 auto',
-      padding: '40px 20px',
-    },
-    statsBar: {
-      backgroundColor: 'white',
-      borderRadius: '12px',
-      padding: '20px',
-      marginBottom: '30px',
-      boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      flexWrap: 'wrap' as const,
-      gap: '20px',
-    },
-    statsText: {
-      fontSize: '1.1rem',
-      color: '#666',
-      fontWeight: '500',
-    },
-    grid: {
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-      gap: '20px',
-      marginBottom: '40px',
-    },
-    imageCard: {
-      position: 'relative' as const,
-      borderRadius: '12px',
-      overflow: 'hidden',
-      cursor: 'pointer',
-      transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-      backgroundColor: '#f5f5f5',
-      aspectRatio: '1',
-    },
-    imageCardHover: {
-      transform: 'scale(1.02)',
-      boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)',
-    },
-    image: {
-      width: '100%',
-      height: '100%',
-      objectFit: 'cover' as const,
-      display: 'block',
-    },
-    imageOverlay: {
-      position: 'absolute' as const,
-      bottom: 0,
-      left: 0,
-      right: 0,
-      background: 'linear-gradient(transparent, rgba(0, 0, 0, 0.8))',
-      color: 'white',
-      padding: '15px',
-      fontSize: '14px',
-    },
-    authorName: {
-      fontWeight: 'bold',
-      marginBottom: '4px',
-      fontSize: '16px',
-    },
-    timestamp: {
-      opacity: 0.9,
-      fontSize: '12px',
-    },
-    pagination: {
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      gap: '10px',
-      marginTop: '40px',
-    },
-    paginationButton: {
-      padding: '10px 16px',
-      border: '2px solid #e0e0e0',
-      backgroundColor: 'white',
-      borderRadius: '8px',
-      cursor: 'pointer',
-      fontSize: '14px',
-      fontWeight: '600',
-      transition: 'all 0.2s ease',
-    },
-    paginationButtonActive: {
-      backgroundColor: '#667eea',
-      color: 'white',
-      borderColor: '#667eea',
-    },
-    paginationButtonDisabled: {
-      backgroundColor: '#f5f5f5',
-      color: '#ccc',
-      cursor: 'not-allowed',
-      borderColor: '#e0e0e0',
-    },
-    paginationInfo: {
-      fontSize: '14px',
-      color: '#666',
-      margin: '0 15px',
-      fontWeight: '500',
-    },
-    modal: {
-      position: 'fixed' as const,
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.95)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 1000,
-      padding: '20px',
-    },
-    modalContent: {
-      position: 'relative' as const,
-      maxWidth: '90vw',
-      maxHeight: '90vh',
-      backgroundColor: 'white',
-      borderRadius: '12px',
-      overflow: 'hidden',
-    },
-    modalImage: {
-      width: '100%',
-      height: 'auto',
-      maxHeight: '80vh',
-      objectFit: 'contain' as const,
-    },
-    modalInfo: {
-      padding: '25px',
-      backgroundColor: 'white',
-    },
-    modalAuthor: {
-      fontSize: '18px',
-      fontWeight: 'bold',
-      marginBottom: '8px',
-      color: '#333',
-    },
-    modalTimestamp: {
-      fontSize: '14px',
-      color: '#666',
-      marginBottom: '8px',
-    },
-    modalContentText: {
-      fontSize: '14px',
-      color: '#333',
-      lineHeight: '1.4',
-    },
-    closeButton: {
-      position: 'absolute' as const,
-      top: '15px',
-      right: '15px',
-      background: 'rgba(0, 0, 0, 0.7)',
-      color: 'white',
-      border: 'none',
-      borderRadius: '50%',
-      width: '45px',
-      height: '45px',
-      cursor: 'pointer',
-      fontSize: '24px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    loadingState: {
-      textAlign: 'center' as const,
-      padding: '100px 20px',
-      color: '#666',
-    },
-    errorState: {
-      textAlign: 'center' as const,
-      padding: '100px 20px',
-      color: '#d32f2f',
-    },
-    emptyState: {
-      textAlign: 'center' as const,
-      padding: '100px 20px',
-      color: '#666',
-    },
-    emptyIcon: {
-      fontSize: '64px',
-      marginBottom: '20px',
-      opacity: 0.5,
-    },
-    emptyTitle: {
-      fontSize: '24px',
-      fontWeight: 'bold',
-      marginBottom: '12px',
-    },
-    emptyDescription: {
-      fontSize: '16px',
-      lineHeight: '1.5',
-    },
+  // Helper to get className based on viewport
+  const getViewportClass = (baseClass: string) => {
+    return `${styles[baseClass]} ${isMobile ? styles.mobile : styles.desktop}`;
+  };
+
+  const getContentClass = () => {
+    if (viewMode === 'grid') {
+      return isMobile ? styles.gridViewMobile : styles.gridViewDesktop;
+    }
+    return isMobile ? styles.singleViewMobile : styles.singleViewDesktop;
+  };
+
+  const getImageClass = () => {
+    if (viewMode === 'grid') {
+      return `${styles.image} ${styles.gridMode}`;
+    }
+    return `${styles.image} ${isMobile ? styles.singleModeMobile : styles.singleModeDesktop}`;
   };
 
   if (isLoading) {
@@ -431,10 +212,10 @@ const PublicGalleryPage = () => {
         <Head>
           <title>Gallery Not Found</title>
         </Head>
-        <div style={styles.errorState}>
-          <div style={styles.emptyIcon}>⚠️</div>
-          <div style={styles.emptyTitle}>Gallery Not Found</div>
-          <div style={styles.emptyDescription}>{error}</div>
+        <div className={styles.errorState}>
+          <div className={styles.emptyIcon}>⚠️</div>
+          <div className={styles.emptyTitle}>Gallery Not Found</div>
+          <div className={styles.emptyDescription}>{error}</div>
         </div>
       </>
     );
@@ -446,10 +227,10 @@ const PublicGalleryPage = () => {
         <Head>
           <title>Gallery Not Found</title>
         </Head>
-        <div style={styles.errorState}>
-          <div style={styles.emptyIcon}>⚠️</div>
-          <div style={styles.emptyTitle}>Gallery Not Found</div>
-          <div style={styles.emptyDescription}>The requested gallery could not be found.</div>
+        <div className={styles.errorState}>
+          <div className={styles.emptyIcon}>⚠️</div>
+          <div className={styles.emptyTitle}>Gallery Not Found</div>
+          <div className={styles.emptyDescription}>The requested gallery could not be found.</div>
         </div>
       </>
     );
@@ -475,156 +256,178 @@ const PublicGalleryPage = () => {
         )}
       </Head>
 
-      <div style={styles.container}>
+      <div className={styles.container}>
         {/* Header */}
-        <div style={styles.header}>
-          <h1 style={styles.headerTitle}>{event.name}</h1>
-          <p style={styles.headerSubtitle}>Photo Gallery</p>
-          
-          <div style={styles.headerMeta}>
-            <div style={styles.metaItem}>
-              <span>📅</span>
-              <span>{event.date && new Date(event.date).toLocaleDateString()}</span>
-            </div>
-            <div style={styles.metaItem}>
-              <span>📍</span>
-              <span>{event.location}</span>
-            </div>
-            <div style={styles.metaItem}>
-              <span>📸</span>
-              <span>{imagePosts.length} Photos</span>
-            </div>
+        <div className={getViewportClass('header')}>
+          {/* Logo */}
+          <div className={getViewportClass('logoContainer')}>
+            <img 
+              src="/assets/oosht_logo.svg" 
+              alt="Oosht" 
+              className={getViewportClass('logo')}
+            />
           </div>
 
-          <button
-            style={styles.shareButton}
-            onClick={shareGallery}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.3)';
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.5)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-            }}
-          >
-            📤 Share Gallery
-          </button>
+          <div className={getViewportClass('headerContainer')}>
+            {/* Left Section - View Toggle (Desktop only) */}
+            <div className={getViewportClass('headerLeftSection')}>
+              <div className={styles.viewToggleContainer}>
+                <button
+                  className={`${styles.viewToggleButton} ${viewMode === 'grid' ? styles.active : ''}`}
+                  onClick={() => {
+                    setViewMode('grid');
+                  }}
+                  aria-label="Grid view"
+                >
+                  <img 
+                    src="/assets/gallery_grid.svg" 
+                    alt="Grid view" 
+                    className={styles.toggleIcon}
+                  />
+                </button>
+                <button
+                  className={`${styles.viewToggleButton} ${viewMode === 'single' ? styles.active : ''}`}
+                  onClick={() => {
+                    setViewMode('single');
+                  }}
+                  aria-label="Single view"
+                >
+                  <img 
+                    src="/assets/gallery_onephoto.svg" 
+                    alt="Single view" 
+                    className={styles.toggleIcon}
+                  />
+                </button>
+              </div>
+            </div>
+
+            {/* Center Section - Profile & Event Info */}
+            <div className={getViewportClass('headerCenterSection')}>
+              {/* Profile Section */}
+              <div className={styles.profileSection}>
+                {/* Profile Picture (using event's bgImgUrl or placeholder) */}
+                {event.designSettings?.bgImgUrl ? (
+                  <img
+                    src={event.designSettings.bgImgUrl}
+                    alt={event.name}
+                    className={getViewportClass('profilePicture')}
+                  />
+                ) : (
+                  <div className={getViewportClass('profilePicturePlaceholder')}>
+                    📸
+                  </div>
+                )}
+                
+                {/* Event Name */}
+                <h1 className={getViewportClass('eventName')}>{event.name}</h1>
+              </div>
+
+              {/* Event Info Layout */}
+              <div className={getViewportClass('eventInfoLayout')}>
+                <div className={styles.infoItem}>
+                  <span className={styles.infoText}>
+                    {event.date && formatDateDDMMYYYY(event.date)}
+                  </span>
+                </div>
+
+                <div className={getViewportClass('infoSeparator')} />
+
+                <div className={styles.infoItem}>
+                  <span className={styles.infoText}>{event.location}</span>
+                </div>
+
+                <div className={getViewportClass('infoSeparator')} />
+
+                <div className={styles.infoItem}>
+                  <span className={styles.infoText}> {imagePosts.length} קבצים </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Section - Empty for balance (Desktop only) */}
+            <div className={getViewportClass('headerRightSection')} />
+          </div>
         </div>
 
+        {/* Mobile Toggle Section - Below header in white area */}
+        {isMobile && (
+          <div className={styles.mobileToggleSection}>
+            <div className={styles.viewToggleContainer}>
+              <button
+                className={`${styles.viewToggleButton} ${viewMode === 'grid' ? styles.active : ''}`}
+                onClick={() => {
+                  setViewMode('grid');
+                }}
+                aria-label="Grid view"
+              >
+                <img 
+                  src="/assets/gallery_grid.svg" 
+                  alt="Grid view" 
+                  className={styles.toggleIcon}
+                />
+              </button>
+              <button
+                className={`${styles.viewToggleButton} ${viewMode === 'single' ? styles.active : ''}`}
+                onClick={() => {
+                  setViewMode('single');
+                }}
+                aria-label="Single view"
+              >
+                <img 
+                  src="/assets/gallery_onephoto.svg" 
+                  alt="Single view" 
+                  className={styles.toggleIcon}
+                />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Content */}
-        <div style={styles.content}>
+        <div className={`${styles.content} ${getContentClass()}`}>
           {imagePosts.length === 0 ? (
-            <div style={styles.emptyState}>
-              <div style={styles.emptyIcon}>📷</div>
-              <div style={styles.emptyTitle}>No Photos Yet</div>
-              <div style={styles.emptyDescription}>
+            <div className={styles.emptyState}>
+              <div className={styles.emptyIcon}>📷</div>
+              <div className={styles.emptyTitle}>No Photos Yet</div>
+              <div className={styles.emptyDescription}>
                 Photos from this event will appear here once they're uploaded and approved.
               </div>
             </div>
           ) : (
             <>
-              {/* Stats Bar */}
-              <div style={styles.statsBar}>
-                <div style={styles.statsText}>
-                  Showing {startIndex + 1}-{Math.min(endIndex, imagePosts.length)} of {imagePosts.length} photos
-                </div>
-                <div style={styles.statsText}>
-                  {totalPages > 1 && `Page ${currentPage} of ${totalPages}`}
-                </div>
-              </div>
-
               {/* Photo Grid */}
-              <div style={styles.grid}>
-                {currentPhotos.map((post) => (
+              <div className={
+                viewMode === 'grid' 
+                  ? `${isMobile ? styles.grid : styles.gridDesktop} ${viewMode === 'grid' ? styles.gridMode : styles.singleMode}`
+                  : `${styles.gridSingle} ${isMobile ? styles.mobile : styles.desktop}`
+              }>
+                {imagePosts.map((post) => (
                   <div
                     key={post.id}
-                    style={styles.imageCard}
-                    onMouseEnter={(e) => {
-                      Object.assign(e.currentTarget.style, styles.imageCardHover);
-                    }}
-                    onMouseLeave={(e) => {
-                      Object.assign(e.currentTarget.style, styles.imageCard);
-                    }}
+                    className={
+                      viewMode === 'grid' 
+                        ? `${styles.imageCard} ${styles.gridMode}` 
+                        : `${styles.imageCardSingle} ${isMobile ? styles.mobile : styles.desktop}`
+                    }
                     onClick={() => setSelectedImage(post)}
                   >
                     <img
                       src={post.imageUrl}
                       alt={`Photo by ${post.guestName}`}
-                      style={styles.image}
+                      className={getImageClass()}
                       loading="lazy"
                     />
-                    <div style={styles.imageOverlay}>
-                      <div style={styles.authorName}>{post.guestName}</div>
-                      <div style={styles.timestamp}>
-                        {formatPostTime(post.createdAt)}
+                    {viewMode === 'grid' && (
+                      <div className={styles.imageOverlay}>
+                        <div className={styles.authorName}>{post.guestName}</div>
+                        <div className={styles.timestamp}>
+                          {formatPostTime(post.createdAt)}
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 ))}
               </div>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div style={styles.pagination}>
-                  <button
-                    style={{
-                      ...styles.paginationButton,
-                      ...(currentPage === 1 ? styles.paginationButtonDisabled : {})
-                    }}
-                    onClick={goToPreviousPage}
-                    disabled={currentPage === 1}
-                  >
-                    ← Previous
-                  </button>
-                  
-                  <div style={styles.paginationInfo}>
-                    Page {currentPage} of {totalPages}
-                  </div>
-                  
-                  {/* Page numbers */}
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                    const shouldShow = 
-                      page === 1 || 
-                      page === totalPages || 
-                      Math.abs(page - currentPage) <= 1;
-                    
-                    if (!shouldShow) {
-                      if (page === 2 && currentPage > 3) {
-                        return <span key={`ellipsis-start`} style={{ margin: '0 5px' }}>...</span>;
-                      }
-                      if (page === totalPages - 1 && currentPage < totalPages - 2) {
-                        return <span key={`ellipsis-end`} style={{ margin: '0 5px' }}>...</span>;
-                      }
-                      return null;
-                    }
-                    
-                    return (
-                      <button
-                        key={page}
-                        style={{
-                          ...styles.paginationButton,
-                          ...(page === currentPage ? styles.paginationButtonActive : {})
-                        }}
-                        onClick={() => goToPage(page)}
-                      >
-                        {page}
-                      </button>
-                    );
-                  })}
-                  
-                  <button
-                    style={{
-                      ...styles.paginationButton,
-                      ...(currentPage === totalPages ? styles.paginationButtonDisabled : {})
-                    }}
-                    onClick={goToNextPage}
-                    disabled={currentPage === totalPages}
-                  >
-                    Next →
-                  </button>
-                </div>
-              )}
             </>
           )}
         </div>
@@ -632,15 +435,15 @@ const PublicGalleryPage = () => {
         {/* Modal for expanded image view */}
         {selectedImage && (
           <div
-            style={styles.modal}
+            className={styles.modal}
             onClick={() => setSelectedImage(null)}
           >
             <div
-              style={styles.modalContent}
+              className={styles.modalContent}
               onClick={(e) => e.stopPropagation()}
             >
               <button
-                style={styles.closeButton}
+                className={styles.closeButton}
                 onClick={() => setSelectedImage(null)}
                 aria-label="Close image"
               >
@@ -649,17 +452,17 @@ const PublicGalleryPage = () => {
               <img
                 src={selectedImage.imageUrl}
                 alt={`Photo by ${selectedImage.guestName}`}
-                style={styles.modalImage}
+                className={styles.modalImage}
               />
-              <div style={styles.modalInfo}>
-                <div style={styles.modalAuthor}>
+              <div className={styles.modalInfo}>
+                <div className={styles.modalAuthor}>
                   📸 {selectedImage.guestName}
                 </div>
-                <div style={styles.modalTimestamp}>
+                <div className={styles.modalTimestamp}>
                   {formatPostTime(selectedImage.createdAt)}
                 </div>
                 {selectedImage.content && (
-                  <div style={styles.modalContentText}>
+                  <div className={styles.modalContentText}>
                     {selectedImage.content}
                   </div>
                 )}
