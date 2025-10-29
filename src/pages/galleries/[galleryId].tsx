@@ -36,6 +36,7 @@ const PublicGalleryPage = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'single'>('grid'); // View toggle state
   const [isMobile, setIsMobile] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isDownloadingSingle, setIsDownloadingSingle] = useState(false);
 
   // Detect mobile/desktop on mount and resize
   useEffect(() => {
@@ -183,6 +184,39 @@ const PublicGalleryPage = () => {
       alert('שגיאה בהורדת התמונות. אנא נסה שוב.');
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  // Download single image via R2 signed URL
+  const downloadSingleImage = async (imageUrl: string, guestName: string) => {
+    if (!imageUrl || isDownloadingSingle) return;
+    
+    setIsDownloadingSingle(true);
+    
+    try {
+      // Call API route to get signed download URL
+      const response = await fetch('/api/r2/download-url', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ imageUrl }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to generate download URL');
+      }
+      
+      const { downloadUrl } = await response.json();
+      
+      // Open the signed URL in a new tab to trigger download
+      window.open(downloadUrl, '_blank');
+      
+    } catch (error) {
+      console.error('Error downloading image:', error);
+      alert('שגיאה בהורדת התמונה. אנא נסה שוב.');
+    } finally {
+      setIsDownloadingSingle(false);
     }
   };
 
@@ -470,21 +504,39 @@ const PublicGalleryPage = () => {
               className={styles.modalContent}
               onClick={(e) => e.stopPropagation()}
             >
-              <button
-                className={styles.closeButton}
-                onClick={() => setSelectedImage(null)}
-                aria-label="Close image"
-              >
-                ×
-              </button>
+              {/* Modal Header with Close button */}
+              <div className={styles.modalHeader}>
+                <button
+                  className={styles.closeButton}
+                  onClick={() => setSelectedImage(null)}
+                  aria-label="Close image"
+                >
+                  ×
+                </button>
+              </div>
+              
               <img
                 src={selectedImage.imageUrl}
                 alt={`Photo by ${selectedImage.guestName}`}
                 className={styles.modalImage}
               />
               <div className={styles.modalInfo}>
-                <div className={styles.modalAuthor}>
-                  📸 {selectedImage.guestName}
+                <div className={styles.modalFooter}>
+                  <button
+                    className={styles.downloadButtonFooter}
+                    onClick={() => selectedImage.imageUrl && downloadSingleImage(selectedImage.imageUrl, selectedImage.guestName)}
+                    disabled={isDownloadingSingle || !selectedImage.imageUrl}
+                    aria-label="Download image"
+                  >
+                    <img 
+                      src="/assets/download.png" 
+                      alt="Download" 
+                      className={styles.downloadIcon}
+                    />
+                  </button>
+                  <div className={styles.modalAuthorName}>
+                    {selectedImage.guestName}
+                  </div>
                 </div>
                 <div className={styles.modalTimestamp}>
                   {formatPostTime(selectedImage.createdAt)}
