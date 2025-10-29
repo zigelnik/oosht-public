@@ -4,14 +4,15 @@
  * This component provides functionality for event managers to moderate posts.
  * It includes:
  * - A toggle to enable/disable post approval requirements
- * - A list of pending posts awaiting approval
- * - Functions to approve or reject posts
+ * - A list of ALL pending posts (vendor and guest) awaiting approval
+ * - Functions to approve or reject posts with thumbnails
  */
 
 import React, { useState, useEffect } from 'react';
 import { collection, query, where, getDocs, doc, updateDoc, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { EventData, Post } from '@/components/liveFeed/types';
+import { useAuth } from '@/hooks/useAuth';
 
 interface ModerateTabProps {
   event: EventData | null;
@@ -21,8 +22,11 @@ interface ModerateTabProps {
 }
 
 const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, handleInputChange }) => {
+  const { user } = useAuth();
   const [pendingPosts, setPendingPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [processing, setProcessing] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Toggle the moderation setting
   const handleToggleModeration = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -46,58 +50,99 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     }
   };
 
-  // Fetch pending posts for this event
-  useEffect(() => {
-    if (!event?.id) return;
-
-    setIsLoading(true);
+  // Fetch pending posts using API
+  const loadPendingPosts = async () => {
+    if (!event?.id || !user?.uid) {
+      setIsLoading(false);
+      return;
+    }
     
-    // Create a query for pending posts for this event
-    const postsRef = collection(db, 'posts');
-    const pendingPostsQuery = query(
-      postsRef,
-      where('eventId', '==', event.id),
-      where('status', '==', 'pending'),
-      orderBy('createdAt', 'desc')
-    );
-
-    // Set up real-time listener for pending posts
-    const unsubscribe = onSnapshot(pendingPostsQuery, (snapshot) => {
-      const posts: Post[] = [];
-      snapshot.forEach((doc) => {
-        posts.push({ id: doc.id, ...doc.data() } as Post);
-      });
-      setPendingPosts(posts);
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/posts/pending?eventId=${event.id}&userId=${user.uid}`);
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to load pending posts');
+      }
+      const data = await response.json();
+      setPendingPosts(data.posts || []);
+    } catch (err: any) {
+      console.error('Error loading pending posts:', err);
+      setError(err.message || 'Failed to load pending posts');
+    } finally {
       setIsLoading(false);
-    }, (error) => {
-      console.error("Error fetching pending posts:", error);
-      setIsLoading(false);
-    });
+    }
+  };
 
-    return () => unsubscribe();
-  }, [event?.id]);
+  useEffect(() => {
+    if (user?.uid && event?.id) {
+      loadPendingPosts();
+    }
+  }, [event?.id, user?.uid]);
 
   // Handle approving a post
   const handleApprovePost = async (postId: string) => {
+    if (!user?.uid) return;
+    
+    setProcessing(postId);
+    setError(null);
     try {
-      const postRef = doc(db, 'posts', postId);
-      await updateDoc(postRef, {
-        status: 'approved'
+      const response = await fetch('/api/posts/update-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postId,
+          status: 'approved',
+          userId: user.uid
+        })
       });
-    } catch (error) {
-      console.error("Error approving post:", error);
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to approve post');
+      }
+
+      // Reload pending posts
+      await loadPendingPosts();
+    } catch (err: any) {
+      console.error('Error approving post:', err);
+      setError(err.message || 'Failed to approve post');
+    } finally {
+      setProcessing(null);
     }
   };
 
   // Handle rejecting a post
   const handleRejectPost = async (postId: string) => {
+    if (!user?.uid) return;
+    if (!confirm('האם אתה בטוח שברצונך לדחות פוסט זה?')) return;
+    
+    setProcessing(postId);
+    setError(null);
     try {
-      const postRef = doc(db, 'posts', postId);
-      await updateDoc(postRef, {
-        status: 'rejected'
+      const response = await fetch('/api/posts/update-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postId,
+          status: 'rejected',
+          userId: user.uid
+        })
       });
-    } catch (error) {
-      console.error("Error rejecting post:", error);
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to reject post');
+      }
+
+      // Reload pending posts
+      await loadPendingPosts();
+    } catch (err: any) {
+      console.error('Error rejecting post:', err);
+      setError(err.message || 'Failed to reject post');
+    } finally {
+      setProcessing(null);
     }
   };
 
@@ -165,70 +210,131 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     borderRadius: '50%'
   };
 
-  const pendingPostStyle: React.CSSProperties = {
-    padding: '15px',
-    margin: '10px 0',
-    backgroundColor: '#f9f9f9',
+  const gridContainerStyle: React.CSSProperties = {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+    gap: '16px',
+    marginTop: '20px'
+  };
+
+  const cardStyle: React.CSSProperties = {
+    backgroundColor: '#fff',
+    border: '1px solid #e0e0e0',
     borderRadius: '8px',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+    overflow: 'hidden',
+    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+    transition: 'box-shadow 0.2s'
   };
 
-  const pendingPostHeaderStyle: React.CSSProperties = {
+  const thumbnailContainerStyle: React.CSSProperties = {
+    width: '100%',
+    height: '150px',
+    backgroundColor: '#f5f5f5',
     display: 'flex',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: '10px'
+    justifyContent: 'center',
+    overflow: 'hidden'
   };
 
-  const pendingPostContentStyle: React.CSSProperties = {
-    margin: '10px 0'
+  const thumbnailStyle: React.CSSProperties = {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover'
   };
 
-  const pendingPostImageStyle: React.CSSProperties = {
-    maxWidth: '100%',
-    maxHeight: '200px',
-    marginTop: '10px',
-    borderRadius: '4px'
+  const textContentStyle: React.CSSProperties = {
+    padding: '12px',
+    fontSize: '14px',
+    color: '#666',
+    minHeight: '80px',
+    backgroundColor: '#fafafa'
+  };
+
+  const cardBodyStyle: React.CSSProperties = {
+    padding: '12px'
+  };
+
+  const metaInfoStyle: React.CSSProperties = {
+    fontSize: '12px',
+    color: '#999',
+    marginBottom: '8px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px'
   };
 
   const buttonContainerStyle: React.CSSProperties = {
     display: 'flex',
-    gap: '10px',
-    marginTop: '10px'
+    gap: '8px',
+    marginTop: '8px'
   };
 
   const approveButtonStyle: React.CSSProperties = {
+    flex: 1,
     backgroundColor: '#4CAF50',
     color: 'white',
     border: 'none',
-    padding: '8px 16px',
+    padding: '8px 12px',
     borderRadius: '4px',
-    cursor: 'pointer'
+    cursor: 'pointer',
+    fontSize: '14px',
+    fontWeight: 'bold'
   };
 
   const rejectButtonStyle: React.CSSProperties = {
+    flex: 1,
     backgroundColor: '#f44336',
     color: 'white',
     border: 'none',
-    padding: '8px 16px',
+    padding: '8px 12px',
     borderRadius: '4px',
-    cursor: 'pointer'
+    cursor: 'pointer',
+    fontSize: '14px',
+    fontWeight: 'bold'
+  };
+
+  const badgeStyle: React.CSSProperties = {
+    display: 'inline-block',
+    padding: '2px 8px',
+    borderRadius: '12px',
+    fontSize: '11px',
+    fontWeight: 'bold',
+    backgroundColor: '#e3f2fd',
+    color: '#1976d2',
+    marginLeft: '8px'
+  };
+
+  const errorBannerStyle: React.CSSProperties = {
+    padding: '12px',
+    backgroundColor: '#ffebee',
+    color: '#c62828',
+    borderRadius: '4px',
+    marginBottom: '16px'
   };
 
   // Format date for display
   const formatDate = (timestamp: any) => {
     if (!timestamp) return '';
-    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return new Intl.DateTimeFormat('he-IL', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(date);
+    try {
+      const date = timestamp._seconds 
+        ? new Date(timestamp._seconds * 1000)
+        : timestamp.toDate 
+        ? timestamp.toDate() 
+        : new Date(timestamp);
+      return new Intl.DateTimeFormat('he-IL', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(date);
+    } catch {
+      return '';
+    }
   };
 
   return (
     <div style={containerStyle}>
+      {/* Moderation Toggle */}
       <div style={sectionStyle}>
         <div style={toggleContainerStyle}>
           <div style={toggleStyle}>
@@ -264,48 +370,96 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         </div>
       </div>
 
-      {moderationEnabled && (
-        <div style={sectionStyle}>
-          <h3>פוסטים ממתינים</h3>
-          
-          {isLoading ? (
-            <p>טוען פוסטים ממתינים...</p>
-          ) : pendingPosts.length === 0 ? (
-            <p>אין פוסטים ממתינים לאישור</p>
-          ) : (
-            pendingPosts.map(post => (
-              <div key={post.id} style={pendingPostStyle}>
-                <div style={pendingPostHeaderStyle}>
-                  <span><strong>{post.guestName}</strong> • {formatDate(post.createdAt)}</span>
-                  <span>סוג: {post.type}</span>
-                </div>
-                
-                <div style={pendingPostContentStyle}>
-                  {post.content && <p>{post.content}</p>}
-                  {post.type === 'image' && post.imageUrl && (
-                    <img src={post.imageUrl} alt="Post content" style={pendingPostImageStyle} />
-                  )}
-                </div>
-                
-                <div style={buttonContainerStyle}>
-                  <button 
-                    onClick={() => handleApprovePost(post.id)}
-                    style={approveButtonStyle}
-                  >
-                    אשר
-                  </button>
-                  <button 
-                    onClick={() => handleRejectPost(post.id)}
-                    style={rejectButtonStyle}
-                  >
-                    דחה
-                  </button>
-                </div>
-              </div>
-            ))
+      {/* Pending Posts Section - Always visible */}
+      <div style={sectionStyle}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+          <h3 style={{ margin: 0 }}>פוסטים ממתינים לאישור</h3>
+          {pendingPosts.length > 0 && (
+            <span style={{ 
+              backgroundColor: '#ffc107', 
+              color: '#000', 
+              padding: '4px 12px', 
+              borderRadius: '12px',
+              fontSize: '14px',
+              fontWeight: 'bold'
+            }}>
+              {pendingPosts.length} ממתינים
+            </span>
           )}
         </div>
-      )}
+
+        {error && (
+          <div style={errorBannerStyle}>
+            {error}
+          </div>
+        )}
+        
+        {isLoading ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#999' }}>
+            טוען פוסטים ממתינים...
+          </div>
+        ) : pendingPosts.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '40px', backgroundColor: '#f5f5f5', borderRadius: '8px' }}>
+            <p style={{ color: '#999', margin: 0 }}>אין פוסטים ממתינים לאישור 🎉</p>
+          </div>
+        ) : (
+          <div style={gridContainerStyle}>
+            {pendingPosts.map(post => (
+              <div key={post.id} style={cardStyle}>
+                {/* Thumbnail or Text Content */}
+                {post.type === 'image' && post.imageUrl ? (
+                  <div style={thumbnailContainerStyle}>
+                    <img src={post.imageUrl} alt="Post content" style={thumbnailStyle} />
+                  </div>
+                ) : (
+                  <div style={textContentStyle}>
+                    {post.content || 'תוכן טקסט'}
+                  </div>
+                )}
+                
+                {/* Card Body */}
+                <div style={cardBodyStyle}>
+                  <div style={metaInfoStyle}>
+                    <div>
+                      <strong>{post.guestName}</strong>
+                      {post.uploaderType === 'vendor' && (
+                        <span style={badgeStyle}>🏢 ספק</span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '11px' }}>📅 {formatDate(post.createdAt)}</div>
+                  </div>
+                  
+                  {/* Action Buttons */}
+                  <div style={buttonContainerStyle}>
+                    <button 
+                      onClick={() => handleApprovePost(post.id)}
+                      disabled={processing === post.id}
+                      style={{
+                        ...approveButtonStyle,
+                        opacity: processing === post.id ? 0.6 : 1,
+                        cursor: processing === post.id ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      {processing === post.id ? '...' : '✓ אשר'}
+                    </button>
+                    <button 
+                      onClick={() => handleRejectPost(post.id)}
+                      disabled={processing === post.id}
+                      style={{
+                        ...rejectButtonStyle,
+                        opacity: processing === post.id ? 0.6 : 1,
+                        cursor: processing === post.id ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      {processing === post.id ? '...' : '✗ דחה'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

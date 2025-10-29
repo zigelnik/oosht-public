@@ -12,5 +12,4 @@ export { default as AppearanceTab } from './AppearanceTab';
 export { default as PlaceholderTab } from './PlaceholderTab';
 export { default as VendorTab } from './VendorTab';
 export { default as ModerateTab } from './ModerateTab';
-export { default as GalleryTab } from './GalleryTab';
-export { default as ModerationTab } from './ModerationTab'; 
+export { default as GalleryTab } from './GalleryTab'; 
