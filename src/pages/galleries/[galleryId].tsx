@@ -362,7 +362,7 @@ const PublicGalleryPage = () => {
                   onClick={downloadAllPhotos}
                   disabled={isDownloading || imagePosts.length === 0}
                 >
-                  {isDownloading ? '⏳ מוריד...' : '📥 שיתוף הקבצים'}
+                  {isDownloading ? ' ...מוריד' : 'הורדת הקבצים '}
                 </button>
               )}
             </div>

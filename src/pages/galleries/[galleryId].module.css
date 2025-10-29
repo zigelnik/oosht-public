@@ -155,6 +155,25 @@
   display: block;
 }
 
+/* Mobile Toggle Styles */
+.mobileToggleSection .viewToggleContainer {
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid #311f62;
+  border-radius: 20px;
+}
+
+.mobileToggleSection .viewToggleButton {
+  padding: 8px 12px;
+  min-width: 40px;
+  border-radius: 18px;
+}
+
+.mobileToggleSection .toggleIcon {
+  width: 16px;
+  height: 16px;
+}
+
 /* Profile Section */
 .profileSection {
   display: flex;
@@ -224,7 +243,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 20px;
+  gap: 100px;
   flex-wrap: wrap;
 }
 
