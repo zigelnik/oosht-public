@@ -35,6 +35,8 @@ const PublicGalleryPage = () => {
   const [selectedImage, setSelectedImage] = useState<Post | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'single'>('grid'); // View toggle state
   const [isMobile, setIsMobile] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [isDownloadingSingle, setIsDownloadingSingle] = useState(false);
 
   // Detect mobile/desktop on mount and resize
   useEffect(() => {
@@ -150,29 +152,71 @@ const PublicGalleryPage = () => {
   };
 
 
-  // Share functionality
-  const shareGallery = async () => {
-    const url = window.location.href;
-    const title = `${event?.name} - Photo Gallery`;
+  // Download all photos as zip via server-side API
+  const downloadAllPhotos = async () => {
+    if (imagePosts.length === 0 || isDownloading || !galleryId) return;
     
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title,
-          text: `Check out photos from ${event?.name}`,
-          url,
-        });
-      } catch (err) {
-        console.log('Error sharing:', err);
+    setIsDownloading(true);
+    
+    try {
+      // Call API route to generate zip archive
+      const response = await fetch(`/api/galleries/${galleryId}/download`);
+      
+      if (!response.ok) {
+        throw new Error('Failed to download photos');
       }
-    } else {
-      // Fallback: copy to clipboard
-      try {
-        await navigator.clipboard.writeText(url);
-        alert('Gallery URL copied to clipboard!');
-      } catch (err) {
-        console.log('Error copying to clipboard:', err);
+      
+      // Get the zip file as blob
+      const blob = await response.blob();
+      
+      // Create download link
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${event?.name || 'gallery'}_photos.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+    } catch (error) {
+      console.error('Error downloading zip file:', error);
+      alert('שגיאה בהורדת התמונות. אנא נסה שוב.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  // Download single image via R2 signed URL
+  const downloadSingleImage = async (imageUrl: string, guestName: string) => {
+    if (!imageUrl || isDownloadingSingle) return;
+    
+    setIsDownloadingSingle(true);
+    
+    try {
+      // Call API route to get signed download URL
+      const response = await fetch('/api/r2/download-url', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ imageUrl }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to generate download URL');
       }
+      
+      const { downloadUrl } = await response.json();
+      
+      // Open the signed URL in a new tab to trigger download
+      window.open(downloadUrl, '_blank');
+      
+    } catch (error) {
+      console.error('Error downloading image:', error);
+      alert('שגיאה בהורדת התמונה. אנא נסה שוב.');
+    } finally {
+      setIsDownloadingSingle(false);
     }
   };
 
@@ -199,7 +243,7 @@ const PublicGalleryPage = () => {
     return (
       <>
         <Head>
-          <title>Loading Gallery...</title>
+          <title>הגלריה של אושט</title>
         </Head>
         <LoadingState srText="Loading gallery…" />
       </>
@@ -210,11 +254,11 @@ const PublicGalleryPage = () => {
     return (
       <>
         <Head>
-          <title>Gallery Not Found</title>
+          <title>הגלריה לא נמצאה</title>
         </Head>
         <div className={styles.errorState}>
           <div className={styles.emptyIcon}>⚠️</div>
-          <div className={styles.emptyTitle}>Gallery Not Found</div>
+          <div className={styles.emptyTitle}>הגלריה לא נמצאה</div>
           <div className={styles.emptyDescription}>{error}</div>
         </div>
       </>
@@ -225,12 +269,12 @@ const PublicGalleryPage = () => {
     return (
       <>
         <Head>
-          <title>Gallery Not Found</title>
+          <title>הגלריה לא נמצאה</title>
         </Head>
         <div className={styles.errorState}>
           <div className={styles.emptyIcon}>⚠️</div>
-          <div className={styles.emptyTitle}>Gallery Not Found</div>
-          <div className={styles.emptyDescription}>The requested gallery could not be found.</div>
+          <div className={styles.emptyTitle}>הגלריה לא נמצאה</div>
+          <div className={styles.emptyDescription}>הגלריה המבוקשת לא נמצאה.</div>
         </div>
       </>
     );
@@ -239,18 +283,18 @@ const PublicGalleryPage = () => {
   return (
     <>
       <Head>
-        <title>{event.name} - Photo Gallery</title>
-        <meta name="description" content={`Photo gallery from ${event.name} event`} />
-        <meta property="og:title" content={`${event.name} - Photo Gallery`} />
-        <meta property="og:description" content={`Photo gallery from ${event.name} event`} />
+        <title>הגלריה של {event.name}</title>
+        <meta name="description" content={`הגלריה של ${event.name}`} />
+        <meta property="og:title" content={`הגלריה של ${event.name}`} />
+        <meta property="og:description" content={`הגלריה של ${event.name}`} />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={typeof window !== 'undefined' ? window.location.href : ''} />
         {imagePosts.length > 0 && (
           <meta property="og:image" content={imagePosts[0].imageUrl} />
         )}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`${event.name} - Photo Gallery`} />
-        <meta name="twitter:description" content={`Photo gallery from ${event.name} event`} />
+        <meta name="twitter:title" content={`הגלריה של ${event.name}`} />
+        <meta name="twitter:description" content={`הגלריה של ${event.name}`} />
         {imagePosts.length > 0 && (
           <meta name="twitter:image" content={imagePosts[0].imageUrl} />
         )}
@@ -344,8 +388,18 @@ const PublicGalleryPage = () => {
               </div>
             </div>
 
-            {/* Right Section - Empty for balance (Desktop only) */}
-            <div className={getViewportClass('headerRightSection')} />
+            {/* Right Section - Share Button (Desktop only) */}
+            <div className={getViewportClass('headerRightSection')}>
+              {!isMobile && (
+                <button
+                  className={styles.shareButton}
+                  onClick={downloadAllPhotos}
+                  disabled={isDownloading || imagePosts.length === 0}
+                >
+                  {isDownloading ? ' ...מוריד' : 'הורדת הקבצים '}
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -380,6 +434,14 @@ const PublicGalleryPage = () => {
                 />
               </button>
             </div>
+            
+            <button
+              className={`${styles.shareButton} ${styles.mobile}`}
+              onClick={downloadAllPhotos}
+              disabled={isDownloading || imagePosts.length === 0}
+            >
+              {isDownloading ? ' ...מוריד' : 'הורדת הקבצים'}
+            </button>
           </div>
         )}
 
@@ -442,21 +504,39 @@ const PublicGalleryPage = () => {
               className={styles.modalContent}
               onClick={(e) => e.stopPropagation()}
             >
-              <button
-                className={styles.closeButton}
-                onClick={() => setSelectedImage(null)}
-                aria-label="Close image"
-              >
-                ×
-              </button>
+              {/* Modal Header with Close button */}
+              <div className={styles.modalHeader}>
+                <button
+                  className={styles.closeButton}
+                  onClick={() => setSelectedImage(null)}
+                  aria-label="Close image"
+                >
+                  ×
+                </button>
+              </div>
+              
               <img
                 src={selectedImage.imageUrl}
                 alt={`Photo by ${selectedImage.guestName}`}
                 className={styles.modalImage}
               />
               <div className={styles.modalInfo}>
-                <div className={styles.modalAuthor}>
-                  📸 {selectedImage.guestName}
+                <div className={styles.modalFooter}>
+                  <button
+                    className={styles.downloadButtonFooter}
+                    onClick={() => selectedImage.imageUrl && downloadSingleImage(selectedImage.imageUrl, selectedImage.guestName)}
+                    disabled={isDownloadingSingle || !selectedImage.imageUrl}
+                    aria-label="Download image"
+                  >
+                    <img 
+                      src="/assets/download.png" 
+                      alt="Download" 
+                      className={styles.downloadIcon}
+                    />
+                  </button>
+                  <div className={styles.modalAuthorName}>
+                    {selectedImage.guestName}
+                  </div>
                 </div>
                 <div className={styles.modalTimestamp}>
                   {formatPostTime(selectedImage.createdAt)}
