@@ -51,6 +51,12 @@ const TabsContainer: React.FC<TabsContainerProps> = ({ activeTab, setActiveTab }
         גלריה
       </div>
       <div 
+        style={getTabStyle('approval')}
+        onClick={() => setActiveTab('approval')}
+      >
+        אישור פוסטים
+      </div>
+      <div 
         style={getTabStyle('collaborators')}
         onClick={() => setActiveTab('collaborators')}
       >

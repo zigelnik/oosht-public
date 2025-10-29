@@ -3,30 +3,29 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to check if the requesting user is an admin
-    function isAdmin() {
-      // Ensure the user is authenticated before checking the database
+    // Helper function to check if the requesting user is a global admin
+    function isGlobalAdmin() {
       return request.auth != null &&
              exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.globalRole == 'admin';
     }
 
-    // Helper function to check if the user is the owner of an event
-    function isEventOwner(eventId) {
+    // Helper function to check if user has specific event role
+    function hasEventRole(eventId, roles) {
       return request.auth != null &&
-             exists(/databases/$(database)/documents/events/$(eventId)) &&
-             get(/databases/$(database)/documents/events/$(eventId)).data.userId == request.auth.uid;
+             exists(/databases/$(database)/documents/eventMemberships/$(eventId + "_" + request.auth.uid)) &&
+             get(/databases/$(database)/documents/eventMemberships/$(eventId + "_" + request.auth.uid)).data.role in roles;
     }
 
     // Rules for the 'users' collection
     match /users/{userId} {
       // Admins can read any user document
-      allow read: if isAdmin();
+      allow read: if isGlobalAdmin();
       // Users can read their own document
       allow read: if request.auth != null && request.auth.uid == userId;
 
-      // Admins can write any user document (consider adding checks to prevent admins modifying other admins if needed)
-      allow write: if isAdmin();
+      // Admins can write any user document
+      allow write: if isGlobalAdmin();
       // Users can write their own document
       allow write: if request.auth != null && request.auth.uid == userId;
     }
@@ -34,41 +33,35 @@ service cloud.firestore {
     // Rules for the 'events' collection
     match /events/{eventId} {
       allow read: if true; // Anyone can read event details
-
-      // Authenticated users can create events. Ensure userId is set correctly client-side.
       allow create: if request.auth != null;
-
-      // Event owner or admin can update/delete
-      allow update, delete: if request.auth != null &&
-                              ( (resource != null && resource.data.userId == request.auth.uid) || // Owner check on existing data
-                                isAdmin() ); // Admin check
+      // Allow update/delete if user is the creator OR has event role OR is global admin
+      allow update, delete: if request.auth != null && 
+                              (resource.data.userId == request.auth.uid || 
+                               hasEventRole(eventId, ['OWNER','ADMIN']) || 
+                               isGlobalAdmin());
     }
 
     // Rules for the 'posts' collection
     match /posts/{postId} {
       allow read: if true; // Anyone can read posts
-      allow create: if true; // Anyone can create posts
 
-      // Event owner (of the associated event) or admin can update/delete posts
-      allow update, delete: if request.auth != null &&
-                              (isAdmin() ||
-                               ( // Check if the user is the owner of the associated event
-                                 resource != null && // Ensure post exists for update/delete
-                                 exists(/databases/$(database)/documents/events/$(resource.data.eventId)) &&
-                                 get(/databases/$(database)/documents/events/$(resource.data.eventId)).data.userId == request.auth.uid
-                               ) ||
-                               ( // Allow updating status field only for event owners
-                                 request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
-                                 isEventOwner(resource.data.eventId)
-                               )
-                              );
+      // Create only if event role allows and eventId/uploader match
+      allow create: if request.auth != null &&
+                      (hasEventRole(request.resource.data.eventId, ['OWNER','ADMIN','VENDOR_UPLOADER']) || isGlobalAdmin()) &&
+                      request.resource.data.uploaderId == request.auth.uid;
+
+      // Moderation by owner/admin
+      allow update: if hasEventRole(resource.data.eventId, ['OWNER','ADMIN']) || isGlobalAdmin();
+
+      // Hard delete via privileged function only
+      allow delete: if false;
     }
 
     // Rules for the 'albums' collection
     match /albums/{albumId} {
       // Allow read if the user is the owner of the album, an admin, or the album is publicly shared
       allow read: if request.auth != null && 
-                    (isAdmin() || resource.data.ownerId == request.auth.uid) ||
+                    (isGlobalAdmin() || resource.data.ownerId == request.auth.uid) ||
                   resource.data.isPubliclyShared == true;
       
       // Allow creation if the user is authenticated
@@ -76,7 +69,7 @@ service cloud.firestore {
       
       // Allow full updates only for draft albums or by admins
       allow update: if request.auth != null &&
-                      (isAdmin() || 
+                      (isGlobalAdmin() || 
                       (resource.data.ownerId == request.auth.uid && (
                         // For draft albums, allow full updates
                         (resource.data.status == 'draft' || !('status' in resource.data)) ||
@@ -89,7 +82,7 @@ service cloud.firestore {
       
       // Allow delete if user is owner or admin
       allow delete: if request.auth != null &&
-                      (isAdmin() || resource.data.ownerId == request.auth.uid);
+                      (isGlobalAdmin() || resource.data.ownerId == request.auth.uid);
     }
 
     // Rules for public_albums collection
@@ -103,8 +96,22 @@ service cloud.firestore {
       // Handle update/delete permissions - allow if the user is authenticated and is the creator,
       // or if user is admin
       allow update, delete: if request.auth != null && 
-                             (isAdmin() || 
+                             (isGlobalAdmin() || 
                              (resource.data.userId == request.auth.uid && resource.data.userId != 'anonymous'));
+    }
+
+    // Rules for the 'eventMemberships' collection
+    match /eventMemberships/{membershipId} {
+      // Users can read their own memberships for role checks
+      allow read: if request.auth != null;
+      // Manage via server/Cloud Functions only
+      allow write: if false;
+    }
+
+    // Rules for the 'vendorInvites' collection
+    match /vendorInvites/{inviteId} {
+      // Manage via server/Cloud Functions only
+      allow read, write: if false;
     }
 
     // Remove the legacy messages subcollection rule if no longer needed

@@ -10,7 +10,7 @@
 import React, { useState, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { db } from '@/lib/firebaseConfig';
-import { collection, addDoc, updateDoc, arrayUnion, doc } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, arrayUnion, doc, setDoc } from 'firebase/firestore';
 import { serverTimestamp } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
@@ -158,6 +158,15 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onEventCreated
         // Initialize empty arrays for posts and attendees
         posts: [],
         attendees: []
+      });
+
+      // Create eventMemberships document with OWNER role
+      const membershipDocId = `${eventDoc.id}_${user.uid}`;
+      await setDoc(doc(db, 'eventMemberships', membershipDocId), {
+        eventId: eventDoc.id,
+        userId: user.uid,
+        role: 'OWNER',
+        createdAt: serverTimestamp(),
       });
 
       // Upload logo if provided and update event document

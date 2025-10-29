@@ -38,6 +38,8 @@ export interface Post {
   type: string; // 'text' or 'image'
   imageUrl?: string; // R2 public URL
   status: 'pending' | 'approved' | 'rejected';
+  uploaderId?: string | null; // vendor userId or null for guest
+  uploaderType?: 'vendor' | 'guest'; // vendor or guest
 }
 
 // Props for the ImageCarousel component

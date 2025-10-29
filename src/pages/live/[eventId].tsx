@@ -595,6 +595,12 @@ const LiveFeedPage = () => {
       // Set the appropriate status based on moderation setting
       const postStatus = isModerated ? 'pending' : 'approved';
       
+      // Determine uploader type and ID
+      // TODO: In future, check eventMemberships to determine if user is a VENDOR
+      // For now, authenticated users are treated as guests unless they're vendors
+      const uploaderType = isAuthenticated ? 'guest' : 'guest'; // Will be 'vendor' if user has VENDOR role
+      const uploaderId = isAuthenticated ? user?.uid || null : null;
+      
       // Add new post to the posts collection
       await addDoc(collection(db, 'posts'), {
         content: newMessage.trim(),
@@ -606,7 +612,9 @@ const LiveFeedPage = () => {
         imageUrl: imageUrl,
         status: postStatus,
         isAuthenticated: isAuthenticated,
-        userId: isAuthenticated ? user?.uid : null
+        userId: isAuthenticated ? user?.uid : null,
+        uploaderId: uploaderId,
+        uploaderType: uploaderType
       });
       
       // Show notification if post is pending approval

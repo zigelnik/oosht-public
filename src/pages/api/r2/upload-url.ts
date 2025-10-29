@@ -37,8 +37,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   }
 
   try {
-    const { eventId } = req.body as { contentType?: string; eventId?: string };
-    const key = `${eventId || 'general'}/${new Date().toISOString().slice(0, 10)}/${uuidv4()}`;
+    const { eventId, uploadType } = req.body as { contentType?: string; eventId?: string; uploadType?: string };
+    
+    // Construct path based on upload type (vendor or general)
+    let folderPath = eventId || 'general';
+    if (uploadType === 'vendor' && eventId) {
+      folderPath = `${eventId}/vendor`;
+    }
+    
+    const key = `${folderPath}/${new Date().toISOString().slice(0, 10)}/${uuidv4()}`;
 
     const putCommand = new PutObjectCommand({ Bucket: bucket, Key: key });
 
