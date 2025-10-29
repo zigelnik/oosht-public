@@ -1,6 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword,
+  updatePassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential
+} from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, collection, query, where, getDocs } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebaseConfig';
 import { useAuth } from '@/hooks/useAuth';
@@ -21,10 +27,11 @@ export default function VendorPortal() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [events, setEvents] = useState<VendorEvent[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(false);
+  const [activeTab, setActiveTab] = useState<'events' | 'settings'>('events');
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -79,7 +86,7 @@ export default function VendorPortal() {
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError(null);
     setLoading(true);
 
     try {
@@ -156,62 +163,122 @@ export default function VendorPortal() {
     return (
       <>
         <VendorNav />
-        <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50">
+        <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50" dir="rtl">
           <div className="max-w-7xl mx-auto px-4 py-8">
 
-          {/* Events List */}
-          <div className="bg-white rounded-lg shadow-lg p-6">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-2xl font-bold text-gray-800">האירועים שלי</h2>
-              <button
-                onClick={showDebugInfo}
-                className="px-3 py-1 text-sm bg-gray-200 hover:bg-gray-300 rounded transition-colors"
-                title="Show debug information"
-              >
-                🔍 Debug
-              </button>
-            </div>
+          {/* Tabs */}
+          <div className="flex gap-4 mb-6 border-b-2 border-gray-200">
+            <button
+              onClick={() => setActiveTab('events')}
+              className={`pb-3 px-6 text-lg font-semibold transition-all ${
+                activeTab === 'events'
+                  ? 'text-blue-600 border-b-3 border-blue-600'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+              style={{
+                borderBottomWidth: activeTab === 'events' ? '3px' : '0',
+                borderBottomColor: activeTab === 'events' ? '#2563eb' : 'transparent',
+                marginBottom: '-2px'
+              }}
+            >
+              📅 האירועים שלי
+            </button>
+            <button
+              onClick={() => setActiveTab('settings')}
+              className={`pb-3 px-6 text-lg font-semibold transition-all ${
+                activeTab === 'settings'
+                  ? 'text-blue-600 border-b-3 border-blue-600'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+              style={{
+                borderBottomWidth: activeTab === 'settings' ? '3px' : '0',
+                borderBottomColor: activeTab === 'settings' ? '#2563eb' : 'transparent',
+                marginBottom: '-2px'
+              }}
+            >
+              ⚙️ הגדרות
+            </button>
+          </div>
+
+          {activeTab === 'events' ? (
+            /* Events List */
+            <div className="bg-white rounded-xl shadow-lg p-8">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-3xl font-bold text-gray-800">האירועים שלי</h2>
+                <button
+                  onClick={showDebugInfo}
+                  className="px-3 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg transition-colors border border-gray-200"
+                  title="Show debug information"
+                >
+                  🔍 Debug
+                </button>
+              </div>
             
             {error && (
-              <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+              <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
                 {error}
               </div>
             )}
 
             {loadingEvents ? (
-              <div className="text-center py-8 text-gray-600">טוען אירועים...</div>
+              <div className="text-center py-16">
+                <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                <p className="text-gray-600 mt-4">טוען אירועים...</p>
+              </div>
             ) : events.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-gray-600 mb-4">אין לך אירועים כרגע</p>
-                <p className="text-sm text-gray-500">
+              <div className="text-center py-16">
+                <div className="mb-4 text-6xl">📅</div>
+                <p className="text-xl text-gray-700 font-semibold mb-2">אין לך אירועים כרגע</p>
+                <p className="text-sm text-gray-500 max-w-md mx-auto">
                   אתה תוכל לראות כאן אירועים אליהם הוזמנת כספק
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {events.map((event) => (
                   <div
                     key={event.id}
                     onClick={() => router.push(`/vendor/${event.id}`)}
-                    className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
+                    className="group bg-gradient-to-br from-white to-gray-50 border-2 border-gray-200 rounded-xl p-6 hover:border-blue-400 hover:shadow-xl transition-all duration-300 cursor-pointer transform hover:-translate-y-1"
                   >
-                    <h3 className="text-xl font-semibold text-gray-800 mb-2">
-                      {event.name}
-                    </h3>
-                    <p className="text-gray-600 text-sm mb-1">
-                      📅 {formatDate(event.date)}
-                    </p>
-                    <p className="text-gray-600 text-sm mb-3">
-                      📍 {event.location}
-                    </p>
-                    <div className="text-blue-600 text-sm font-medium">
-                      לחץ לצפייה והעלאת תמונות →
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex-1">
+                        <h3 className="text-xl font-bold text-gray-800 mb-2 group-hover:text-blue-600 transition-colors">
+                          {event.name}
+                        </h3>
+                      </div>
+                      <div className="bg-blue-100 text-blue-600 rounded-full p-2">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2 mb-4">
+                      <div className="flex items-center text-gray-600 text-sm">
+                        <span className="text-lg ml-2">📅</span>
+                        <span>{formatDate(event.date)}</span>
+                      </div>
+                      <div className="flex items-center text-gray-600 text-sm">
+                        <span className="text-lg ml-2">📍</span>
+                        <span>{event.location}</span>
+                      </div>
+                    </div>
+                    
+                    <div className="pt-4 border-t border-gray-200 flex items-center justify-between">
+                      <span className="text-blue-600 text-sm font-semibold group-hover:text-blue-700 transition-colors">
+                        צפייה והעלאת תמונות
+                      </span>
                     </div>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+            </div>
+          ) : (
+            /* Settings Tab */
+            <VendorSettings user={user} />
+          )}
           </div>
         </div>
       </>
@@ -297,18 +364,166 @@ export default function VendorPortal() {
             </div>
         </form>
 
-        <div style={{marginTop: '10px' }} className="mt-6 text-center">
-          <button
-            onClick={() => {
-              setIsLogin(!isLogin);
-              setError('');
-            }}
-            className="text-blue-600 hover:text-blue-700 text-sm"
-          >
-            {isLogin ? 'אין לך חשבון? הירשם כאן' : 'יש לך חשבון? התחבר כאן'}
-          </button>
-        </div>
+         <div style={{marginTop: '10px' }} className="mt-6 text-center">
+           <button
+             onClick={() => {
+               setIsLogin(!isLogin);
+               setError(null);
+             }}
+             className="text-blue-600 hover:text-blue-700 text-sm"
+           >
+             {isLogin ? 'אין לך חשבון? הירשם כאן' : 'יש לך חשבון? התחבר כאן'}
+           </button>
+         </div>
       </div>
+    </div>
+  );
+}
+
+// VendorSettings Component
+function VendorSettings({ user }: { user: any }) {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    // Validation
+    if (newPassword.length < 6) {
+      setError('הסיסמה החדשה חייבת להכיל לפחות 6 תווים');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError('הסיסמאות החדשות אינן תואמות');
+      return;
+    }
+
+    if (currentPassword === newPassword) {
+      setError('הסיסמה החדשה זהה לסיסמה הנוכחית');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      if (!auth.currentUser || !user.email) {
+        throw new Error('User not authenticated');
+      }
+
+      // Reauthenticate user before changing password
+      const credential = EmailAuthProvider.credential(
+        user.email,
+        currentPassword
+      );
+      await reauthenticateWithCredential(auth.currentUser, credential);
+
+      // Update password
+      await updatePassword(auth.currentUser, newPassword);
+
+      setSuccess('הסיסמה שונתה בהצלחה!');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+
+      setTimeout(() => setSuccess(null), 5000);
+    } catch (err: any) {
+      console.error('Password change error:', err);
+      if (err.code === 'auth/wrong-password') {
+        setError('הסיסמה הנוכחית שגויה');
+      } else if (err.code === 'auth/weak-password') {
+        setError('הסיסמה החדשה חלשה מדי');
+      } else if (err.code === 'auth/requires-recent-login') {
+        setError('נדרשת התחברות מחדש. אנא התנתק והתחבר שוב');
+      } else {
+        setError(err.message || 'שגיאה בשינוי הסיסמה');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{textAlign:'right'}} className="bg-white rounded-xl shadow-lg p-8 max-w-2xl mx-auto">
+      <h2 className="text-3xl font-bold text-gray-800 mb-6">שינוי סיסמה</h2>
+      
+      {error && (
+        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+          ⚠️ {error}
+        </div>
+      )}
+      
+      {success && (
+        <div className="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm">
+          ✓ {success}
+        </div>
+      )}
+
+      <form onSubmit={handleChangePassword} className="space-y-6">
+        <div style={{textAlign:'right'}}>
+          <label className="block text-sm font-semibold text-gray-700 mb-2 text-right">
+            סיסמה נוכחית
+          </label>
+          <input
+            type="password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            className="w-1/4 px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all outline-none"
+            required
+            minLength={6}
+            dir="ltr"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-2 text-right">
+            סיסמה חדשה
+          </label>
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="w-1/4 px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all outline-none"
+            required
+            minLength={6}
+            dir="ltr"
+          />
+          <p className="text-xs text-gray-500 mt-1 text-right">לפחות 6 תווים</p>
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-2 text-right">
+            אימות סיסמה חדשה
+          </label>
+          <input
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className="w-1/4 px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all outline-none"
+            required
+            minLength={6}
+            dir="ltr"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className={`w-1/4 py-3 px-6 rounded-lg text-white font-bold text-lg transition-all ${
+            loading
+              ? 'bg-gray-400 cursor-not-allowed'
+              : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-md hover:shadow-lg'
+          }`}
+        >
+          {loading ? 'משנה סיסמה...' : 'שנה סיסמה'}
+        </button>
+      </form>
     </div>
   );
 }

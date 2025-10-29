@@ -60,6 +60,10 @@ export default function VendorEventPage() {
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Batch delete states
+  const [selectedPosts, setSelectedPosts] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState(false);
 
   // Check authentication and vendor status
   useEffect(() => {
@@ -242,6 +246,98 @@ export default function VendorEventPage() {
     return date.toLocaleDateString('he-IL');
   };
 
+  const handleDeletePost = async (postId: string) => {
+    if (!confirm('האם אתה בטוח שברצונך למחוק תמונה זו?')) return;
+    
+    try {
+      const response = await fetch('/api/posts/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          postId, 
+          userId: user?.uid 
+        })
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to delete post');
+      }
+
+      // Remove post from local state
+      setVendorPosts(prev => prev.filter(post => post.id !== postId));
+      setUploadSuccess('התמונה נמחקה בהצלחה');
+      
+      // Clear success message after 3 seconds
+      setTimeout(() => setUploadSuccess(null), 3000);
+    } catch (err: any) {
+      console.error('Error deleting post:', err);
+      setError(err.message || 'Failed to delete post');
+      
+      // Clear error message after 5 seconds
+      setTimeout(() => setError(null), 5000);
+    }
+  };
+
+  const togglePostSelection = (postId: string) => {
+    setSelectedPosts(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(postId)) {
+        newSet.delete(postId);
+      } else {
+        newSet.add(postId);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedPosts.size === vendorPosts.length) {
+      setSelectedPosts(new Set());
+    } else {
+      setSelectedPosts(new Set(vendorPosts.map(post => post.id)));
+    }
+  };
+
+  const handleBatchDelete = async () => {
+    if (selectedPosts.size === 0) return;
+    
+    if (!confirm(`האם אתה בטוח שברצונך למחוק ${selectedPosts.size} תמונות?`)) return;
+    
+    setDeleting(true);
+    setError(null);
+    
+    try {
+      const deletePromises = Array.from(selectedPosts).map(postId =>
+        fetch('/api/posts/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ postId, userId: user?.uid })
+        })
+      );
+
+      const results = await Promise.all(deletePromises);
+      const failedDeletes = results.filter(r => !r.ok);
+      
+      if (failedDeletes.length > 0) {
+        throw new Error(`נכשלה מחיקת ${failedDeletes.length} תמונות`);
+      }
+
+      // Remove deleted posts from local state
+      setVendorPosts(prev => prev.filter(post => !selectedPosts.has(post.id)));
+      setSelectedPosts(new Set());
+      setUploadSuccess(`${selectedPosts.size} תמונות נמחקו בהצלחה`);
+      
+      setTimeout(() => setUploadSuccess(null), 3000);
+    } catch (err: any) {
+      console.error('Batch delete error:', err);
+      setError(err.message || 'Failed to delete posts');
+      setTimeout(() => setError(null), 5000);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const statusStyles: Record<string, React.CSSProperties> = {
       approved: { backgroundColor: '#4CAF50', color: 'white' },
@@ -301,7 +397,7 @@ export default function VendorEventPage() {
   return (
     <>
       <VendorNav />
-      <div style={styles.container}>
+      <div style={styles.container} dir="rtl">
         <div style={styles.header}>
           <div>
             <h1 style={styles.title}>{event?.name}</h1>
@@ -320,7 +416,7 @@ export default function VendorEventPage() {
 
         {/* Upload Section */}
         <div style={styles.uploadSection}>
-          <h2 style={styles.sectionTitle}>העלאת תמונות</h2>
+              <h2 style={styles.sectionTitle}>העלאת תמונות</h2>
           
           {error && (
             <div style={styles.errorBanner}>
@@ -376,11 +472,38 @@ export default function VendorEventPage() {
           </div>
         </div>
 
-        <div style={styles.section}>
-          <div style={styles.sectionHeader}>
-            <h2 style={styles.sectionTitle}>התכנים שלי</h2>
-            <span style={styles.badge}>{vendorPosts.length}</span>
-          </div>
+            <div style={styles.section}>
+              <div style={styles.sectionHeader}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <h2 style={styles.sectionTitle}>התכנים שלי</h2>
+                  <span style={styles.badge}>{vendorPosts.length}</span>
+                </div>
+                {vendorPosts.length > 0 && (
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                    <label style={styles.selectAllLabel}>
+                      <input
+                        type="checkbox"
+                        checked={selectedPosts.size === vendorPosts.length && vendorPosts.length > 0}
+                        onChange={toggleSelectAll}
+                        style={styles.checkbox}
+                      />
+                      <span style={{ marginRight: '6px' }}>בחר הכל</span>
+                    </label>
+                    {selectedPosts.size > 0 && (
+                      <button
+                        onClick={handleBatchDelete}
+                        disabled={deleting}
+                        style={{
+                          ...styles.batchDeleteButton,
+                          opacity: deleting ? 0.6 : 1
+                        }}
+                      >
+                        {deleting ? 'מוחק...' : `🗑️ מחק ${selectedPosts.size} תמונות`}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
 
           {vendorPosts.length === 0 ? (
             <div style={styles.emptyState}>
@@ -395,12 +518,29 @@ export default function VendorEventPage() {
               {vendorPosts.map((post) => (
                 <div key={post.id} style={styles.postCard}>
                   {post.type === 'image' && post.imageUrl && (
-                    <div style={styles.postImage}>
+                    <div style={styles.postImageContainer}>
                       <img 
                         src={post.imageUrl} 
                         alt="Post" 
                         style={styles.image}
                       />
+                      <input
+                        type="checkbox"
+                        checked={selectedPosts.has(post.id)}
+                        onChange={() => togglePostSelection(post.id)}
+                        style={styles.postCheckbox}
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeletePost(post.id);
+                        }}
+                        style={styles.deleteButton}
+                        title="מחק תמונה"
+                      >
+                        🗑️
+                      </button>
                     </div>
                   )}
                   <div style={styles.postContent}>
@@ -536,16 +676,35 @@ const styles: Record<string, React.CSSProperties> = {
     transition: 'transform 0.2s',
     cursor: 'pointer'
   },
-  postImage: {
+  postImageContainer: {
     width: '100%',
     height: '200px',
     overflow: 'hidden',
-    backgroundColor: '#f5f5f5'
+    backgroundColor: '#f5f5f5',
+    position: 'relative'
   },
   image: {
     width: '100%',
     height: '100%',
     objectFit: 'cover'
+  },
+  deleteButton: {
+    position: 'absolute',
+    top: '8px',
+    left: '8px',
+    backgroundColor: 'rgba(244, 67, 54, 0.9)',
+    border: 'none',
+    borderRadius: '50%',
+    width: '40px',
+    height: '40px',
+    cursor: 'pointer',
+    fontSize: '18px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transition: 'all 0.2s',
+    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
+    zIndex: 10
   },
   postContent: {
     padding: '16px'
@@ -698,6 +857,42 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '8px',
     marginBottom: '16px',
     direction: 'rtl'
+  },
+  checkbox: {
+    width: '18px',
+    height: '18px',
+    cursor: 'pointer',
+    marginLeft: '6px'
+  },
+  selectAllLabel: {
+    display: 'flex',
+    alignItems: 'center',
+    fontSize: '14px',
+    fontWeight: '500',
+    color: '#666',
+    cursor: 'pointer',
+    userSelect: 'none'
+  },
+  batchDeleteButton: {
+    padding: '8px 16px',
+    backgroundColor: '#f44336',
+    color: 'white',
+    border: 'none',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontSize: '14px',
+    fontWeight: 'bold',
+    transition: 'background-color 0.2s'
+  },
+  postCheckbox: {
+    position: 'absolute',
+    top: '12px',
+    right: '12px',
+    width: '24px',
+    height: '24px',
+    cursor: 'pointer',
+    zIndex: 10,
+    accentColor: '#667eea'
   }
 };
 
