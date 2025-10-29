@@ -5,6 +5,18 @@ import { db } from '@/lib/firebaseConfig';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { Readable } from 'stream';
 
+// Type definition for post data
+interface PostData {
+  id: string;
+  imageUrl?: string;
+  guestName?: string;
+  type?: string;
+  status?: string;
+  eventId?: string;
+  createdAt?: any;
+  [key: string]: any;
+}
+
 // Cloudflare R2 configuration via environment variables
 const accessKeyId = process.env.CF_R2_ACCESS_KEY as string | undefined;
 const secretAccessKey = process.env.CF_R2_SECRET_KEY as string | undefined;
@@ -102,10 +114,10 @@ export default async function handler(
     );
 
     const snapshot = await getDocs(postsQuery);
-    const posts = snapshot.docs.map(doc => ({
+    const posts: PostData[] = snapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data()
-    }));
+    } as PostData));
 
     if (posts.length === 0) {
       return res.status(404).json({ error: 'No photos found' });
