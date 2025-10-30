@@ -596,9 +596,9 @@ const LiveFeedPage = () => {
       const postStatus = isModerated ? 'pending' : 'approved';
       
       // Determine uploader type and ID
-      // TODO: In future, check eventMemberships to determine if user is a VENDOR
+      // TODO: In future, check eventMemberships to determine if user is a VENDOR_UPLOADER
       // For now, authenticated users are treated as guests unless they're vendors
-      const uploaderType = isAuthenticated ? 'GUEST' : 'GUEST'; // Will be 'VENDOR' if user has VENDOR role
+      const uploaderType = isAuthenticated ? 'GUEST' : 'GUEST'; // Will be 'VENDOR_UPLOADER' if user has VENDOR_UPLOADER role
       const uploaderId = isAuthenticated ? user?.uid || null : null;
       
       // Add new post to the posts collection

@@ -8,16 +8,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getAdminDb } from '@/lib/firebaseAdmin';
 import { Timestamp } from 'firebase-admin/firestore';
-
-// For email sending, you can use services like:
-// - Resend (recommended for simplicity)
-// - SendGrid
-// - AWS SES
-// - Nodemailer with SMTP
-
-// Example using Resend (install: npm install resend)
-// import { Resend } from 'resend';
-// const resend = new Resend(process.env.RESEND_API_KEY);
+import nodemailer from 'nodemailer';
 
 type ResponseData = {
   success?: boolean;
@@ -35,83 +26,90 @@ function generateInviteToken(): string {
 }
 
 /**
- * Send invite email
- * Replace this with your actual email service
+ * Send invite email using Gmail SMTP
  */
 async function sendInviteEmail(
   email: string, 
   token: string, 
   eventId: string
 ): Promise<void> {
-  // Get the base URL from environment or use the request origin
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
   const acceptUrl = `${baseUrl}/vendor/accept?token=${token}`;
 
-  // OPTION 1: Using Resend (recommended)
-  // Uncomment this section and install resend: npm install resend
-  /*
   try {
-    const resend = new Resend(process.env.RESEND_API_KEY);
-    await resend.emails.send({
-      from: process.env.EMAIL_FROM || 'invites@yourdomain.com',
-      to: email,
-      subject: 'הוזמנת להיות ספק באירוע',
-      html: `
-        <div dir="rtl" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2>הוזמנת להיות ספק באירוע!</h2>
-          <p>קיבלת הזמנה להצטרף כספק לאירוע.</p>
-          <p>
+    // Create transporter using Gmail SMTP
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 587,
+      secure: false, // true for 465, false for other ports
+      auth: {
+        user: process.env.GMAIL_USER, // Your Gmail address
+        pass: process.env.GMAIL_APP_PASSWORD, // Your Gmail App Password
+      },
+    });
+
+    // Email HTML template
+    const htmlContent = `
+      <div dir="rtl" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9;">
+        <div style="background-color: white; padding: 30px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <h2 style="color: #311F62; margin-bottom: 20px;">הוזמנת להיות ספק באירוע!</h2>
+          <p style="color: #666; line-height: 1.6; font-size: 16px;">
+            שלום,<br/><br/>
+            קיבלת הזמנה להצטרף כספק לאירוע. כספק, תוכל להעלות תמונות ותכנים לאירוע.
+          </p>
+          
+          <div style="text-align: center; margin: 30px 0;">
             <a href="${acceptUrl}" 
-               style="display: inline-block; padding: 12px 24px; background-color: #4CAF50; color: white; text-decoration: none; border-radius: 4px; font-weight: bold;">
-              קבל הזמנה
+               style="display: inline-block; padding: 15px 40px; background-color: #4CAF50; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">
+              ✓ קבל הזמנה
             </a>
-          </p>
-          <p style="color: #666; font-size: 14px;">
-            או העתק את הקישור הבא לדפדפן:<br/>
-            <a href="${acceptUrl}" style="color: #4CAF50;">${acceptUrl}</a>
-          </p>
-          <p style="color: #999; font-size: 12px;">
-            ההזמנה תפוג תוך 7 ימים.
+          </div>
+          
+          <div style="background-color: #f5f5f5; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <p style="color: #666; font-size: 14px; margin: 0; line-height: 1.6;">
+              <strong>או העתק את הקישור הבא לדפדפן:</strong><br/>
+              <a href="${acceptUrl}" style="color: #4CAF50; word-break: break-all;">${acceptUrl}</a>
+            </p>
+          </div>
+          
+          <hr style="border: none; border-top: 1px solid #eee; margin: 25px 0;" />
+          
+          <p style="color: #999; font-size: 12px; line-height: 1.6;">
+            <strong>שימו לב:</strong> ההזמנה תפוג תוך 7 ימים.<br/>
+            אם לא ביקשת הזמנה זו, אנא התעלם מהודעה זו.
           </p>
         </div>
-      `,
+      </div>
+    `;
+
+    // Plain text fallback
+    const textContent = `
+הוזמנת להיות ספק באירוע!
+
+קיבלת הזמנה להצטרף כספק לאירוע. כספק, תוכל להעלות תמונות ותכנים לאירוע.
+
+לקבלת ההזמנה, לחץ על הקישור הבא:
+${acceptUrl}
+
+ההזמנה תפוג תוך 7 ימים.
+אם לא ביקשת הזמנה זו, אנא התעלם מהודעה זו.
+    `;
+
+    // Send email
+    const info = await transporter.sendMail({
+      from: `"${process.env.EMAIL_FROM_NAME || 'Event Manager'}" <${process.env.GMAIL_USER}>`,
+      to: email,
+      subject: 'הוזמנת להיות ספק באירוע 🎉',
+      text: textContent,
+      html: htmlContent,
     });
-  } catch (error) {
-    console.error('Error sending email via Resend:', error);
-    throw new Error('Failed to send invite email');
+
+    console.log('✅ Invite email sent successfully:', info.messageId);
+    console.log('📧 Email sent to:', email);
+  } catch (error: any) {
+    console.error('❌ Error sending email via Gmail SMTP:', error);
+    throw new Error(`Failed to send invite email: ${error.message}`);
   }
-  */
-
-  // OPTION 2: Using SendGrid
-  // Uncomment this section and install @sendgrid/mail: npm install @sendgrid/mail
-  /*
-  const sgMail = require('@sendgrid/mail');
-  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-  
-  const msg = {
-    to: email,
-    from: process.env.EMAIL_FROM || 'invites@yourdomain.com',
-    subject: 'הוזמנת להיות ספק באירוע',
-    html: `...` // Same HTML as above
-  };
-  
-  await sgMail.send(msg);
-  */
-
-  // OPTION 3: Development/Testing - Log to console
-  // Remove this in production!
-  console.log('='.repeat(60));
-  console.log('📧 VENDOR INVITE EMAIL (Development Mode)');
-  console.log('='.repeat(60));
-  console.log(`To: ${email}`);
-  console.log(`Event ID: ${eventId}`);
-  console.log(`Token: ${token}`);
-  console.log(`Accept URL: ${acceptUrl}`);
-  console.log('='.repeat(60));
-  console.log('\n⚠️  EMAIL NOT SENT - Configure email service in /api/vendor/invite.ts\n');
-  
-  // For development, you can also write to a file or database
-  // In production, make sure to implement proper email sending!
 }
 
 export default async function handler(
