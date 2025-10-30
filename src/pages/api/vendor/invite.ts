@@ -33,8 +33,14 @@ async function sendInviteEmail(
   token: string, 
   eventId: string
 ): Promise<void> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  // Get base URL from environment or Vercel URL or fallback to localhost
+  const baseUrl = 
+    process.env.NEXT_PUBLIC_BASE_URL || 
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+  
   const acceptUrl = `${baseUrl}/vendor/accept?token=${token}`;
+  
+  console.log('🔗 Invite link base URL:', baseUrl);
 
   try {
     // Create transporter using Gmail SMTP
