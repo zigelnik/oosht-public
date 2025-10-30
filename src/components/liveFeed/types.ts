@@ -37,9 +37,9 @@ export interface Post {
   createdAt: Timestamp;
   type: string; // 'text' or 'image'
   imageUrl?: string; // R2 public URL
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'hidden';
   uploaderId?: string | null; // vendor userId or null for guest
-  uploaderType?: 'vendor' | 'guest'; // vendor or guest
+  uploaderType?: 'VENDOR_UPLOADER' | 'GUEST'; // vendor or guest
 }
 
 // Props for the ImageCarousel component

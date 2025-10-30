@@ -57,7 +57,7 @@ export interface Post {
   type: string;
   status: string;
   uploaderId?: string | null;
-  uploaderType?: 'vendor' | 'guest';
+  uploaderType?: 'VENDOR_UPLOADER' | 'GUEST';
 }
 
 export type EntityType = 'users' | 'events' | 'posts';

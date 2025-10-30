@@ -48,7 +48,7 @@ const VendorManagementExample: React.FC<VendorManagementProps> = ({ eventId }) =
       
       setInvites(invitesData);
       // Filter to only show vendors
-      setMemberships(membershipsData.filter(m => m.role === 'VENDOR'));
+      setMemberships(membershipsData.filter(m => m.role === 'VENDOR_UPLOADER'));
     } catch (err) {
       console.error('Error loading vendor data:', err);
       setError('Failed to load vendor information');
@@ -276,7 +276,7 @@ const VendorManagementExample: React.FC<VendorManagementProps> = ({ eventId }) =
           <li>A secure invite link with token is generated</li>
           <li>Share the invite link with the vendor (via email, message, etc.)</li>
           <li>Vendor clicks the link and accepts the invite</li>
-          <li>They are added as a VENDOR for your event</li>
+          <li>They are added as a VENDOR_UPLOADER for your event</li>
           <li>Vendors can then upload photos/content for your event</li>
         </ol>
         <p style={{ fontSize: '12px', color: '#666', marginTop: '10px' }}>

@@ -15,17 +15,17 @@ export type UserRole = 'eventManager' | 'admin';
 /**
  * Event Membership Role Type
  */
-export type EventMembershipRole = 'OWNER' | 'ADMIN' | 'VENDOR' | 'GUEST';
+export type EventMembershipRole = 'OWNER' | 'ADMIN' | 'VENDOR_UPLOADER' | 'GUEST';
 
 /**
  * Vendor Invite Role Type
  */
-export type VendorInviteRole = 'VENDOR';
+export type VendorInviteRole = 'VENDOR_UPLOADER';
 
 /**
  * Uploader Type for Posts
  */
-export type UploaderType = 'vendor' | 'guest';
+export type UploaderType = 'VENDOR_UPLOADER' | 'GUEST';
 
 /**
  * User Document Interface

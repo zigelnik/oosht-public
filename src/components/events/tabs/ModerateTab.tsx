@@ -422,7 +422,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
                   <div style={metaInfoStyle}>
                     <div>
                       <strong>{post.guestName}</strong>
-                      {post.uploaderType === 'vendor' && (
+                      {post.uploaderType === 'VENDOR_UPLOADER' && (
                         <span style={badgeStyle}>🏢 ספק</span>
                       )}
                     </div>

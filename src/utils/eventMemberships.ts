@@ -17,7 +17,7 @@ import {
   Timestamp,
   deleteDoc
 } from 'firebase/firestore';
-import { EventMembership, EventMembershipRole, VendorInvite } from '@/types/database';
+import { EventMembership, EventMembershipRole, VendorInvite, VendorInviteRole } from '@/types/database';
 
 /**
  * Create or update an event membership
@@ -207,10 +207,21 @@ export async function getEventVendorInvites(eventId: string): Promise<VendorInvi
   const q = query(invitesRef, where('eventId', '==', eventId));
   const querySnapshot = await getDocs(q);
   
-  return querySnapshot.docs.map(doc => ({
-    ...doc.data(),
-    id: doc.id
-  } as VendorInvite));
+  return querySnapshot.docs.map(doc => {
+    const data = doc.data();
+    return {
+      ...data,
+      id: doc.id,
+      eventId: data.eventId,
+      email: data.email,
+      role: data.role as VendorInviteRole,
+      token: data.token,
+      expiresAt: data.expiresAt,
+      createdAt: data.createdAt,
+      createdBy: data.createdBy,
+      ...(data.acceptedAt && { acceptedAt: data.acceptedAt })
+    } as VendorInvite;
+  });
 }
 
 /**

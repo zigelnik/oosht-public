@@ -43,7 +43,7 @@ export default async function handler(
     }
 
     // Check if the post is from a vendor
-    if (postData?.uploaderType !== 'vendor') {
+    if (postData?.uploaderType !== 'VENDOR_UPLOADER') {
       return res.status(403).json({ error: 'Only vendor posts can be deleted by vendors' });
     }
 

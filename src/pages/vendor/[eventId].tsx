@@ -211,7 +211,7 @@ export default function VendorEventPage() {
         await addDoc(collection(db, 'posts'), {
           eventId,
           uploaderId: user.uid,
-          uploaderType: 'vendor',
+          uploaderType: 'VENDOR_UPLOADER',
           type: 'image',
           imageUrl: publicUrl,
           content: '',
