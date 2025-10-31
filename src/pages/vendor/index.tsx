@@ -84,6 +84,48 @@ export default function VendorPortal() {
     }
   };
 
+  const getAuthErrorMessage = (errorCode: string, isLogin: boolean): string => {
+    const errorMessages: Record<string, string> = {
+      // Login errors
+      'auth/user-not-found': 'לא נמצא חשבון עם כתובת דוא"ל זו. אנא ודא שהזנת את הכתובת הנכונה או הירשם.',
+      'auth/wrong-password': 'הסיסמה שגויה. אנא נסה שוב או לחץ על "שכחתי סיסמה".',
+      'auth/invalid-email': 'כתובת הדוא"ל אינה תקינה. אנא הזן כתובת דוא"ל תקינה.',
+      'auth/user-disabled': 'החשבון הושבת. אנא פנה למנהל המערכת.',
+      'auth/too-many-requests': 'יותר מדי ניסיונות התחברות. אנא נסה שוב מאוחר יותר.',
+      'auth/network-request-failed': 'שגיאת רשת. אנא בדוק את החיבור לאינטרנט ונסה שוב.',
+      
+      // Signup errors
+      'auth/email-already-in-use': 'כתובת דוא"ל זו כבר רשומה במערכת. אנא התחבר במקום זאת.',
+      'auth/weak-password': 'הסיסמה חלשה מדי. אנא השתמש בסיסמה עם לפחות 6 תווים.',
+      'auth/invalid-password': 'הסיסמה אינה תקינה. אנא השתמש בסיסמה עם לפחות 6 תווים.',
+      'auth/operation-not-allowed': 'סוג ההתחברות הזה אינו מופעל. אנא פנה למנהל המערכת.',
+      
+      // General errors
+      'auth/requires-recent-login': 'נדרשת התחברות מחדש. אנא התנתק והתחבר שוב.',
+      'auth/expired-action-code': 'קוד הפעולה פג תוקף. אנא נסה שוב.',
+      'auth/invalid-action-code': 'קוד הפעולה אינו תקין. אנא נסה שוב.',
+    };
+
+    // Handle invalid-credential (newer Firebase versions use this for both wrong password and user not found)
+    if (errorCode === 'auth/invalid-credential' || errorCode === 'auth/invalid-login-credentials') {
+      if (isLogin) {
+        return 'כתובת הדוא"ל או הסיסמה שגויים. אנא בדוק את הפרטים ונסה שוב.';
+      }
+    }
+
+    // If we have a specific message, use it
+    if (errorMessages[errorCode]) {
+      return errorMessages[errorCode];
+    }
+
+    // Default messages based on context
+    if (isLogin) {
+      return 'שגיאה בהתחברות. אנא ודא שהזנת את כתובת הדוא"ל והסיסמה הנכונים ונסה שוב.';
+    } else {
+      return 'שגיאה בהרשמה. אנא ודא שכל השדות מלאים ונסה שוב.';
+    }
+  };
+
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -98,7 +140,7 @@ export default function VendorPortal() {
       } else {
         // Sign up
         if (!name.trim()) {
-          setError('Please enter your name');
+          setError('אנא הזן את שמך המלא');
           setLoading(false);
           return;
         }
@@ -116,21 +158,60 @@ export default function VendorPortal() {
       }
 
       // Check if user has any vendor memberships
-      await loadVendorEvents();
+      try {
+        await loadVendorEvents();
+      } catch (loadError: any) {
+        // If loading events fails, don't fail the entire auth process
+        console.error('Error loading vendor events after auth:', loadError);
+        // User is still authenticated, just events didn't load
+      }
       
     } catch (err: any) {
       console.error('Authentication error:', err);
-      if (err.code === 'auth/email-already-in-use') {
-        setError('Email already in use. Please sign in instead.');
-      } else if (err.code === 'auth/wrong-password') {
-        setError('Incorrect password');
-      } else if (err.code === 'auth/user-not-found') {
-        setError('No account found with this email');
-      } else if (err.code === 'auth/weak-password') {
-        setError('Password should be at least 6 characters');
-      } else {
-        setError(err.message || 'Authentication failed');
+      
+      // Extract error code from various possible formats
+      let errorCode = '';
+      
+      // Try direct code property (most common)
+      if (err?.code) {
+        errorCode = err.code;
       }
+      // Try nested error code
+      else if (err?.error?.code) {
+        errorCode = err.error.code;
+      }
+      // Try extracting from error message (Firebase sometimes puts code in message)
+      else if (err?.message) {
+        // Match patterns like "auth/invalid-credential" or "Firebase: Error (auth/invalid-credential)"
+        // Also handles patterns like "FirebaseError: Firebase: Error (auth/invalid-credential)"
+        const match = err.message.match(/(?:auth\/[a-z-]+)/i);
+        if (match) {
+          errorCode = match[0];
+        }
+      }
+      
+      // Try to extract from error string representation
+      if (!errorCode && err?.toString) {
+        const errorString = err.toString();
+        const match = errorString.match(/(?:auth\/[a-z-]+)/i);
+        if (match) {
+          errorCode = match[0];
+        }
+      }
+      
+      // Also check for custom error code format
+      if (!errorCode && err?.errorCode) {
+        errorCode = err.errorCode;
+      }
+      
+      console.log('Extracted error code:', errorCode, 'Error type:', typeof err, 'Error keys:', Object.keys(err || {}));
+      
+      // Get user-friendly error message
+      const errorMessage = getAuthErrorMessage(errorCode, isLogin);
+      setError(errorMessage);
+      
+      // Prevent error from bubbling up
+      return;
     } finally {
       setLoading(false);
     }
@@ -215,8 +296,8 @@ export default function VendorPortal() {
               </div>
             
             {error && (
-              <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
-                {error}
+              <div className="mb-6 text-red-700 text-sm" style={{ textAlign: 'center' }} dir="rtl">
+                ⚠️ {error}
               </div>
             )}
 
@@ -297,8 +378,8 @@ export default function VendorPortal() {
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
-            {error}
+          <div className="mb-4 text-red-700 text-sm" style={{ textAlign: 'center' }} dir="rtl">
+            <span>⚠️ {error}</span>
           </div>
         )}
 
