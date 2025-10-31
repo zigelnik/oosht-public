@@ -17,6 +17,13 @@ service cloud.firestore {
              get(/databases/$(database)/documents/eventMemberships/$(eventId + "_" + request.auth.uid)).data.role in roles;
     }
 
+    // Helper function to check if user is the event creator
+    function isEventCreator(eventId) {
+      return request.auth != null &&
+             exists(/databases/$(database)/documents/events/$(eventId)) &&
+             get(/databases/$(database)/documents/events/$(eventId)).data.userId == request.auth.uid;
+    }
+
     // Rules for the 'users' collection
     match /users/{userId} {
       // Admins can read any user document
@@ -50,8 +57,12 @@ service cloud.firestore {
                       (hasEventRole(request.resource.data.eventId, ['OWNER','ADMIN','VENDOR_UPLOADER']) || isGlobalAdmin()) &&
                       request.resource.data.uploaderId == request.auth.uid;
 
-      // Moderation by owner/admin
-      allow update: if hasEventRole(resource.data.eventId, ['OWNER','ADMIN']) || isGlobalAdmin();
+      // Moderation by owner/admin/event creator, or vendors can update status (hide/unhide)
+      allow update: if isGlobalAdmin() ||
+                      hasEventRole(resource.data.eventId, ['OWNER','ADMIN']) ||
+                      isEventCreator(resource.data.eventId) ||
+                      (hasEventRole(resource.data.eventId, ['VENDOR_UPLOADER']) && 
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
 
       // Hard delete via privileged function only
       allow delete: if false;
