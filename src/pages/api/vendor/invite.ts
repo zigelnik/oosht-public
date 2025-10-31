@@ -31,16 +31,22 @@ function generateInviteToken(): string {
 async function sendInviteEmail(
   email: string, 
   token: string, 
-  eventId: string
+  eventId: string,
+  requestOrigin?: string
 ): Promise<void> {
-  // Get base URL from environment or Vercel URL or fallback to localhost
+  // Get base URL with priority: custom env -> request origin -> Vercel URL -> localhost
   const baseUrl = 
-    process.env.NEXT_PUBLIC_BASE_URL || 
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+    process.env.BASE_URL ||                                                    // 1. Custom BASE_URL (no NEXT_PUBLIC prefix!)
+    requestOrigin ||                                                           // 2. Request origin from headers
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null) ||  // 3. Vercel's auto URL
+    'http://localhost:3000';                                                   // 4. Localhost fallback
   
   const acceptUrl = `${baseUrl}/vendor/accept?token=${token}`;
   
   console.log('🔗 Invite link base URL:', baseUrl);
+  console.log('🔗 Request origin:', requestOrigin);
+  console.log('🔗 VERCEL_URL:', process.env.VERCEL_URL);
+  console.log('🔗 BASE_URL:', process.env.BASE_URL);
 
   try {
     // Create transporter using Gmail SMTP
@@ -67,7 +73,7 @@ async function sendInviteEmail(
           <div style="text-align: center; margin: 30px 0;">
             <a href="${acceptUrl}" 
                style="display: inline-block; padding: 15px 40px; background-color: #4CAF50; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">
-              ✓ קבל הזמנה
+                קבל הזמנה ✓   
             </a>
           </div>
           
@@ -141,6 +147,11 @@ export default async function handler(
       return res.status(400).json({ error: 'Invalid email format' });
     }
 
+    // Get the request origin for building the invite URL
+    const protocol = req.headers['x-forwarded-proto'] || 'http';
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    const requestOrigin = host ? `${protocol}://${host}` : undefined;
+
     // Generate secure token
     const token = generateInviteToken();
     
@@ -161,9 +172,9 @@ export default async function handler(
       createdBy: userId
     });
 
-    // Send invite email
+    // Send invite email with the request origin
     try {
-      await sendInviteEmail(email, token, eventId);
+      await sendInviteEmail(email, token, eventId, requestOrigin);
     } catch (emailError) {
       console.error('Error sending email:', emailError);
       // Don't fail the entire request if email fails

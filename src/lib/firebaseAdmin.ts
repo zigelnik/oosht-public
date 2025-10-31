@@ -51,7 +51,7 @@ export function initializeAdmin() {
       if (error.message?.includes('DECODER')) {
         console.error('💡 Tip: Check your FIREBASE_PRIVATE_KEY format in environment variables');
         console.error('💡 Make sure it includes the full key with BEGIN/END markers');
-        console.error('💡 In Vercel, paste the ENTIRE key including quotes');
+        console.error('💡 In Vercel, paste the key WITHOUT surrounding quotes');
       }
       
       throw error;
