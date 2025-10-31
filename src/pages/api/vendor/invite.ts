@@ -87,7 +87,7 @@ async function sendInviteEmail(
           <hr style="border: none; border-top: 1px solid #eee; margin: 25px 0;" />
           
           <p style="color: #999; font-size: 12px; line-height: 1.6;">
-            <strong>שימו לב:</strong> ההזמנה תפוג תוך 7 ימים.<br/>
+            <strong>שימו לב:</strong> ההזמנה תפוג תוך 24 שעות.<br/>
             אם לא ביקשת הזמנה זו, אנא התעלם מהודעה זו.
           </p>
         </div>
@@ -103,7 +103,7 @@ async function sendInviteEmail(
 לקבלת ההזמנה, לחץ על הקישור הבא:
 ${acceptUrl}
 
-ההזמנה תפוג תוך 7 ימים.
+ההזמנה תפוג תוך 24 שעות.
 אם לא ביקשת הזמנה זו, אנא התעלם מהודעה זו.
     `;
 
@@ -155,9 +155,9 @@ export default async function handler(
     // Generate secure token
     const token = generateInviteToken();
     
-    // Calculate expiration date (7 days from now)
+    // Calculate expiration date (24 hours from now)
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 7);
+    expiresAt.setHours(expiresAt.getHours() + 24);
 
     // Create invite document in Firestore using Admin SDK
     const db = getAdminDb();

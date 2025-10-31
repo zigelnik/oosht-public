@@ -47,8 +47,40 @@ export default async function handler(
       return res.status(400).json({ error: 'Not a vendor membership' });
     }
 
+    // Get user email to find and delete corresponding accepted invite
+    let userEmail: string | null = null;
+    try {
+      const userDoc = await db.collection('users').doc(userId).get();
+      if (userDoc.exists) {
+        const userData = userDoc.data();
+        userEmail = userData?.email || null;
+      }
+    } catch (error) {
+      console.warn('Could not fetch user email:', error);
+    }
+
     // Delete the membership
     await membershipRef.delete();
+
+    // If we have the user email, also delete any accepted invites for this email and event
+    if (userEmail) {
+      try {
+        const invitesSnapshot = await db.collection('vendorInvites')
+          .where('eventId', '==', eventId)
+          .where('email', '==', userEmail.toLowerCase().trim())
+          .get();
+        
+        const deletePromises = invitesSnapshot.docs.map(doc => doc.ref.delete());
+        await Promise.all(deletePromises);
+        
+        if (invitesSnapshot.docs.length > 0) {
+          console.log(`✅ Deleted ${invitesSnapshot.docs.length} accepted invite(s) for removed vendor`);
+        }
+      } catch (error) {
+        console.warn('Could not delete vendor invites:', error);
+        // Don't fail the request if invite deletion fails
+      }
+    }
 
     console.log(`✅ Vendor removed: ${userId} from event ${eventId}`);
 

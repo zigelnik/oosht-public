@@ -306,14 +306,39 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
       disabled?: boolean;
     }> = [];
 
-    // Add invites
+    // Create a map of vendor emails (both active and disabled) to avoid duplicates
+    const vendorEmails = new Set<string>();
+    vendors.forEach(vendor => {
+      if (vendor.userEmail) {
+        vendorEmails.add(vendor.userEmail.toLowerCase());
+      }
+    });
+
+    // Add invites, but:
+    // 1. Skip accepted invites that have a corresponding vendor membership (show membership instead)
+    // 2. Skip accepted invites that don't have a membership (vendor was removed)
+    // This ensures removed vendors don't show up in the list
     invites.forEach(invite => {
       const inviteStatus = getInviteStatus(invite);
+      
+      // If invite is accepted, only show it if there's a corresponding vendor membership
+      // If there's no membership, it means the vendor was removed, so don't show the invite
+      if (inviteStatus === 'accepted') {
+        // Only show accepted invites that have a corresponding vendor membership
+        // (though in practice, we'll show the membership entry instead via the filter above)
+        if (!vendorEmails.has(invite.email.toLowerCase())) {
+          return; // Skip - vendor was removed or doesn't exist
+        }
+        // If there IS a membership, skip the invite and show the membership instead
+        return; // Skip accepted invites - we'll show the membership entry
+      }
+      
+      // Show pending and expired invites
       allVendors.push({
         id: invite.id || invite.token,
         email: invite.email,
         type: 'invite',
-        status: inviteStatus === 'accepted' ? 'accepted' : inviteStatus === 'expired' ? 'expired' : 'pending',
+        status: inviteStatus === 'expired' ? 'expired' : 'pending',
         createdAt: invite.createdAt,
         expiresAt: invite.expiresAt
       });
@@ -491,7 +516,7 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
           <li>הספק יכול להעלות תמונות ותכנים לאירוע</li>
         </ol>
         <p className={styles.infoNote}>
-          <strong>שים לב:</strong> ההזמנה תפוג אחרי 7 ימים.
+          <strong>שים לב:</strong> ההזמנה תפוג אחרי 24 שעות.
         </p>
       </div>
     </div>
