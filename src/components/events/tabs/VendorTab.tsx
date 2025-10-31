@@ -124,21 +124,95 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
 
   const formatDate = (timestamp: any) => {
     if (!timestamp) return 'N/A';
-    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return date.toLocaleDateString('he-IL');
+    try {
+      // Handle Firestore Timestamp from client SDK
+      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
+        return timestamp.toDate().toLocaleDateString('he-IL');
+      }
+      // Handle Firestore Timestamp from Admin SDK (has _seconds)
+      if (timestamp._seconds !== undefined) {
+        return new Date(timestamp._seconds * 1000).toLocaleDateString('he-IL');
+      }
+      // Handle plain objects with seconds
+      if (timestamp.seconds !== undefined) {
+        return new Date(timestamp.seconds * 1000).toLocaleDateString('he-IL');
+      }
+      // Handle ISO string or number
+      const date = new Date(timestamp);
+      if (!isNaN(date.getTime())) {
+        return date.toLocaleDateString('he-IL');
+      }
+      return 'N/A';
+    } catch (error) {
+      console.error('Error formatting date:', error, timestamp);
+      return 'N/A';
+    }
   };
 
   const isInviteExpired = (invite: VendorInvite) => {
     if (!invite.expiresAt) return false;
-    const now = new Date();
-    const expiresAt = invite.expiresAt.toDate ? invite.expiresAt.toDate() : new Date(invite.expiresAt);
-    return now > expiresAt;
+    try {
+      const now = new Date();
+      let expiresAt: Date;
+      
+      if (invite.expiresAt.toDate && typeof invite.expiresAt.toDate === 'function') {
+        expiresAt = invite.expiresAt.toDate();
+      } else if (invite.expiresAt._seconds !== undefined) {
+        expiresAt = new Date(invite.expiresAt._seconds * 1000);
+      } else if (invite.expiresAt.seconds !== undefined) {
+        expiresAt = new Date(invite.expiresAt.seconds * 1000);
+      } else {
+        expiresAt = new Date(invite.expiresAt);
+      }
+      
+      return now > expiresAt;
+    } catch (error) {
+      console.error('Error checking expiration:', error);
+      return false;
+    }
   };
 
   const getInviteStatus = (invite: VendorInvite) => {
     if (invite.acceptedAt) return 'accepted';
     if (isInviteExpired(invite)) return 'expired';
     return 'pending';
+  };
+
+  const handleRemoveVendor = async (userId: string) => {
+    if (!confirm('האם אתה בטוח שברצונך להסיר ספק זה? הספק לא יוכל יותר להעלות תכנים לאירוע.')) {
+      return;
+    }
+
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const response = await fetch('/api/vendor/remove', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          eventId,
+          userId
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to remove vendor');
+      }
+
+      setSuccess('הספק הוסר בהצלחה!');
+      await loadData(); // Refresh list
+      
+      // Clear success message after 5 seconds
+      setTimeout(() => setSuccess(null), 5000);
+    } catch (err: any) {
+      console.error('Error removing vendor:', err);
+      setError(err.message || 'Failed to remove vendor');
+    }
   };
 
   return (
@@ -245,6 +319,13 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
                     נוסף: {formatDate(vendor.createdAt)}
                   </div>
                 </div>
+                <button
+                  onClick={() => handleRemoveVendor(vendor.userId)}
+                  className={styles.deleteButton}
+                  title="הסר ספק"
+                >
+                  🗑️ הסר
+                </button>
               </div>
             ))}
           </div>
