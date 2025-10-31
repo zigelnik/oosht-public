@@ -141,6 +141,78 @@
   background-color: #d32f2f;
 }
 
+.cancelButton {
+  padding: 8px 16px;
+  background-color: #FF9800;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cancelButton:hover {
+  background-color: #F57C00;
+}
+
+.disableButton {
+  padding: 8px 16px;
+  background-color: #FF9800;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.disableButton:hover {
+  background-color: #F57C00;
+}
+
+.enableButton {
+  padding: 8px 16px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.enableButton:hover {
+  background-color: #45a049;
+}
+
+.actionButtons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.disabledBadge {
+  color: #999;
+  font-size: 13px;
+  font-weight: normal;
+}
+
 /* Lists */
 .list {
   display: flex;
@@ -210,6 +282,16 @@
 }
 
 .status.expired {
+  background-color: #999;
+  color: white;
+}
+
+.status.active {
+  background-color: #4CAF50;
+  color: white;
+}
+
+.status.disabled {
   background-color: #999;
   color: white;
 }

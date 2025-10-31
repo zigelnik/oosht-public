@@ -52,7 +52,32 @@ export default async function handler(
       .where('role', '==', 'VENDOR_UPLOADER')
       .get();
     
-    const vendors = membershipsSnapshot.docs.map(doc => doc.data());
+    // Enrich vendors with user email information
+    const vendors = await Promise.all(
+      membershipsSnapshot.docs.map(async (doc) => {
+        const membershipData = doc.data();
+        const userId = membershipData.userId;
+        
+        // Fetch user email from users collection
+        let userEmail = 'Unknown';
+        try {
+          const userDoc = await db.collection('users').doc(userId).get();
+          if (userDoc.exists) {
+            const userData = userDoc.data();
+            userEmail = userData?.email || 'Unknown';
+          }
+        } catch (error) {
+          console.error(`Error fetching user ${userId}:`, error);
+        }
+        
+        return {
+          ...membershipData,
+          id: doc.id,
+          userEmail,
+          disabled: membershipData.disabled || false
+        };
+      })
+    );
 
     return res.status(200).json({
       success: true,
