@@ -34,6 +34,7 @@ const LoginForm = () => {
           email: userEmail,
           role: "eventManager",
           createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
         });
         
         // Check if the user has any existing events

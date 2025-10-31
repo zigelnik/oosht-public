@@ -32,6 +32,7 @@ export interface User {
   name: string;
   role: string;
   createdAt: any;
+  updatedAt?: any;
   events?: string[];
 }
 
@@ -55,6 +56,8 @@ export interface Post {
   createdAt: any;
   type: string;
   status: string;
+  uploaderId?: string | null;
+  uploaderType?: 'VENDOR_UPLOADER' | 'GUEST';
 }
 
 export type EntityType = 'users' | 'events' | 'posts';

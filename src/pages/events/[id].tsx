@@ -21,7 +21,7 @@ import { useEventForm } from '@/hooks/useEventForm';
 // Components
 import { styles } from '@/components/events/styles';
 import TabsContainer from '@/components/events/TabsContainer';
-import { GeneralTab, AppearanceTab, PlaceholderTab, ModerateTab, GalleryTab } from '@/components/events/tabs';
+import { GeneralTab, AppearanceTab, PlaceholderTab, VendorTab, ModerateTab, GalleryTab } from '@/components/events/tabs';
 
 // Types
 import { TabType } from '@/components/events/types';
@@ -195,7 +195,7 @@ const EventPage = () => {
             />
           );
         case 'collaborators':
-          return <PlaceholderTab title="Collaborator management" />;
+          return <VendorTab eventId={id as string} />;
         case 'gallery':
           return <GalleryTab eventId={id as string} />;
         default:
@@ -248,7 +248,7 @@ const EventPage = () => {
             />
           );
         case 'collaborators':
-          return <PlaceholderTab title="Collaborator management" />;
+          return <VendorTab eventId={id as string} />;
         case 'gallery':
           return <GalleryTab eventId={id as string} />;
         default:

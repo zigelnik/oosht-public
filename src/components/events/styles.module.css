@@ -1,0 +1,380 @@
+/**
+ * Event Component Styles
+ * Module CSS for event-related components including VendorTab
+ */
+
+/* Tab Content Container */
+.tabContent {
+  padding: 0;
+}
+
+/* Section */
+.section {
+  margin-bottom: 40px;
+  padding: 24px;
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.sectionTitle {
+  font-size: 20px;
+  font-weight: bold;
+  color: #311F62;
+  margin-bottom: 8px;
+  direction: rtl;
+}
+
+.sectionDescription {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 20px;
+  direction: rtl;
+  line-height: 1.6;
+}
+
+/* Messages */
+.errorMessage {
+  padding: 12px 16px;
+  background-color: #ffe6e6;
+  color: #f44336;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  direction: rtl;
+  font-size: 14px;
+}
+
+.successMessage {
+  padding: 12px 16px;
+  background-color: #e6f7e6;
+  color: #4CAF50;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  direction: rtl;
+  font-size: 14px;
+}
+
+/* Form */
+.form {
+  width: 100%;
+}
+
+.formGroup {
+  margin-bottom: 20px;
+}
+
+.label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+  direction: rtl;
+}
+
+.inputGroup {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.input:focus {
+  outline: none;
+  border-color: #4CAF50;
+}
+
+.input:disabled {
+  background-color: #f5f5f5;
+  cursor: not-allowed;
+}
+
+/* Buttons */
+.primaryButton {
+  padding: 12px 24px;
+  background-color: #311F62;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background-color: #250f4f;
+}
+
+.primaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.deleteButton {
+  padding: 8px 16px;
+  background-color: #f44336;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.deleteButton:hover {
+  background-color: #d32f2f;
+}
+
+.cancelButton {
+  padding: 8px 16px;
+  background-color: #FF9800;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cancelButton:hover {
+  background-color: #F57C00;
+}
+
+.disableButton {
+  padding: 8px 16px;
+  background-color: #FF9800;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.disableButton:hover {
+  background-color: #F57C00;
+}
+
+.enableButton {
+  padding: 8px 16px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.enableButton:hover {
+  background-color: #45a049;
+}
+
+.actionButtons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.disabledBadge {
+  color: #999;
+  font-size: 13px;
+  font-weight: normal;
+}
+
+/* Lists */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.listItem {
+  padding: 16px;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  border: 1px solid #eee;
+  transition: box-shadow 0.2s;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.listItem:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.listItemContent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.listItemTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  direction: rtl;
+}
+
+.listItemMeta {
+  font-size: 13px;
+  color: #666;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  direction: rtl;
+}
+
+.separator {
+  color: #ddd;
+}
+
+/* Status Badges */
+.status {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.status.accepted {
+  background-color: #4CAF50;
+  color: white;
+}
+
+.status.pending {
+  background-color: #FF9800;
+  color: white;
+}
+
+.status.expired {
+  background-color: #999;
+  color: white;
+}
+
+.status.active {
+  background-color: #4CAF50;
+  color: white;
+}
+
+.status.disabled {
+  background-color: #999;
+  color: white;
+}
+
+.vendorBadge {
+  display: inline-block;
+  padding: 2px 8px;
+  background-color: #4CAF50;
+  color: white;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: bold;
+  margin-left: 8px;
+}
+
+/* Empty/Loading States */
+.loadingText {
+  text-align: center;
+  color: #999;
+  padding: 20px;
+  direction: rtl;
+}
+
+.emptyText {
+  text-align: center;
+  color: #999;
+  padding: 20px;
+  direction: rtl;
+}
+
+/* Info Box */
+.infoBox {
+  padding: 20px;
+  background-color: #e3f2fd;
+  border-radius: 8px;
+  margin-top: 20px;
+}
+
+.infoTitle {
+  font-size: 16px;
+  font-weight: bold;
+  color: #311F62;
+  margin-bottom: 12px;
+  direction: rtl;
+}
+
+.infoList {
+  margin: 0 0 16px 0;
+  padding-right: 24px;
+  direction: rtl;
+}
+
+.infoList li {
+  margin-bottom: 8px;
+  line-height: 1.6;
+  font-size: 14px;
+  color: #333;
+}
+
+.infoNote {
+  font-size: 13px;
+  color: #666;
+  margin: 0;
+  direction: rtl;
+}
+
+.infoNote strong {
+  font-weight: bold;
+  color: #311F62;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .section {
+    padding: 16px;
+  }
+
+  .inputGroup {
+    flex-direction: column;
+  }
+
+  .primaryButton {
+    width: 100%;
+  }
+}
+

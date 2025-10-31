@@ -92,6 +92,7 @@ export const createAccountAfterOnboarding = async (): Promise<{ success: boolean
       email: pendingData.email,
       role: 'eventManager',
       createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     });
     
     // Clear localStorage
