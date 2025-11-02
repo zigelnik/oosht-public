@@ -624,9 +624,9 @@ const PageCustomization: React.FC<PageCustomizationProps> = ({ albumSettings, up
     // Only save back to album settings if this change wasn't triggered by initialization
     if (pages.length > 0 && !isInitializing) {
       // console.log('Saving pages to album settings:', {
-        pagesCount: pages.length,
-        isInitializing
-      });
+      //   pagesCount: pages.length,
+      //   isInitializing
+      // });
       
       // First, ensure all pages have correct mappings
       const updatedPages = pages.map(page => {
