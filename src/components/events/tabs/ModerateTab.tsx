@@ -194,6 +194,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const imageModerationEnabled = formData?.imageModerationEnabled ?? event?.imageModerationEnabled ?? false;
   const maxTextPostsPerGuest = formData?.maxTextPostsPerGuest ?? event?.maxTextPostsPerGuest ?? 5;
   const maxPhotoPostsPerGuest = formData?.maxPhotoPostsPerGuest ?? event?.maxPhotoPostsPerGuest ?? 5;
+  const imageTransitionSpeed = formData?.imageTransitionSpeed ?? event?.imageTransitionSpeed ?? 2000;
 
   // Handle limit changes
   const handleLimitChange = async (field: 'maxTextPostsPerGuest' | 'maxPhotoPostsPerGuest', value: number) => {
@@ -216,6 +217,30 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
       }
     } catch (err) {
       console.error(`Error updating ${field}:`, err);
+    }
+  };
+
+  // Handle transition speed change
+  const handleTransitionSpeedChange = async (value: number) => {
+    // Validate value: between 500ms (0.5s) and 30000ms (30s)
+    const numValue = Math.max(500, Math.min(30000, Math.floor(value)));
+    
+    // Update local form state
+    handleInputChange({
+      target: {
+        name: 'imageTransitionSpeed',
+        value: numValue,
+      },
+    } as unknown as React.ChangeEvent<HTMLInputElement>);
+
+    // Persist immediately
+    try {
+      if (event?.id) {
+        const eventRef = doc(db, 'events', event.id);
+        await updateDoc(eventRef, { imageTransitionSpeed: numValue });
+      }
+    } catch (err) {
+      console.error('Error updating imageTransitionSpeed:', err);
     }
   };
 
@@ -528,6 +553,43 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
           </div>
           <p style={{ margin: '0', fontSize: '13px', color: '#666', textAlign: 'right', width: '100%' }}>
             הערכים שתגדיר כאן יוצגו במסך ההסבר לאורחים בעת הכניסה ללייב צ'אט.
+          </p>
+        </div>
+      </div>
+
+      {/* Image Transition Speed Section */}
+      <div style={sectionStyle}>
+        <h3 style={{ marginBottom: '15px' }}>מהירות מעבר בין תמונות</h3>
+        <div style={{ ...toggleContainerStyle, flexDirection: 'column', alignItems: 'flex-start', gap: '15px' }}>
+          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
+            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', flex: 1 }}>
+              זמן מעבר בין תמונות (שניות):
+            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', direction: 'ltr' }}>
+              <input
+                type="number"
+                min="0.5"
+                max="30"
+                step="0.5"
+                value={(imageTransitionSpeed / 1000).toFixed(1)}
+                onChange={(e) => {
+                  const seconds = parseFloat(e.target.value) || 2;
+                  handleTransitionSpeedChange(seconds * 1000); // Convert to milliseconds
+                }}
+                style={{
+                  width: '80px',
+                  padding: '8px 12px',
+                  border: '1px solid #ddd',
+                  borderRadius: '4px',
+                  fontSize: '16px',
+                  textAlign: 'center'
+                }}
+              />
+              <span style={{ fontSize: '14px', color: '#666' }}>שניות</span>
+            </div>
+          </div>
+          <p style={{ margin: '0', fontSize: '13px', color: '#666', textAlign: 'right', width: '100%' }}>
+            הגדר את הזמן בין מעברי תמונות בקרוסלה. טווח: 0.5 עד 30 שניות (ברירת מחדל: 2 שניות).
           </p>
         </div>
       </div>

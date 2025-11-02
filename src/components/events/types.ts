@@ -20,6 +20,7 @@ export interface EventData {
   imageModerationEnabled?: boolean;
   maxTextPostsPerGuest?: number;
   maxPhotoPostsPerGuest?: number;
+  imageTransitionSpeed?: number; // in milliseconds
 }
 
 export interface DesignSettings {
@@ -43,6 +44,7 @@ export interface EventFormData {
   imageModerationEnabled?: boolean;
   maxTextPostsPerGuest?: number;
   maxPhotoPostsPerGuest?: number;
+  imageTransitionSpeed?: number; // in milliseconds
   designSettings: DesignSettings;
 }
 

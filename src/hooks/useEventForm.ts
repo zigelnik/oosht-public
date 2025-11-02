@@ -199,6 +199,7 @@ export const useEventForm = (
         imageModerationEnabled: formData.imageModerationEnabled || false,
         maxTextPostsPerGuest: formData.maxTextPostsPerGuest ?? 5,
         maxPhotoPostsPerGuest: formData.maxPhotoPostsPerGuest ?? 5,
+        imageTransitionSpeed: formData.imageTransitionSpeed ?? 2000,
         designSettings: {
           ...formData.designSettings,
           logoUrl,
@@ -219,6 +220,7 @@ export const useEventForm = (
         imageModerationEnabled: formData.imageModerationEnabled || false,
         maxTextPostsPerGuest: formData.maxTextPostsPerGuest ?? 5,
         maxPhotoPostsPerGuest: formData.maxPhotoPostsPerGuest ?? 5,
+        imageTransitionSpeed: formData.imageTransitionSpeed ?? 2000,
         designSettings: {
           ...formData.designSettings,
           logoUrl,

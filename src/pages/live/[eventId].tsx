@@ -348,6 +348,7 @@ const LiveFeedPage = () => {
           imageModerationEnabled: eventData.imageModerationEnabled || false,
           maxTextPostsPerGuest: eventData.maxTextPostsPerGuest ?? 5,
           maxPhotoPostsPerGuest: eventData.maxPhotoPostsPerGuest ?? 5,
+          imageTransitionSpeed: eventData.imageTransitionSpeed ?? 2000,
           designSettings: eventData.designSettings || {
             theme: 'Default',
             primaryColor: '#4CAF50',
@@ -924,6 +925,7 @@ const LiveFeedPage = () => {
           eventStyles={eventStyles} 
           themeStyles={themeStyles} 
           isChatHidden={isChatHidden}
+          imageTransitionSpeed={event?.imageTransitionSpeed ?? 2000}
         />
         
         {/* Text Messages List */}

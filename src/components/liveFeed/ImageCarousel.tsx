@@ -7,7 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { ImageCarouselProps } from './types';
 import styles from './ImageCarousel.module.css';
 
-const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, isChatHidden }: ImageCarouselProps) => {
+const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, isChatHidden, imageTransitionSpeed = 2000 }: ImageCarouselProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isSlideShowPaused, setIsSlideShowPaused] = useState(false);
 
@@ -29,14 +29,14 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, i
     // Don't set up slideshow if no images or if paused
     if (visibleImagePosts.length === 0 || isSlideShowPaused) return;
     
-    // Create interval to advance images every 2 seconds
+    // Create interval to advance images using the configured transition speed
     const slideshowInterval = setInterval(() => {
       setCurrentImageIndex(prevIndex => (prevIndex + 1) % visibleImagePosts.length);
-    }, 2000);
+    }, imageTransitionSpeed);
     
     // Cleanup interval on unmount or when dependencies change
     return () => clearInterval(slideshowInterval);
-  }, [visibleImagePosts.length, isSlideShowPaused]);
+  }, [visibleImagePosts.length, isSlideShowPaused, imageTransitionSpeed]);
 
   // Toggle slideshow play/pause
   const toggleSlideshow = () => {

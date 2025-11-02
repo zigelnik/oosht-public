@@ -18,6 +18,7 @@ export interface EventData {
   imageModerationEnabled?: boolean;
   maxTextPostsPerGuest?: number;
   maxPhotoPostsPerGuest?: number;
+  imageTransitionSpeed?: number; // in milliseconds
   designSettings?: {
     theme: string;
     primaryColor: string;
@@ -52,6 +53,7 @@ export interface ImageCarouselProps {
   eventStyles: Record<string, CSSProperties>;
   themeStyles: Partial<Record<string, CSSProperties>>;
   isChatHidden?: boolean;
+  imageTransitionSpeed?: number; // in milliseconds
 }
 
 // Props for the MessagesList component

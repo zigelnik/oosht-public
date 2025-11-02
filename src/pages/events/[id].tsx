@@ -108,6 +108,7 @@ const EventPage = () => {
         imageModerationEnabled: event.imageModerationEnabled || false,
         maxTextPostsPerGuest: event.maxTextPostsPerGuest ?? 5,
         maxPhotoPostsPerGuest: event.maxPhotoPostsPerGuest ?? 5,
+        imageTransitionSpeed: event.imageTransitionSpeed ?? 2000,
         designSettings: event.designSettings || defaultDesign
       });
       
