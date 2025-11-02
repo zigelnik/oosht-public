@@ -92,8 +92,6 @@ const LiveFeedPage = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [remainingPosts, setRemainingPosts] = useState(5); // Default 5 text posts per guest
   const [remainingPhotoPosts, setRemainingPhotoPosts] = useState(5); // Default 5 photo posts per guest
-  const MAX_POSTS_PER_GUEST = 5;
-  const MAX_PHOTO_POSTS_PER_GUEST = 5;
   const [isChatHidden, setIsChatHidden] = useState(false);
 
   // Check authentication status and handle guest flow
@@ -282,7 +280,10 @@ const LiveFeedPage = () => {
 
   // Track remaining posts for guests (text and photo posts separately)
   useEffect(() => {
-    if (!isAuthenticated && guestId && eventId) {
+    if (!isAuthenticated && guestId && eventId && event) {
+      const MAX_POSTS_PER_GUEST = event.maxTextPostsPerGuest ?? 5;
+      const MAX_PHOTO_POSTS_PER_GUEST = event.maxPhotoPostsPerGuest ?? 5;
+      
       // Count the number of text posts this guest has made for this event
       const postsRef = collection(db, 'posts');
       const guestTextPostsQuery = query(
@@ -321,7 +322,7 @@ const LiveFeedPage = () => {
       setRemainingPosts(Infinity);
       setRemainingPhotoPosts(Infinity);
     }
-  }, [guestId, eventId, isAuthenticated, MAX_POSTS_PER_GUEST, MAX_PHOTO_POSTS_PER_GUEST]);
+  }, [guestId, eventId, isAuthenticated, event]);
 
   // Subscribe to event data (real-time) so moderation toggle updates immediately
   useEffect(() => {
@@ -345,6 +346,8 @@ const LiveFeedPage = () => {
           liveFeedUrl: eventData.liveFeedUrl,
           moderationEnabled: eventData.moderationEnabled || false,
           imageModerationEnabled: eventData.imageModerationEnabled || false,
+          maxTextPostsPerGuest: eventData.maxTextPostsPerGuest ?? 5,
+          maxPhotoPostsPerGuest: eventData.maxPhotoPostsPerGuest ?? 5,
           designSettings: eventData.designSettings || {
             theme: 'Default',
             primaryColor: '#4CAF50',
@@ -805,6 +808,8 @@ const LiveFeedPage = () => {
           eventStyles={createEventStyles(event, createBaseStyles(event).messageStyle, createBaseStyles(event).buttonStyle)}
           combinedStyles={createCombinedStyles(createBaseStyles(event), getThemeStyles(event?.designSettings?.theme))}
           backgroundImage={event?.designSettings?.bgImgUrl}
+          maxTextPostsPerGuest={event.maxTextPostsPerGuest ?? 5}
+          maxPhotoPostsPerGuest={event.maxPhotoPostsPerGuest ?? 5}
         />
       </>
     );

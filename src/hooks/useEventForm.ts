@@ -197,6 +197,8 @@ export const useEventForm = (
         liveFeedUrl: event.liveFeedUrl,
         moderationEnabled: formData.moderationEnabled || false,
         imageModerationEnabled: formData.imageModerationEnabled || false,
+        maxTextPostsPerGuest: formData.maxTextPostsPerGuest ?? 5,
+        maxPhotoPostsPerGuest: formData.maxPhotoPostsPerGuest ?? 5,
         designSettings: {
           ...formData.designSettings,
           logoUrl,
@@ -215,6 +217,8 @@ export const useEventForm = (
         location: formData.location,
         moderationEnabled: formData.moderationEnabled || false,
         imageModerationEnabled: formData.imageModerationEnabled || false,
+        maxTextPostsPerGuest: formData.maxTextPostsPerGuest ?? 5,
+        maxPhotoPostsPerGuest: formData.maxPhotoPostsPerGuest ?? 5,
         designSettings: {
           ...formData.designSettings,
           logoUrl,

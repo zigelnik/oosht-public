@@ -192,6 +192,32 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   // Derived state
   const moderationEnabled = formData?.moderationEnabled ?? event?.moderationEnabled ?? false;
   const imageModerationEnabled = formData?.imageModerationEnabled ?? event?.imageModerationEnabled ?? false;
+  const maxTextPostsPerGuest = formData?.maxTextPostsPerGuest ?? event?.maxTextPostsPerGuest ?? 5;
+  const maxPhotoPostsPerGuest = formData?.maxPhotoPostsPerGuest ?? event?.maxPhotoPostsPerGuest ?? 5;
+
+  // Handle limit changes
+  const handleLimitChange = async (field: 'maxTextPostsPerGuest' | 'maxPhotoPostsPerGuest', value: number) => {
+    // Validate value
+    const numValue = Math.max(0, Math.min(100, Math.floor(value))); // Between 0 and 100
+    
+    // Update local form state
+    handleInputChange({
+      target: {
+        name: field,
+        value: numValue,
+      },
+    } as unknown as React.ChangeEvent<HTMLInputElement>);
+
+    // Persist immediately
+    try {
+      if (event?.id) {
+        const eventRef = doc(db, 'events', event.id);
+        await updateDoc(eventRef, { [field]: numValue });
+      }
+    } catch (err) {
+      console.error(`Error updating ${field}:`, err);
+    }
+  };
 
   // Styles
   const containerStyle: React.CSSProperties = {
@@ -447,6 +473,62 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
               לחיצה על כפתור זה תאפשר לאשר תמונות ידנית לפני שהם עולות לממשק.
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* Guest Post Limits Section */}
+      <div style={sectionStyle}>
+        <h3 style={{ marginBottom: '15px' }}>הגבלות העלאה לאורחים</h3>
+        <div style={{ ...toggleContainerStyle, flexDirection: 'column', alignItems: 'flex-start', gap: '15px' }}>
+          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
+            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', flex: 1 }}>
+              מספר מקסימלי של הודעות טקסט לאורח:
+            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', direction: 'ltr' }}>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={maxTextPostsPerGuest}
+                onChange={(e) => handleLimitChange('maxTextPostsPerGuest', parseInt(e.target.value) || 0)}
+                style={{
+                  width: '80px',
+                  padding: '8px 12px',
+                  border: '1px solid #ddd',
+                  borderRadius: '4px',
+                  fontSize: '16px',
+                  textAlign: 'center'
+                }}
+              />
+              <span style={{ fontSize: '14px', color: '#666' }}>הודעות</span>
+            </div>
+          </div>
+          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
+            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', flex: 1 }}>
+              מספר מקסימלי של תמונות לאורח:
+            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', direction: 'ltr' }}>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={maxPhotoPostsPerGuest}
+                onChange={(e) => handleLimitChange('maxPhotoPostsPerGuest', parseInt(e.target.value) || 0)}
+                style={{
+                  width: '80px',
+                  padding: '8px 12px',
+                  border: '1px solid #ddd',
+                  borderRadius: '4px',
+                  fontSize: '16px',
+                  textAlign: 'center'
+                }}
+              />
+              <span style={{ fontSize: '14px', color: '#666' }}>תמונות</span>
+            </div>
+          </div>
+          <p style={{ margin: '0', fontSize: '13px', color: '#666', textAlign: 'right', width: '100%' }}>
+            הערכים שתגדיר כאן יוצגו במסך ההסבר לאורחים בעת הכניסה ללייב צ'אט.
+          </p>
         </div>
       </div>
 

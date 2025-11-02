@@ -16,6 +16,8 @@ export interface EventData {
   liveFeedUrl?: string;
   moderationEnabled?: boolean;
   imageModerationEnabled?: boolean;
+  maxTextPostsPerGuest?: number;
+  maxPhotoPostsPerGuest?: number;
   designSettings?: {
     theme: string;
     primaryColor: string;

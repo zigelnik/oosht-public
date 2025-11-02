@@ -18,6 +18,8 @@ export interface EventData {
   designSettings?: DesignSettings;
   moderationEnabled?: boolean;
   imageModerationEnabled?: boolean;
+  maxTextPostsPerGuest?: number;
+  maxPhotoPostsPerGuest?: number;
 }
 
 export interface DesignSettings {
@@ -39,6 +41,8 @@ export interface EventFormData {
   location: string;
   moderationEnabled?: boolean;
   imageModerationEnabled?: boolean;
+  maxTextPostsPerGuest?: number;
+  maxPhotoPostsPerGuest?: number;
   designSettings: DesignSettings;
 }
 

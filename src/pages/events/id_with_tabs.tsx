@@ -95,6 +95,8 @@ const EventPage = () => {
         location: event.location,
         moderationEnabled: event.moderationEnabled || false,
         imageModerationEnabled: event.imageModerationEnabled || false,
+        maxTextPostsPerGuest: event.maxTextPostsPerGuest ?? 5,
+        maxPhotoPostsPerGuest: event.maxPhotoPostsPerGuest ?? 5,
         designSettings: event.designSettings || defaultDesign
       });
       

@@ -7,9 +7,11 @@ interface GuestOnboardingProps {
   eventStyles: any;
   combinedStyles: any;
   backgroundImage?: string;
+  maxTextPostsPerGuest?: number;
+  maxPhotoPostsPerGuest?: number;
 }
 
-const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, backgroundImage }: GuestOnboardingProps) => {
+const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, backgroundImage, maxTextPostsPerGuest = 5, maxPhotoPostsPerGuest = 5 }: GuestOnboardingProps) => {
   const [step, setStep] = useState(1);
   const [guestName, setGuestName] = useState('');
   const [nameError, setNameError] = useState('');
@@ -192,9 +194,9 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, b
                 <h3>לרשותכם</h3>
                 <p>:</p>
                 <br />
-                <p>עד <strong style={{ color: '#ff066c' }}>5</strong> תמונות להעלאה</p>
+                <p>עד <strong style={{ color: '#ff066c' }}>{maxPhotoPostsPerGuest}</strong> תמונות להעלאה</p>
                 <br />
-                <p>עד <strong style={{ color: '#ff066c' }}>5</strong> הודעות לשליחה</p>
+                <p>עד <strong style={{ color: '#ff066c' }}>{maxTextPostsPerGuest}</strong> הודעות לשליחה</p>
                 <br />
                 <p>תיהנו, תשתתפו, תיצרו רגעים בלתי נשכחים!</p>
               </div>
