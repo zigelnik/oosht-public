@@ -542,10 +542,10 @@ const PageCustomization: React.FC<PageCustomizationProps> = ({ albumSettings, up
   // Initialize pages from album settings or create default blank pages
   useEffect(() => {
     setIsInitializing(true);
-    console.log('Initializing pages from album settings:', {
-      hasCustomPages: albumSettings.customPages && albumSettings.customPages.length > 0,
-      customPagesCount: albumSettings.customPages?.length || 0
-    });
+    // console.log('Initializing pages from album settings:', {
+      // hasCustomPages: albumSettings.customPages && albumSettings.customPages.length > 0,
+      // customPagesCount: albumSettings.customPages?.length || 0
+    // });
 
     if (albumSettings.customPages && albumSettings.customPages.length > 0) {
       // Convert existing custom pages to our format
@@ -591,7 +591,7 @@ const PageCustomization: React.FC<PageCustomizationProps> = ({ albumSettings, up
         };
       });
       
-      console.log('Setting pages from customPages:', convertedPages.length);
+      // console.log('Setting pages from customPages:', convertedPages.length);
       setPages(convertedPages);
     } else {
       // Create a default blank page instead of creating one per photo
@@ -609,13 +609,13 @@ const PageCustomization: React.FC<PageCustomizationProps> = ({ albumSettings, up
         }
       ];
       
-      console.log('Setting default pages');
+      // console.log('Setting default pages');
       setPages(defaultPages);
     }
     // Set initialization flag to false after a short delay to allow state to update
     setTimeout(() => {
       setIsInitializing(false);
-      console.log('Initialization complete');
+      // console.log('Initialization complete');
     }, 100);
   }, [albumSettings.photos.length, albumSettings.customPages]); // Track both photos length and customPages changes
   
@@ -623,7 +623,7 @@ const PageCustomization: React.FC<PageCustomizationProps> = ({ albumSettings, up
   useEffect(() => {
     // Only save back to album settings if this change wasn't triggered by initialization
     if (pages.length > 0 && !isInitializing) {
-      console.log('Saving pages to album settings:', {
+      // console.log('Saving pages to album settings:', {
         pagesCount: pages.length,
         isInitializing
       });
@@ -915,7 +915,7 @@ const PageCustomization: React.FC<PageCustomizationProps> = ({ albumSettings, up
       }
       
       // Log for debugging
-      console.log('Updated page after element deletion:', updatedPages[pageIndex]);
+      // console.log('Updated page after element deletion:', updatedPages[pageIndex]);
       
       return updatedPages;
     });
@@ -1027,7 +1027,7 @@ const PageCustomization: React.FC<PageCustomizationProps> = ({ albumSettings, up
       };
       
       // Log for debugging
-      console.log('Auto-arranged photos with positions:', newPhotoPositions);
+      // console.log('Auto-arranged photos with positions:', newPhotoPositions);
       
       return updatedPages;
     });
@@ -1117,7 +1117,7 @@ const PageCustomization: React.FC<PageCustomizationProps> = ({ albumSettings, up
     
     // If no available slot, return
     if (nearestSlotIndex === -1) {
-      console.log('No available slots in this layout');
+      // console.log('No available slots in this layout');
       setNotification(`This layout has no available slots. Try a different layout or add a new page.`);
       return;
     }
@@ -1197,7 +1197,7 @@ const PageCustomization: React.FC<PageCustomizationProps> = ({ albumSettings, up
       }
       
       // Log for debugging
-      console.log('Updated photoPositions after drop:', updatedPages[pageIndex].photoPositions);
+      // console.log('Updated photoPositions after drop:', updatedPages[pageIndex].photoPositions);
       
       return updatedPages;
     });
@@ -1206,7 +1206,7 @@ const PageCustomization: React.FC<PageCustomizationProps> = ({ albumSettings, up
   // Handle photo drag start (simplified as most logic is handled by react-dnd)
   const handleDragStart = (photoId: string) => {
     // This function can remain minimal as react-dnd handles most of the drag state
-    console.log('Started dragging photo:', photoId);
+    // console.log('Started dragging photo:', photoId);
   };
 
   return (

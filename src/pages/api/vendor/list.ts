@@ -67,7 +67,7 @@ export default async function handler(
             userEmail = userData?.email || 'Unknown';
           }
         } catch (error) {
-          console.error(`Error fetching user ${userId}:`, error);
+          // console.error(`Error fetching user ${userId}:`, error);
         }
         
         return {
@@ -86,7 +86,7 @@ export default async function handler(
     });
 
   } catch (error: any) {
-    console.error('Error fetching vendor data:', error);
+    // console.error('Error fetching vendor data:', error);
     return res.status(500).json({ 
       error: error.message || 'Failed to fetch vendor data' 
     });

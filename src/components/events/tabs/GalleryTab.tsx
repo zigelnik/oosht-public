@@ -57,14 +57,14 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
         setImagePosts(fetchedPosts);
         setIsLoading(false);
       }, (error) => {
-        console.error("Error fetching image posts:", error);
+        // console.error("Error fetching image posts:", error);
         setError('Failed to load gallery images');
         setIsLoading(false);
       });
 
       return () => unsubscribe();
     } catch (error) {
-      console.error("Error in gallery effect:", error);
+      // console.error("Error in gallery effect:", error);
       setError('Failed to load gallery images');
       setIsLoading(false);
     }
@@ -125,10 +125,10 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
           });
           
           if (!deleteResponse.ok) {
-            console.warn('Failed to delete image from Cloudflare, but continuing with Firestore deletion');
+            // console.warn('Failed to delete image from Cloudflare, but continuing with Firestore deletion');
           }
         } catch (cloudflareError) {
-          console.warn('Error deleting from Cloudflare:', cloudflareError);
+          // console.warn('Error deleting from Cloudflare:', cloudflareError);
           // Continue with Firestore deletion even if Cloudflare deletion fails
         }
       }
@@ -153,7 +153,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       setPhotoToDelete(null);
       
     } catch (error) {
-      console.error('Error deleting photo:', error);
+      // console.error('Error deleting photo:', error);
       setError('Failed to delete photo');
     } finally {
       setIsDeleting(false);
@@ -187,7 +187,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       // Close modal
       setPhotoToHide(null);
     } catch (error) {
-      console.error('Error toggling hide status:', error);
+      // console.error('Error toggling hide status:', error);
       setError('Failed to update photo status');
     } finally {
       setIsTogglingHide(false);
@@ -217,7 +217,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       await navigator.clipboard.writeText(publicGalleryUrl);
       alert('כתובת הגלריה הועתקה ללוח!');
     } catch (err) {
-      console.error('Failed to copy URL:', err);
+      // console.error('Failed to copy URL:', err);
       // Fallback for older browsers
       const textArea = document.createElement('textarea');
       textArea.value = publicGalleryUrl;

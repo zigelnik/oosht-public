@@ -50,21 +50,21 @@ export default function VendorPortal() {
     setLoadingEvents(true);
     setError(null);
     try {
-      console.log('📊 Fetching events for userId:', user.uid);
+      // console.log('📊 Fetching events for userId:', user.uid);
       const response = await fetch(`/api/vendor/events?userId=${user.uid}`);
-      console.log('📊 Response status:', response.status);
+      // console.log('📊 Response status:', response.status);
       
       const data = await response.json();
-      console.log('📊 Response data:', data);
+      // console.log('📊 Response data:', data);
       
       if (!response.ok) {
         throw new Error(data.error || 'Failed to load events');
       }
       
       setEvents(data.events || []);
-      console.log('📊 Events loaded:', data.events?.length || 0);
+      // console.log('📊 Events loaded:', data.events?.length || 0);
     } catch (err: any) {
-      console.error('❌ Error loading vendor events:', err);
+      // console.error('❌ Error loading vendor events:', err);
       setError(err.message || 'Failed to load your events');
     } finally {
       setLoadingEvents(false);
@@ -77,10 +77,10 @@ export default function VendorPortal() {
     try {
       const response = await fetch(`/api/vendor/debug?userId=${user.uid}`);
       const data = await response.json();
-      console.log('🔍 DEBUG INFO:', data);
+      // console.log('🔍 DEBUG INFO:', data);
       alert('Debug info logged to console! Press F12 to view.');
     } catch (err) {
-      console.error('Debug error:', err);
+      // console.error('Debug error:', err);
     }
   };
 

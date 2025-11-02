@@ -49,7 +49,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         await updateDoc(eventRef, { moderationEnabled: checked });
       }
     } catch (err) {
-      console.error('Error updating moderation setting:', err);
+      // console.error('Error updating moderation setting:', err);
     }
   };
 
@@ -71,7 +71,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         await updateDoc(eventRef, { imageModerationEnabled: checked });
       }
     } catch (err) {
-      console.error('Error updating image moderation setting:', err);
+      // console.error('Error updating image moderation setting:', err);
     }
   };
 
@@ -93,7 +93,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         await updateDoc(eventRef, { profanityFilterEnabled: checked });
       }
     } catch (err) {
-      console.error('Error updating profanity filter setting:', err);
+      // console.error('Error updating profanity filter setting:', err);
     }
   };
 
@@ -133,7 +133,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
           setIsLoading(false);
         },
         (err) => {
-          console.error('Error fetching pending posts:', err);
+          // console.error('Error fetching pending posts:', err);
           setError('Failed to load pending posts');
           setIsLoading(false);
         }
@@ -142,7 +142,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
       // Cleanup subscription on unmount
       return () => unsubscribe();
     } catch (err: any) {
-      console.error('Error setting up pending posts listener:', err);
+      // console.error('Error setting up pending posts listener:', err);
       setError(err.message || 'Failed to load pending posts');
       setIsLoading(false);
     }
@@ -172,7 +172,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
 
       // Posts will automatically update via the real-time listener
     } catch (err: any) {
-      console.error('Error approving post:', err);
+      // console.error('Error approving post:', err);
       setError(err.message || 'Failed to approve post');
     } finally {
       setProcessing(null);
@@ -204,7 +204,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
 
       // Posts will automatically update via the real-time listener
     } catch (err: any) {
-      console.error('Error rejecting post:', err);
+      // console.error('Error rejecting post:', err);
       setError(err.message || 'Failed to reject post');
     } finally {
       setProcessing(null);
@@ -239,7 +239,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         await updateDoc(eventRef, { [field]: numValue });
       }
     } catch (err) {
-      console.error(`Error updating ${field}:`, err);
+      // console.error(`Error updating ${field}:`, err);
     }
   };
 
@@ -263,7 +263,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         await updateDoc(eventRef, { imageTransitionSpeed: numValue });
       }
     } catch (err) {
-      console.error('Error updating imageTransitionSpeed:', err);
+      // console.error('Error updating imageTransitionSpeed:', err);
     }
   };
 

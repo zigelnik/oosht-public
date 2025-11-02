@@ -137,7 +137,7 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
       }
       
     } catch (err: any) {
-      console.error('Error fetching event:', err);
+      // console.error('Error fetching event:', err);
       setError('Failed to load event details');
     } finally {
       setIsLoading(false);
@@ -154,7 +154,7 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
         liveFeedUrl: url
       });
     } catch (err: any) {
-      console.error('Error updating QR URL:', err);
+      // console.error('Error updating QR URL:', err);
       // Non-critical error, don't show to user
     }
   };

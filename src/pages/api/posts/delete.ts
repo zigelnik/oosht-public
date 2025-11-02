@@ -52,7 +52,7 @@ export default async function handler(
 
     return res.status(200).json({ success: true });
   } catch (error: any) {
-    console.error('Error deleting post:', error);
+    // console.error('Error deleting post:', error);
     return res.status(500).json({ 
       error: error.message || 'Failed to delete post' 
     });

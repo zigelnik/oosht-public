@@ -98,14 +98,14 @@ const LiveFeedPage = () => {
   // Check authentication status and handle guest flow
   useEffect(() => {
     // Add debugging for Safari issue
-    console.log('Auth Debug - authLoading:', authLoading, 'user:', !!user, 'profile:', !!profile);
+    // console.log('Auth Debug - authLoading:', authLoading, 'user:', !!user, 'profile:', !!profile);
     if (user) {
-      console.log('Auth Debug - user details:', {
-        uid: user.uid,
-        email: user.email,
-        isAnonymous: user.isAnonymous,
-        providerData: user.providerData
-      });
+      // console.log('Auth Debug - user details:', {
+        // uid: user.uid,
+        // email: user.email,
+        // isAnonymous: user.isAnonymous,
+        // providerData: user.providerData
+      // });
     }
     
     if (!authLoading) {
@@ -115,16 +115,16 @@ const LiveFeedPage = () => {
       
       // Special handling for Safari users who have auth state but no profile
       if (user && !user.isAnonymous && !profile) {
-        console.log('Safari Fix - User has auth state but no profile, signing out...');
+        // console.log('Safari Fix - User has auth state but no profile, signing out...');
         signOut(auth).catch(error => {
-          console.error('Error signing out:', error);
+          // console.error('Error signing out:', error);
         });
         return; // Exit early, let the auth state change trigger this effect again
       }
       
       setIsAuthenticated(isUserAuthenticated);
       
-      console.log('Auth Debug - Final isAuthenticated:', isUserAuthenticated);
+      // console.log('Auth Debug - Final isAuthenticated:', isUserAuthenticated);
       
       if (!isUserAuthenticated) {
         // For non-authenticated users or users without profiles, check if they have completed guest onboarding
@@ -207,26 +207,26 @@ const LiveFeedPage = () => {
             return;
           }
           
-          // Pass through other errors normally
-          originalConsoleError.apply(console, args);
-        };
-        
-        console.log('Starting NSFW model initialization...');
-        
-        // Attempt to load the model with the enhanced error suppression
-        const modelInitialized = await initNsfwModel();
-        
-        // Restore original error handler
-        console.error = originalConsoleError;
-        
-        if (modelInitialized) {
-          console.log('NSFW model initialized successfully');
-          setNsfwModelReady(true);
-        } else {
-          console.warn('NSFW model failed to initialize, content filtering will be disabled');
-        }
-      } catch (err) {
-        console.error('Failed to initialize NSFW model:', err);
+        // Pass through other errors normally
+        originalConsoleError.apply(console, args);
+      };
+      
+      // console.log('Starting NSFW model initialization...');
+      
+      // Attempt to load the model with the enhanced error suppression
+      const modelInitialized = await initNsfwModel();
+      
+      // Restore original error handler
+      console.error = originalConsoleError;
+      
+      if (modelInitialized) {
+        // console.log('NSFW model initialized successfully');
+        setNsfwModelReady(true);
+      } else {
+        // console.warn('NSFW model failed to initialize, content filtering will be disabled');
+      }
+    } catch (err) {
+      // console.error('Failed to initialize NSFW model:', err);
       }
     };
     
@@ -475,7 +475,7 @@ const LiveFeedPage = () => {
       // Ensure NSFW model is ready before checking
       try {
         if (nsfwModelReady) {
-          console.log('Performing NSFW check on selected image...');
+          // console.log('Performing NSFW check on selected image...');
           const nsfwCheckResult = await checkFileForNSFW(file);
           
           if (nsfwCheckResult.isNSFW) {
@@ -486,15 +486,15 @@ const LiveFeedPage = () => {
               fileInputRef.current.value = '';
             }
           } else if (nsfwCheckResult.error) {
-            console.warn('NSFW check completed with warning:', nsfwCheckResult.error);
+            // console.warn('NSFW check completed with warning:', nsfwCheckResult.error);
           } else {
-            console.log('NSFW check passed - image is appropriate');
+            // console.log('NSFW check passed - image is appropriate');
           }
         } else {
-          console.warn('NSFW model not ready, skipping content check');
+          // console.warn('NSFW model not ready, skipping content check');
         }
       } catch (err) {
-        console.error('Error during NSFW image check:', err);
+        // console.error('Error during NSFW image check:', err);
       } finally {
         setIsSending(false);
       }
@@ -803,15 +803,15 @@ const LiveFeedPage = () => {
       try {
         // Check if model files are available
         const modelStatus = await checkNsfwModelFiles();
-        console.log('NSFW model status:', modelStatus);
+        // console.log('NSFW model status:', modelStatus);
         
         if (!modelStatus.available) {
-          console.info('===== NSFW MODEL INSTALLATION INSTRUCTIONS =====');
-          console.info(getNsfwModelInstallInstructions());
-          console.info('===============================================');
+          // console.info('===== NSFW MODEL INSTALLATION INSTRUCTIONS =====');
+          // console.info(getNsfwModelInstallInstructions());
+          // console.info('===============================================');
         }
       } catch (error) {
-        console.error('Error checking model status:', error);
+        // console.error('Error checking model status:', error);
       }
     };
     

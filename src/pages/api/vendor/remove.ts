@@ -50,14 +50,14 @@ export default async function handler(
     // Delete the membership
     await membershipRef.delete();
 
-    console.log(`✅ Vendor removed: ${userId} from event ${eventId}`);
+    // console.log(`✅ Vendor removed: ${userId} from event ${eventId}`);
 
     return res.status(200).json({ 
       success: true
     });
 
   } catch (error: any) {
-    console.error('Error removing vendor:', error);
+    // console.error('Error removing vendor:', error);
     return res.status(500).json({ 
       error: error.message || 'Failed to remove vendor' 
     });

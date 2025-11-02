@@ -191,7 +191,7 @@ const AdminPanelPage: NextPage = () => {
       setPosts(postsData);
 
     } catch (err: any) {
-      console.error("Error fetching data:", err);
+      // console.error("Error fetching data:", err);
       setError("Failed to load data: " + err.message);
     } finally {
       setIsLoading(false);
@@ -248,7 +248,7 @@ const AdminPanelPage: NextPage = () => {
         throw new Error("Document not found");
       }
     } catch (err: any) {
-      console.error("Error fetching document:", err);
+      // console.error("Error fetching document:", err);
       setError("Failed to load document: " + err.message);
       // Reset editing state on error
       setIsEditing(false);
@@ -314,7 +314,7 @@ const AdminPanelPage: NextPage = () => {
       handleCancel(); // Use handleCancel to reset state
 
     } catch (err: any) {
-      console.error("Error updating document:", err);
+      // console.error("Error updating document:", err);
       setError("Failed to update document: " + err.message);
     } finally {
       setIsSaving(false);
@@ -370,7 +370,7 @@ const AdminPanelPage: NextPage = () => {
           );
           
           await Promise.all(deletionPromises);
-          console.log(`Deleted ${postsToDelete.length} posts associated with event ${eventId}`);
+          // console.log(`Deleted ${postsToDelete.length} posts associated with event ${eventId}`);
           
           // Update local posts state to remove the deleted posts
           setPosts(prev => prev.filter(post => post.eventId !== eventId));
@@ -422,7 +422,7 @@ const AdminPanelPage: NextPage = () => {
       }
 
     } catch (err: any) {
-      console.error("Error deleting document:", err);
+      // console.error("Error deleting document:", err);
       setError(`Failed to delete ${type.slice(0, -1)}: ${err.message}`);
     } finally {
       setIsDeleting(false);
@@ -681,7 +681,7 @@ const AdminPanelPage: NextPage = () => {
           deleteDoc(doc(db, 'posts', post.id))
         );
         await Promise.all(deletePostPromises);
-        console.log(`Deleted ${postsToDelete.length} posts associated with events`);
+        // console.log(`Deleted ${postsToDelete.length} posts associated with events`);
         
         // Update local posts state
         setPosts(prev => prev.filter(post => !Array.from(selectedEvents).includes(post.eventId)));
@@ -730,10 +730,10 @@ const AdminPanelPage: NextPage = () => {
       // Clear selection
       setSelectedEvents(new Set());
       
-      console.log(`Successfully deleted ${selectedEvents.size} events`);
+      // console.log(`Successfully deleted ${selectedEvents.size} events`);
       
     } catch (err: any) {
-      console.error("Error batch deleting events:", err);
+      // console.error("Error batch deleting events:", err);
       setError(`Failed to delete selected events: ${err.message}`);
     } finally {
       setIsBatchDeletingEvents(false);
@@ -793,10 +793,10 @@ const AdminPanelPage: NextPage = () => {
       // Clear selection
       setSelectedUsers(new Set());
       
-      console.log(`Successfully deleted ${selectedUsers.size} users`);
+      // console.log(`Successfully deleted ${selectedUsers.size} users`);
       
     } catch (err: any) {
-      console.error("Error batch deleting users:", err);
+      // console.error("Error batch deleting users:", err);
       setError(`Failed to delete selected users: ${err.message}`);
     } finally {
       setIsBatchDeletingUsers(false);
@@ -831,10 +831,10 @@ const AdminPanelPage: NextPage = () => {
       // Clear selection
       setSelectedUsers(new Set());
       
-      console.log(`Successfully updated ${selectedUsers.size} users to ${newRole}`);
+      // console.log(`Successfully updated ${selectedUsers.size} users to ${newRole}`);
       
     } catch (err: any) {
-      console.error("Error batch updating user roles:", err);
+      // console.error("Error batch updating user roles:", err);
       setError(`Failed to update selected users: ${err.message}`);
     } finally {
       setIsBatchProcessing(false);
@@ -894,10 +894,10 @@ const AdminPanelPage: NextPage = () => {
       setSelectedPosts(new Set());
       
       // Show success message (optional)
-      console.log(`Successfully deleted ${selectedPosts.size} posts`);
+      // console.log(`Successfully deleted ${selectedPosts.size} posts`);
       
     } catch (err: any) {
-      console.error("Error batch deleting posts:", err);
+      // console.error("Error batch deleting posts:", err);
       setError(`Failed to delete selected posts: ${err.message}`);
     } finally {
       setIsBatchDeleting(false);
@@ -926,10 +926,10 @@ const AdminPanelPage: NextPage = () => {
       // Clear selection
       setSelectedPosts(new Set());
       
-      console.log(`Successfully updated ${selectedPosts.size} posts to ${newStatus}`);
+      // console.log(`Successfully updated ${selectedPosts.size} posts to ${newStatus}`);
       
     } catch (err: any) {
-      console.error("Error batch updating posts:", err);
+      // console.error("Error batch updating posts:", err);
       setError(`Failed to update selected posts: ${err.message}`);
     } finally {
       setIsBatchProcessing(false);
@@ -962,9 +962,9 @@ const AdminPanelPage: NextPage = () => {
     try {
       await updateDoc(doc(db, 'users', userId), { role: newRole });
       setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
-      console.log(`Successfully updated user role to ${newRole}`);
+      // console.log(`Successfully updated user role to ${newRole}`);
     } catch (err: any) {
-      console.error("Error updating user role:", err);
+      // console.error("Error updating user role:", err);
       setError(`Failed to update user role: ${err.message}`);
     }
   };
@@ -974,9 +974,9 @@ const AdminPanelPage: NextPage = () => {
     try {
       await updateDoc(doc(db, 'posts', postId), { status: newStatus });
       setPosts(prev => prev.map(p => p.id === postId ? { ...p, status: newStatus } : p));
-      console.log(`Successfully updated post status to ${newStatus}`);
+      // console.log(`Successfully updated post status to ${newStatus}`);
     } catch (err: any) {
-      console.error("Error updating post status:", err);
+      // console.error("Error updating post status:", err);
       setError(`Failed to update post status: ${err.message}`);
     }
   };

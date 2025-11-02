@@ -43,10 +43,10 @@ async function sendInviteEmail(
   
   const acceptUrl = `${baseUrl}/vendor/accept?token=${token}`;
   
-  console.log('🔗 Invite link base URL:', baseUrl);
-  console.log('🔗 Request origin:', requestOrigin);
-  console.log('🔗 VERCEL_URL:', process.env.VERCEL_URL);
-  console.log('🔗 BASE_URL:', process.env.BASE_URL);
+  // console.log('🔗 Invite link base URL:', baseUrl);
+  // console.log('🔗 Request origin:', requestOrigin);
+  // console.log('🔗 VERCEL_URL:', process.env.VERCEL_URL);
+  // console.log('🔗 BASE_URL:', process.env.BASE_URL);
 
   try {
     // Create transporter using Gmail SMTP
@@ -116,10 +116,10 @@ ${acceptUrl}
       html: htmlContent,
     });
 
-    console.log('✅ Invite email sent successfully:', info.messageId);
-    console.log('📧 Email sent to:', email);
+    // console.log('✅ Invite email sent successfully:', info.messageId);
+    // console.log('📧 Email sent to:', email);
   } catch (error: any) {
-    console.error('❌ Error sending email via Gmail SMTP:', error);
+    // console.error('❌ Error sending email via Gmail SMTP:', error);
     throw new Error(`Failed to send invite email: ${error.message}`);
   }
 }
@@ -176,7 +176,7 @@ export default async function handler(
     try {
       await sendInviteEmail(email, token, eventId, requestOrigin);
     } catch (emailError) {
-      console.error('Error sending email:', emailError);
+      // console.error('Error sending email:', emailError);
       // Don't fail the entire request if email fails
       // The invite is still created in the database
     }
@@ -187,7 +187,7 @@ export default async function handler(
     });
 
   } catch (error: any) {
-    console.error('Error creating vendor invite:', error);
+    // console.error('Error creating vendor invite:', error);
     return res.status(500).json({ 
       error: error.message || 'Failed to create vendor invite' 
     });
