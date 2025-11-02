@@ -54,11 +54,17 @@ service cloud.firestore {
     match /posts/{postId} {
       allow read: if true; // Anyone can read posts
 
-      // Create posts: admins can create any, others need proper role and matching uploaderId
+      // Create posts: admins can create any, authenticated users with roles, or guests
       allow create: if isGlobalAdmin() ||
+                      // Authenticated users with event roles (OWNER, ADMIN, VENDOR_UPLOADER)
                       (request.auth != null &&
                        (hasEventRole(request.resource.data.eventId, ['OWNER','ADMIN','VENDOR_UPLOADER']) || isGlobalAdmin()) &&
-                       request.resource.data.uploaderId == request.auth.uid);
+                       request.resource.data.uploaderId == request.auth.uid) ||
+                      // Guests (authenticated or unauthenticated) - must have guestId and valid uploaderId
+                      (request.resource.data.guestId != null &&
+                       request.resource.data.guestId != '' &&
+                       (request.resource.data.uploaderId == null || 
+                        (request.auth != null && request.resource.data.uploaderId == request.auth.uid)));
 
       // Moderation by owner/admin/event creator, or vendors can update status (hide/unhide)
       allow update: if isGlobalAdmin() ||
