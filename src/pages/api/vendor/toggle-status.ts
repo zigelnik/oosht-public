@@ -52,14 +52,14 @@ export default async function handler(
       disabled: disabled
     });
 
-    console.log(`✅ Vendor ${disabled ? 'disabled' : 'enabled'}: ${userId} from event ${eventId}`);
+    // console.log(`✅ Vendor ${disabled ? 'disabled' : 'enabled'}: ${userId} from event ${eventId}`);
 
     return res.status(200).json({ 
       success: true
     });
 
   } catch (error: any) {
-    console.error('Error toggling vendor status:', error);
+    // console.error('Error toggling vendor status:', error);
     return res.status(500).json({ 
       error: error.message || 'Failed to update vendor status' 
     });

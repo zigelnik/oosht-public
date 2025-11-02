@@ -93,7 +93,7 @@ export default async function handler(
 
     return res.status(200).json({ posts });
   } catch (error: any) {
-    console.error('Error fetching pending posts:', error);
+    // console.error('Error fetching pending posts:', error);
     return res.status(500).json({ 
       error: error.message || 'Failed to fetch pending posts' 
     });

@@ -62,7 +62,7 @@ export const useAuth = (): AuthState => {
             };
           } else {
             // User doc doesn't exist in Firestore - incomplete account
-            console.warn("User document not found in Firestore for UID:", user.uid);
+            // console.warn("User document not found in Firestore for UID:", user.uid);
             setAuthState({ 
               user, 
               role: null, 
@@ -79,7 +79,7 @@ export const useAuth = (): AuthState => {
             };
           }
         } catch (error) {
-          console.error("Error fetching user role:", error);
+          // console.error("Error fetching user role:", error);
           // Handle error (e.g., Firestore permissions issue)
           setAuthState({ 
             user, 

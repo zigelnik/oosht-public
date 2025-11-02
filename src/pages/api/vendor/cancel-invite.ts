@@ -50,14 +50,14 @@ export default async function handler(
     // Delete the invite
     await inviteRef.delete();
 
-    console.log(`✅ Invite cancelled: ${inviteId} for ${inviteData?.email}`);
+    // console.log(`✅ Invite cancelled: ${inviteId} for ${inviteData?.email}`);
 
     return res.status(200).json({ 
       success: true
     });
 
   } catch (error: any) {
-    console.error('Error cancelling invite:', error);
+    // console.error('Error cancelling invite:', error);
     return res.status(500).json({ 
       error: error.message || 'Failed to cancel invite' 
     });

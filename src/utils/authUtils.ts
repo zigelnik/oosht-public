@@ -101,7 +101,7 @@ export const createAccountAfterOnboarding = async (): Promise<{ success: boolean
     return { success: true, user };
     
   } catch (error: any) {
-    console.error('Error creating account after onboarding:', error);
+    // console.error('Error creating account after onboarding:', error);
     
     // Handle specific Firebase errors
     if (error.code === 'auth/email-already-in-use') {

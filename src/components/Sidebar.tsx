@@ -35,7 +35,7 @@ const Sidebar: React.FC = () => {
 
   // --- Add this useEffect for logging ---
   useEffect(() => {
-    console.log("Sidebar Auth State:", { loading, user: !!user, role });
+    // console.log("Sidebar Auth State:", { loading, user: !!user, role });
   }, [loading, user, role]);
   // --- End of logging ---
 
@@ -43,13 +43,13 @@ const Sidebar: React.FC = () => {
   const handleLogout = async () => {
     try {
       await signOut(auth);
-      console.log("User signed out successfully");
+      // console.log("User signed out successfully");
       if (isMobile) {
         setIsOpen(false); // Close sidebar on logout only on mobile
       }
       router.push('/'); // Redirect to index page
     } catch (error) {
-      console.error("Error signing out: ", error);
+      // console.error("Error signing out: ", error);
       // Handle logout errors, e.g., display a message to the user
     }
   };
@@ -215,7 +215,7 @@ const Sidebar: React.FC = () => {
 
   // Add logging inside the return statement before the navItems.map
   if (user && !loading) { // Only log when relevant data might be present
-     console.log("Sidebar Rendering Nav Items:", navItems.map(item => item.label));
+    // console.log("Sidebar Rendering Nav Items:", navItems.map(item => item.label));
   }
 
   return (
