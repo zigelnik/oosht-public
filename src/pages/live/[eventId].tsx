@@ -350,6 +350,7 @@ const LiveFeedPage = () => {
           maxTextPostsPerGuest: eventData.maxTextPostsPerGuest ?? 5,
           maxPhotoPostsPerGuest: eventData.maxPhotoPostsPerGuest ?? 5,
           imageTransitionSpeed: eventData.imageTransitionSpeed ?? 2000,
+          profanityFilterEnabled: eventData.profanityFilterEnabled !== undefined ? eventData.profanityFilterEnabled : true,
           designSettings: eventData.designSettings || {
             theme: 'Default',
             primaryColor: '#4CAF50',
@@ -537,8 +538,8 @@ const LiveFeedPage = () => {
       return;
     }
     
-    // Check for profanity in the message and sender name
-    if (newMessage.trim()) {
+    // Check for profanity in the message and sender name (only if profanity filter is enabled)
+    if (event?.profanityFilterEnabled !== false && newMessage.trim()) {
       const messageModeration = moderateContent(newMessage.trim());
       if (!messageModeration.isClean) {
         setModerationError('Your message contains inappropriate content. Please revise and try again.');
@@ -546,10 +547,12 @@ const LiveFeedPage = () => {
       }
     }
     
-    const nameModeration = moderateContent(senderName.trim());
-    if (!nameModeration.isClean) {
-      setModerationError('Your name contains inappropriate content. Please change your name and try again.');
-      return;
+    if (event?.profanityFilterEnabled !== false) {
+      const nameModeration = moderateContent(senderName.trim());
+      if (!nameModeration.isClean) {
+        setModerationError('Your name contains inappropriate content. Please change your name and try again.');
+        return;
+      }
     }
     
     setIsSending(true);
@@ -658,8 +661,13 @@ const LiveFeedPage = () => {
     }
   };
 
-  // Check for profanity in real-time as user types
+  // Check for profanity in real-time as user types (only if profanity filter is enabled)
   useEffect(() => {
+    if (event?.profanityFilterEnabled === false) {
+      setProfanityWarning(null);
+      return;
+    }
+    
     if (newMessage.trim()) {
       const hasProfanity = containsProfanity(newMessage.trim());
       if (hasProfanity) {
@@ -670,7 +678,7 @@ const LiveFeedPage = () => {
     } else {
       setProfanityWarning(null);
     }
-  }, [newMessage]);
+  }, [newMessage, event?.profanityFilterEnabled]);
 
   // Function to handle temporary name input without submitting
   const handleTempNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {

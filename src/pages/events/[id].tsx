@@ -109,6 +109,7 @@ const EventPage = () => {
         maxTextPostsPerGuest: event.maxTextPostsPerGuest ?? 5,
         maxPhotoPostsPerGuest: event.maxPhotoPostsPerGuest ?? 5,
         imageTransitionSpeed: event.imageTransitionSpeed ?? 2000,
+        profanityFilterEnabled: event.profanityFilterEnabled !== undefined ? event.profanityFilterEnabled : true,
         designSettings: event.designSettings || defaultDesign
       });
       

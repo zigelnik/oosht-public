@@ -75,6 +75,28 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     }
   };
 
+  // Toggle the profanity filter setting
+  const handleToggleProfanityFilter = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { checked } = e.target;
+    // Update local form state to reflect immediately in the UI
+    handleInputChange({
+      target: {
+        name: 'profanityFilterEnabled',
+        value: checked,
+      },
+    } as unknown as React.ChangeEvent<HTMLInputElement>);
+
+    // Persist immediately so live page logic picks it up
+    try {
+      if (event?.id) {
+        const eventRef = doc(db, 'events', event.id);
+        await updateDoc(eventRef, { profanityFilterEnabled: checked });
+      }
+    } catch (err) {
+      console.error('Error updating profanity filter setting:', err);
+    }
+  };
+
   // Set up real-time listener for pending posts
   useEffect(() => {
     if (!event?.id) {
@@ -195,6 +217,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const maxTextPostsPerGuest = formData?.maxTextPostsPerGuest ?? event?.maxTextPostsPerGuest ?? 5;
   const maxPhotoPostsPerGuest = formData?.maxPhotoPostsPerGuest ?? event?.maxPhotoPostsPerGuest ?? 5;
   const imageTransitionSpeed = formData?.imageTransitionSpeed ?? event?.imageTransitionSpeed ?? 2000;
+  const profanityFilterEnabled = formData?.profanityFilterEnabled ?? event?.profanityFilterEnabled ?? true;
 
   // Handle limit changes
   const handleLimitChange = async (field: 'maxTextPostsPerGuest' | 'maxPhotoPostsPerGuest', value: number) => {
@@ -252,6 +275,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   };
 
   const sectionStyle: React.CSSProperties = {
+    direction: 'rtl',
     marginBottom: '30px'
   };
 
@@ -459,7 +483,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
           <div onClick={() => document.getElementById('moderationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right' }}>
             <strong>הפעל אישור הודעות טקסט</strong>
             <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
-              לחיצה על כפתור זה תאפשר לאשר הודעות טקסט ידנית לפני שהם עולות לממשק.
+              לחיצה על כפתור זה תאפשר לאשר הודעות טקסט ידנית לפני שהם עולות לממשק
             </p>
           </div>
         </div>
@@ -495,7 +519,43 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
           <div onClick={() => document.getElementById('imageModerationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right' }}>
             <strong>הפעל אישור העלאת תמונות</strong>
             <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
-              לחיצה על כפתור זה תאפשר לאשר תמונות ידנית לפני שהם עולות לממשק.
+              לחיצה על כפתור זה תאפשר לאשר תמונות ידנית לפני שהם עולות לממשק
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Profanity Filter Toggle */}
+      <div style={sectionStyle}>
+        <div style={toggleContainerStyle}>
+          <div style={toggleStyle}>
+            <input
+              type="checkbox"
+              style={toggleInputStyle}
+              checked={profanityFilterEnabled}
+              onChange={handleToggleProfanityFilter}
+              id="profanityFilterToggle"
+            />
+            <label 
+              htmlFor="profanityFilterToggle" 
+              style={{ 
+                position: 'absolute', 
+                top: 0, 
+                left: 0, 
+                right: 0, 
+                bottom: 0, 
+                cursor: 'pointer' 
+              }}
+            >
+              <span style={toggleSliderStyle(profanityFilterEnabled)}>
+                <span style={sliderBeforeStyle(profanityFilterEnabled)}></span>
+              </span>
+            </label>
+          </div>
+          <div onClick={() => document.getElementById('profanityFilterToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right' }}>
+            <strong>הפעל סינון תוכן גס</strong>
+            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
+              סינון אוטומטי של הודעות המכילות שפה גסה או תוכן לא הולם
             </p>
           </div>
         </div>
@@ -506,7 +566,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         <h3 style={{ marginBottom: '15px' }}>הגבלות העלאה לאורחים</h3>
         <div style={{ ...toggleContainerStyle, flexDirection: 'column', alignItems: 'flex-start', gap: '15px' }}>
           <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
-            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', flex: 1 }}>
+            <label style={{direction: 'rtl', fontSize: '16px', fontWeight: 'bold', textAlign: 'right', flex: 1 }}>
               מספר מקסימלי של הודעות טקסט לאורח:
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', direction: 'ltr' }}>

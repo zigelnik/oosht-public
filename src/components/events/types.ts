@@ -21,6 +21,7 @@ export interface EventData {
   maxTextPostsPerGuest?: number;
   maxPhotoPostsPerGuest?: number;
   imageTransitionSpeed?: number; // in milliseconds
+  profanityFilterEnabled?: boolean;
 }
 
 export interface DesignSettings {
@@ -45,6 +46,7 @@ export interface EventFormData {
   maxTextPostsPerGuest?: number;
   maxPhotoPostsPerGuest?: number;
   imageTransitionSpeed?: number; // in milliseconds
+  profanityFilterEnabled?: boolean;
   designSettings: DesignSettings;
 }
 

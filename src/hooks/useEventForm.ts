@@ -200,6 +200,7 @@ export const useEventForm = (
         maxTextPostsPerGuest: formData.maxTextPostsPerGuest ?? 5,
         maxPhotoPostsPerGuest: formData.maxPhotoPostsPerGuest ?? 5,
         imageTransitionSpeed: formData.imageTransitionSpeed ?? 2000,
+        profanityFilterEnabled: formData.profanityFilterEnabled !== undefined ? formData.profanityFilterEnabled : true,
         designSettings: {
           ...formData.designSettings,
           logoUrl,
@@ -221,6 +222,7 @@ export const useEventForm = (
         maxTextPostsPerGuest: formData.maxTextPostsPerGuest ?? 5,
         maxPhotoPostsPerGuest: formData.maxPhotoPostsPerGuest ?? 5,
         imageTransitionSpeed: formData.imageTransitionSpeed ?? 2000,
+        profanityFilterEnabled: formData.profanityFilterEnabled !== undefined ? formData.profanityFilterEnabled : true,
         designSettings: {
           ...formData.designSettings,
           logoUrl,

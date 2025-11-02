@@ -19,6 +19,7 @@ export interface EventData {
   maxTextPostsPerGuest?: number;
   maxPhotoPostsPerGuest?: number;
   imageTransitionSpeed?: number; // in milliseconds
+  profanityFilterEnabled?: boolean;
   designSettings?: {
     theme: string;
     primaryColor: string;
