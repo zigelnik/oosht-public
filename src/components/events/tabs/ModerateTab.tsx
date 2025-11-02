@@ -565,51 +565,49 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
       <div style={sectionStyle}>
         <h3 style={{ marginBottom: '15px' }}>הגבלות העלאה לאורחים</h3>
         <div style={{ ...toggleContainerStyle, flexDirection: 'column', alignItems: 'flex-start', gap: '15px' }}>
-          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
-            <label style={{direction: 'rtl', fontSize: '16px', fontWeight: 'bold', textAlign: 'right', flex: 1 }}>
+          <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl' }}>
+            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right' }}>
               מספר מקסימלי של הודעות טקסט לאורח:
             </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', direction: 'ltr' }}>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                value={maxTextPostsPerGuest}
-                onChange={(e) => handleLimitChange('maxTextPostsPerGuest', parseInt(e.target.value) || 0)}
-                style={{
-                  width: '80px',
-                  padding: '8px 12px',
-                  border: '1px solid #ddd',
-                  borderRadius: '4px',
-                  fontSize: '16px',
-                  textAlign: 'center'
-                }}
-              />
-              <span style={{ fontSize: '14px', color: '#666' }}>הודעות</span>
-            </div>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={maxTextPostsPerGuest}
+              onChange={(e) => handleLimitChange('maxTextPostsPerGuest', parseInt(e.target.value) || 0)}
+              style={{
+                width: '80px',
+                padding: '8px 12px',
+                border: '1px solid #ddd',
+                borderRadius: '4px',
+                fontSize: '16px',
+                textAlign: 'center',
+                direction: 'ltr'
+              }}
+            />
+            <span style={{ fontSize: '14px', color: '#666' }}>הודעות</span>
           </div>
-          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
-            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', flex: 1 }}>
+          <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl' }}>
+            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right' }}>
               מספר מקסימלי של תמונות לאורח:
             </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', direction: 'ltr' }}>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                value={maxPhotoPostsPerGuest}
-                onChange={(e) => handleLimitChange('maxPhotoPostsPerGuest', parseInt(e.target.value) || 0)}
-                style={{
-                  width: '80px',
-                  padding: '8px 12px',
-                  border: '1px solid #ddd',
-                  borderRadius: '4px',
-                  fontSize: '16px',
-                  textAlign: 'center'
-                }}
-              />
-              <span style={{ fontSize: '14px', color: '#666' }}>תמונות</span>
-            </div>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={maxPhotoPostsPerGuest}
+              onChange={(e) => handleLimitChange('maxPhotoPostsPerGuest', parseInt(e.target.value) || 0)}
+              style={{
+                width: '80px',
+                padding: '8px 12px',
+                border: '1px solid #ddd',
+                borderRadius: '4px',
+                fontSize: '16px',
+                textAlign: 'center',
+                direction: 'ltr'
+              }}
+            />
+            <span style={{ fontSize: '14px', color: '#666' }}>תמונות</span>
           </div>
           <p style={{ margin: '0', fontSize: '13px', color: '#666', textAlign: 'right', width: '100%' }}>
             הערכים שתגדיר כאן יוצגו במסך ההסבר לאורחים בעת הכניסה ללייב צ'אט.
@@ -621,32 +619,31 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
       <div style={sectionStyle}>
         <h3 style={{ marginBottom: '15px' }}>מהירות מעבר בין תמונות</h3>
         <div style={{ ...toggleContainerStyle, flexDirection: 'column', alignItems: 'flex-start', gap: '15px' }}>
-          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
-            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', flex: 1 }}>
+          <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl' }}>
+            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right' }}>
               זמן מעבר בין תמונות (שניות):
             </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', direction: 'ltr' }}>
-              <input
-                type="number"
-                min="0.5"
-                max="30"
-                step="0.5"
-                value={(imageTransitionSpeed / 1000).toFixed(1)}
-                onChange={(e) => {
-                  const seconds = parseFloat(e.target.value) || 2;
-                  handleTransitionSpeedChange(seconds * 1000); // Convert to milliseconds
-                }}
-                style={{
-                  width: '80px',
-                  padding: '8px 12px',
-                  border: '1px solid #ddd',
-                  borderRadius: '4px',
-                  fontSize: '16px',
-                  textAlign: 'center'
-                }}
-              />
-              <span style={{ fontSize: '14px', color: '#666' }}>שניות</span>
-            </div>
+            <input
+              type="number"
+              min="0.5"
+              max="30"
+              step="0.5"
+              value={(imageTransitionSpeed / 1000).toFixed(1)}
+              onChange={(e) => {
+                const seconds = parseFloat(e.target.value) || 2;
+                handleTransitionSpeedChange(seconds * 1000); // Convert to milliseconds
+              }}
+              style={{
+                width: '80px',
+                padding: '8px 12px',
+                border: '1px solid #ddd',
+                borderRadius: '4px',
+                fontSize: '16px',
+                textAlign: 'center',
+                direction: 'ltr'
+              }}
+            />
+            <span style={{ fontSize: '14px', color: '#666' }}>שניות</span>
           </div>
           <p style={{ margin: '0', fontSize: '13px', color: '#666', textAlign: 'right', width: '100%' }}>
             הגדר את הזמן בין מעברי תמונות בקרוסלה. טווח: 0.5 עד 30 שניות (ברירת מחדל: 2 שניות).
