@@ -17,7 +17,7 @@ import {
   serverTimestamp 
 } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
-import { moderateContent } from '@/utils/profanityFilter';
+import { moderateContent, containsProfanity } from '@/utils/profanityFilter';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
   checkFileForNSFW, 
@@ -93,6 +93,7 @@ const LiveFeedPage = () => {
   const [remainingPosts, setRemainingPosts] = useState(5); // Default 5 text posts per guest
   const [remainingPhotoPosts, setRemainingPhotoPosts] = useState(5); // Default 5 photo posts per guest
   const [isChatHidden, setIsChatHidden] = useState(false);
+  const [profanityWarning, setProfanityWarning] = useState<string | null>(null);
 
   // Check authentication status and handle guest flow
   useEffect(() => {
@@ -637,6 +638,7 @@ const LiveFeedPage = () => {
       
       // Clear input fields
       setNewMessage('');
+      setProfanityWarning(null);
       clearSelectedImage();
       
     } catch (err) {
@@ -655,6 +657,20 @@ const LiveFeedPage = () => {
       setIsModalOpen(false);
     }
   };
+
+  // Check for profanity in real-time as user types
+  useEffect(() => {
+    if (newMessage.trim()) {
+      const hasProfanity = containsProfanity(newMessage.trim());
+      if (hasProfanity) {
+        setProfanityWarning('ההודעה שלך מכילה תוכן לא הולם. אנא שנה את הטקסט.');
+      } else {
+        setProfanityWarning(null);
+      }
+    } else {
+      setProfanityWarning(null);
+    }
+  }, [newMessage]);
 
   // Function to handle temporary name input without submitting
   const handleTempNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -991,7 +1007,7 @@ const LiveFeedPage = () => {
             <button 
               className={styles.mobileInputBarButton}
               onClick={handleSendMessage}
-              disabled={isSending || (!newMessage.trim() && !selectedImage) || (!isAuthenticated && remainingPosts <= 0)}
+              disabled={isSending || (!newMessage.trim() && !selectedImage) || (!isAuthenticated && remainingPosts <= 0) || !!profanityWarning}
               aria-label="Send message"
             >
               <img 
@@ -1012,14 +1028,34 @@ const LiveFeedPage = () => {
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
                 onKeyPress={(e) => {
-                  if (e.key === 'Enter' && newMessage.trim() && (!isAuthenticated ? remainingPosts > 0 : true)) {
+                  if (e.key === 'Enter' && newMessage.trim() && (!isAuthenticated ? remainingPosts > 0 : true) && !profanityWarning) {
                     handleSendMessage(e as any);
                   }
                 }}
                 placeholder="מה תאחלו?"
                 disabled={isSending || (!isAuthenticated && remainingPosts <= 0)}
+                style={{
+                  border: profanityWarning ? '2px solid #e74c3c' : undefined,
+                  backgroundColor: profanityWarning ? '#fff5f5' : undefined
+                }}
               />
-              {!isAuthenticated && (
+              {profanityWarning && (
+                <div style={{
+                  fontSize: '11px',
+                  color: '#e74c3c',
+                  textAlign: 'right',
+                  marginRight: '8px',
+                  marginTop: '2px',
+                  fontWeight: '500',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}>
+                  <span>⚠️</span>
+                  <span>{profanityWarning}</span>
+                </div>
+              )}
+              {!isAuthenticated && !profanityWarning && (
                 <div style={{
                   fontSize: '12px',
                   textAlign: 'right',
