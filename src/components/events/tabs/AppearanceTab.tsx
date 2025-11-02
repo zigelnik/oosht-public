@@ -196,7 +196,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
       case 'אלגנטית':
         return '/assets/theme_elegant.svg';
       default:
-        return '/assets/theme_energetic.svg';
+        return '/assets/theme_classic.svg';
     }
   };
 
