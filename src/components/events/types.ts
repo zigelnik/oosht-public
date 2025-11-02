@@ -17,6 +17,7 @@ export interface EventData {
   liveFeedUrl?: string;
   designSettings?: DesignSettings;
   moderationEnabled?: boolean;
+  imageModerationEnabled?: boolean;
 }
 
 export interface DesignSettings {
@@ -37,6 +38,7 @@ export interface EventFormData {
   type: string;
   location: string;
   moderationEnabled?: boolean;
+  imageModerationEnabled?: boolean;
   designSettings: DesignSettings;
 }
 

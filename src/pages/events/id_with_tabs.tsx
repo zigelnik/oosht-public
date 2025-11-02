@@ -94,6 +94,7 @@ const EventPage = () => {
         type: event.type,
         location: event.location,
         moderationEnabled: event.moderationEnabled || false,
+        imageModerationEnabled: event.imageModerationEnabled || false,
         designSettings: event.designSettings || defaultDesign
       });
       

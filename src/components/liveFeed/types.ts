@@ -15,6 +15,7 @@ export interface EventData {
   location: string;
   liveFeedUrl?: string;
   moderationEnabled?: boolean;
+  imageModerationEnabled?: boolean;
   designSettings?: {
     theme: string;
     primaryColor: string;

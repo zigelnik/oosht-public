@@ -3,9 +3,12 @@
  * 
  * This component provides functionality for event managers to moderate posts.
  * It includes:
- * - A toggle to enable/disable post approval requirements
- * - A list of ALL pending posts (vendor and guest) awaiting approval
+ * - A toggle to enable/disable text post approval requirements
+ * - A toggle to enable/disable image upload approval requirements
+ * - A real-time list of ALL pending posts (vendor and guest) awaiting approval
  * - Functions to approve or reject posts with thumbnails
+ * 
+ * Note: Uses Firestore real-time listeners to automatically update when new posts are pending
  */
 
 import React, { useState, useEffect } from 'react';
@@ -28,7 +31,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const [processing, setProcessing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Toggle the moderation setting
+  // Toggle the moderation setting for text posts
   const handleToggleModeration = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const { checked } = e.target;
     // Update local form state to reflect immediately in the UI
@@ -50,36 +53,78 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     }
   };
 
-  // Fetch pending posts using API
-  const loadPendingPosts = async () => {
-    if (!event?.id || !user?.uid) {
-      setIsLoading(false);
-      return;
-    }
-    
-    setIsLoading(true);
-    setError(null);
+  // Toggle the image moderation setting
+  const handleToggleImageModeration = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { checked } = e.target;
+    // Update local form state to reflect immediately in the UI
+    handleInputChange({
+      target: {
+        name: 'imageModerationEnabled',
+        value: checked,
+      },
+    } as unknown as React.ChangeEvent<HTMLInputElement>);
+
+    // Persist immediately so live page logic picks it up
     try {
-      const response = await fetch(`/api/posts/pending?eventId=${event.id}&userId=${user.uid}`);
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || 'Failed to load pending posts');
+      if (event?.id) {
+        const eventRef = doc(db, 'events', event.id);
+        await updateDoc(eventRef, { imageModerationEnabled: checked });
       }
-      const data = await response.json();
-      setPendingPosts(data.posts || []);
-    } catch (err: any) {
-      console.error('Error loading pending posts:', err);
-      setError(err.message || 'Failed to load pending posts');
-    } finally {
-      setIsLoading(false);
+    } catch (err) {
+      console.error('Error updating image moderation setting:', err);
     }
   };
 
+  // Set up real-time listener for pending posts
   useEffect(() => {
-    if (user?.uid && event?.id) {
-      loadPendingPosts();
+    if (!event?.id) {
+      setIsLoading(false);
+      return;
     }
-  }, [event?.id, user?.uid]);
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      // Create a real-time query for pending posts
+      const postsRef = collection(db, 'posts');
+      const pendingPostsQuery = query(
+        postsRef,
+        where('eventId', '==', event.id),
+        where('status', '==', 'pending'),
+        orderBy('createdAt', 'desc')
+      );
+
+      // Set up real-time listener
+      const unsubscribe = onSnapshot(
+        pendingPostsQuery,
+        (snapshot) => {
+          const fetchedPosts: Post[] = [];
+          snapshot.forEach((doc) => {
+            const data = doc.data();
+            fetchedPosts.push({
+              id: doc.id,
+              ...data
+            } as Post);
+          });
+          setPendingPosts(fetchedPosts);
+          setIsLoading(false);
+        },
+        (err) => {
+          console.error('Error fetching pending posts:', err);
+          setError('Failed to load pending posts');
+          setIsLoading(false);
+        }
+      );
+
+      // Cleanup subscription on unmount
+      return () => unsubscribe();
+    } catch (err: any) {
+      console.error('Error setting up pending posts listener:', err);
+      setError(err.message || 'Failed to load pending posts');
+      setIsLoading(false);
+    }
+  }, [event?.id]);
 
   // Handle approving a post
   const handleApprovePost = async (postId: string) => {
@@ -103,8 +148,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         throw new Error(data.error || 'Failed to approve post');
       }
 
-      // Reload pending posts
-      await loadPendingPosts();
+      // Posts will automatically update via the real-time listener
     } catch (err: any) {
       console.error('Error approving post:', err);
       setError(err.message || 'Failed to approve post');
@@ -136,8 +180,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         throw new Error(data.error || 'Failed to reject post');
       }
 
-      // Reload pending posts
-      await loadPendingPosts();
+      // Posts will automatically update via the real-time listener
     } catch (err: any) {
       console.error('Error rejecting post:', err);
       setError(err.message || 'Failed to reject post');
@@ -148,6 +191,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
 
   // Derived state
   const moderationEnabled = formData?.moderationEnabled ?? event?.moderationEnabled ?? false;
+  const imageModerationEnabled = formData?.imageModerationEnabled ?? event?.imageModerationEnabled ?? false;
 
   // Styles
   const containerStyle: React.CSSProperties = {
@@ -185,30 +229,30 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     height: 0
   };
 
-  const toggleSliderStyle: React.CSSProperties = {
+  const toggleSliderStyle = (enabled: boolean): React.CSSProperties => ({
     position: 'absolute',
     cursor: 'pointer',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: moderationEnabled ? '#4CAF50' : '#ccc',
+    backgroundColor: enabled ? '#4CAF50' : '#ccc',
     transition: '0.4s',
     borderRadius: '34px',
     opacity: 1
-  };
+  });
 
-  const sliderBeforeStyle: React.CSSProperties = {
+  const sliderBeforeStyle = (enabled: boolean): React.CSSProperties => ({
     position: 'absolute',
     content: '""',
     height: '22px',
     width: '22px',
-    left: moderationEnabled ? '34px' : '4px',
+    left: enabled ? '34px' : '4px',
     bottom: '4px',
     backgroundColor: 'white',
     transition: '0.4s',
     borderRadius: '50%'
-  };
+  });
 
   const gridContainerStyle: React.CSSProperties = {
     display: 'grid',
@@ -334,7 +378,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
 
   return (
     <div style={containerStyle}>
-      {/* Moderation Toggle */}
+      {/* Text Posts Moderation Toggle */}
       <div style={sectionStyle}>
         <div style={toggleContainerStyle}>
           <div style={toggleStyle}>
@@ -356,15 +400,51 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
                 cursor: 'pointer' 
               }}
             >
-              <span style={toggleSliderStyle}>
-                <span style={sliderBeforeStyle}></span>
+              <span style={toggleSliderStyle(moderationEnabled)}>
+                <span style={sliderBeforeStyle(moderationEnabled)}></span>
               </span>
             </label>
           </div>
           <div onClick={() => document.getElementById('moderationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right' }}>
-            <strong>הפעל אישור פוסטים</strong>
+            <strong>הפעל אישור הודעות טקסט</strong>
             <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
-              לחיצה על כפתור זה תאפשר לאשר פוסטים ידנית לפני שהם עולים לממשק.
+              לחיצה על כפתור זה תאפשר לאשר הודעות טקסט ידנית לפני שהם עולות לממשק.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Image Uploads Moderation Toggle */}
+      <div style={sectionStyle}>
+        <div style={toggleContainerStyle}>
+          <div style={toggleStyle}>
+            <input
+              type="checkbox"
+              style={toggleInputStyle}
+              checked={imageModerationEnabled}
+              onChange={handleToggleImageModeration}
+              id="imageModerationToggle"
+            />
+            <label 
+              htmlFor="imageModerationToggle" 
+              style={{ 
+                position: 'absolute', 
+                top: 0, 
+                left: 0, 
+                right: 0, 
+                bottom: 0, 
+                cursor: 'pointer' 
+              }}
+            >
+              <span style={toggleSliderStyle(imageModerationEnabled)}>
+                <span style={sliderBeforeStyle(imageModerationEnabled)}></span>
+              </span>
+            </label>
+          </div>
+          <div onClick={() => document.getElementById('imageModerationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right' }}>
+            <strong>הפעל אישור העלאת תמונות</strong>
+            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
+              לחיצה על כפתור זה תאפשר לאשר תמונות ידנית לפני שהם עולות לממשק.
             </p>
           </div>
         </div>

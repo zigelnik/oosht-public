@@ -344,6 +344,7 @@ const LiveFeedPage = () => {
           location: eventData.location,
           liveFeedUrl: eventData.liveFeedUrl,
           moderationEnabled: eventData.moderationEnabled || false,
+          imageModerationEnabled: eventData.imageModerationEnabled || false,
           designSettings: eventData.designSettings || {
             theme: 'Default',
             primaryColor: '#4CAF50',
@@ -590,7 +591,10 @@ const LiveFeedPage = () => {
       }
       
       // Check if moderation is enabled for this event
-      const isModerated = event?.moderationEnabled === true;
+      // For text posts, use moderationEnabled; for image posts, use imageModerationEnabled
+      const isModerated = postType === 'image' 
+        ? (event?.imageModerationEnabled === true)
+        : (event?.moderationEnabled === true);
       
       // Set the appropriate status based on moderation setting
       const postStatus = isModerated ? 'pending' : 'approved';
@@ -619,7 +623,10 @@ const LiveFeedPage = () => {
       
       // Show notification if post is pending approval
       if (isModerated) {
-        setModerationError("Your post has been submitted and is awaiting approval from the event manager.");
+        const moderationMessage = postType === 'image' 
+          ? "התמונה נשלחה וממתינה לאישור מהמנהל."
+          : "ההודעה נשלחה וממתינה לאישור מהמנהל.";
+        setModerationError(moderationMessage);
         // Wait 3 seconds before clearing the moderation message to ensure it's seen
         setTimeout(() => setModerationError(null), 3000);
       }
