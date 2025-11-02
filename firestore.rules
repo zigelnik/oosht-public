@@ -64,8 +64,13 @@ service cloud.firestore {
                       (hasEventRole(resource.data.eventId, ['VENDOR_UPLOADER']) && 
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
 
-      // Hard delete via privileged function only
-      allow delete: if false;
+      // Allow delete by event owners/admins/creators or global admin
+      // Vendors can only delete their own posts
+      allow delete: if isGlobalAdmin() ||
+                      hasEventRole(resource.data.eventId, ['OWNER','ADMIN']) ||
+                      isEventCreator(resource.data.eventId) ||
+                      (hasEventRole(resource.data.eventId, ['VENDOR_UPLOADER']) && 
+                       resource.data.uploaderId == request.auth.uid);
     }
 
     // Rules for the 'albums' collection
