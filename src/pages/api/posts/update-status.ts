@@ -88,7 +88,7 @@ export default async function handler(
 
     return res.status(200).json({ success: true });
   } catch (error: any) {
-    console.error('Error updating post status:', error);
+    // console.error('Error updating post status:', error);
     return res.status(500).json({ 
       error: error.message || 'Failed to update post status' 
     });

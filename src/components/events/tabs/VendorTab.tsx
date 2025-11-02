@@ -67,7 +67,7 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
       setInvites(data.invites || []);
       setVendors(data.vendors || []);
     } catch (err: any) {
-      console.error('Error loading vendor data:', err);
+      // console.error('Error loading vendor data:', err);
       setError(err.message || 'Failed to load vendor information');
     } finally {
       setLoadingData(false);
@@ -118,7 +118,7 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
       // Clear success message after 5 seconds
       setTimeout(() => setSuccess(null), 5000);
     } catch (err: any) {
-      console.error('Error sending invite:', err);
+      // console.error('Error sending invite:', err);
       setError(err.message || 'Failed to send invite');
     } finally {
       setLoading(false);
@@ -147,7 +147,7 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
       }
       return 'N/A';
     } catch (error) {
-      console.error('Error formatting date:', error, timestamp);
+      // console.error('Error formatting date:', error, timestamp);
       return 'N/A';
     }
   };
@@ -170,7 +170,7 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
       
       return now > expiresAt;
     } catch (error) {
-      console.error('Error checking expiration:', error);
+      // console.error('Error checking expiration:', error);
       return false;
     }
   };
@@ -213,7 +213,7 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
       // Clear success message after 5 seconds
       setTimeout(() => setSuccess(null), 5000);
     } catch (err: any) {
-      console.error('Error removing vendor:', err);
+      // console.error('Error removing vendor:', err);
       setError(err.message || 'Failed to remove vendor');
     }
   };
@@ -249,7 +249,7 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
       // Clear success message after 5 seconds
       setTimeout(() => setSuccess(null), 5000);
     } catch (err: any) {
-      console.error('Error canceling invite:', err);
+      // console.error('Error canceling invite:', err);
       setError(err.message || 'Failed to cancel invite');
     }
   };
@@ -288,7 +288,7 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
       // Clear success message after 5 seconds
       setTimeout(() => setSuccess(null), 5000);
     } catch (err: any) {
-      console.error('Error toggling vendor status:', err);
+      // console.error('Error toggling vendor status:', err);
       setError(err.message || 'Failed to update vendor status');
     }
   };

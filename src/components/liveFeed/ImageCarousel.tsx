@@ -7,30 +7,43 @@ import React, { useState, useEffect } from 'react';
 import { ImageCarouselProps } from './types';
 import styles from './ImageCarousel.module.css';
 
-const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, isChatHidden }: ImageCarouselProps) => {
+const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, isChatHidden, imageTransitionSpeed = 2000 }: ImageCarouselProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isSlideShowPaused, setIsSlideShowPaused] = useState(false);
+
+  // Filter out hidden posts - only show approved posts
+  const visibleImagePosts = imagePosts.filter(post => post.status === 'approved');
+
+  // Reset index when visible posts change
+  useEffect(() => {
+    setCurrentImageIndex(prevIndex => {
+      if (visibleImagePosts.length > 0 && prevIndex >= visibleImagePosts.length) {
+        return 0;
+      }
+      return prevIndex;
+    });
+  }, [visibleImagePosts.length]);
 
   // Set up slideshow for images
   useEffect(() => {
     // Don't set up slideshow if no images or if paused
-    if (imagePosts.length === 0 || isSlideShowPaused) return;
+    if (visibleImagePosts.length === 0 || isSlideShowPaused) return;
     
-    // Create interval to advance images every 2 seconds
+    // Create interval to advance images using the configured transition speed
     const slideshowInterval = setInterval(() => {
-      setCurrentImageIndex(prevIndex => (prevIndex + 1) % imagePosts.length);
-    }, 2000);
+      setCurrentImageIndex(prevIndex => (prevIndex + 1) % visibleImagePosts.length);
+    }, imageTransitionSpeed);
     
     // Cleanup interval on unmount or when dependencies change
     return () => clearInterval(slideshowInterval);
-  }, [imagePosts.length, isSlideShowPaused]);
+  }, [visibleImagePosts.length, isSlideShowPaused, imageTransitionSpeed]);
 
   // Toggle slideshow play/pause
   const toggleSlideshow = () => {
     setIsSlideShowPaused(!isSlideShowPaused);
   };
 
-  if (imagePosts.length === 0) {
+  if (visibleImagePosts.length === 0) {
     return (
       <div className={`${styles.carouselContainer} ${isChatHidden ? styles.fullWidth : ''}`}>
         <div className={styles.noImages}>
@@ -40,7 +53,7 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, i
     );
   }
 
-  const currentImage = imagePosts[currentImageIndex];
+  const currentImage = visibleImagePosts[currentImageIndex];
 
   // Styles
   const carouselContainerStyle: React.CSSProperties = {
@@ -50,7 +63,7 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, i
     bottom: 0,
     width: '70%',
     backgroundColor: '#000',
-    display: imagePosts.length > 0 ? 'flex' : 'none',
+    display: visibleImagePosts.length > 0 ? 'flex' : 'none',
     flexDirection: 'column',
     padding: '0',
     margin: 0,
@@ -103,7 +116,7 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, i
     borderRadius: '20px',
     cursor: 'pointer',
     fontSize: '16px',
-    display: imagePosts.length > 1 ? 'block' : 'none',
+      display: visibleImagePosts.length > 1 ? 'block' : 'none',
     margin: '0 10px',
     fontWeight: 'bold'
   };

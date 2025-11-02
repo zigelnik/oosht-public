@@ -162,14 +162,14 @@ const SharedAlbumPage = () => {
       try {
         setLoading(true);
         setError(null);
-        console.log('Fetching shared album with ID:', albumId);
+        // console.log('Fetching shared album with ID:', albumId);
 
         // First try: Check localStorage for fallback data
         if (typeof window !== 'undefined') {
           const fallbackData = localStorage.getItem(`temp_album_${albumId}`);
           if (fallbackData) {
             try {
-              console.log('Found fallback data in localStorage');
+              // console.log('Found fallback data in localStorage');
               const parsedData = JSON.parse(fallbackData);
               setAlbum({
                 eventId: parsedData.eventId,
@@ -193,19 +193,19 @@ const SharedAlbumPage = () => {
               setLoading(false);
               return;
             } catch (e) {
-              console.error('Error parsing fallback data:', e);
+              // console.error('Error parsing fallback data:', e);
             }
           }
         }
 
         // Try Firestore if fallback didn't work
         try {
-          console.log('Attempting to fetch from albums collection');
+          // console.log('Attempting to fetch from albums collection');
           // Get the album data from the albums collection directly
           const albumDoc = await getDoc(doc(db, 'albums', albumId as string));
           
           if (!albumDoc.exists()) {
-            console.error('Album not found in albums collection');
+            // console.error('Album not found in albums collection');
             setError('Shared album not found. The link may be invalid or the album has been removed.');
             setLoading(false);
             return;
@@ -215,13 +215,13 @@ const SharedAlbumPage = () => {
           
           // Check if this album is publicly shared
           if (!albumData.isPubliclyShared) {
-            console.error('Album is not publicly shared');
+            // console.error('Album is not publicly shared');
             setError('This album is not available for public viewing.');
             setLoading(false);
             return;
           }
           
-          console.log('Found shared album:', albumData);
+          // console.log('Found shared album:', albumData);
           setAlbum(albumData);
 
           // Fetch photos from album pages
@@ -236,7 +236,7 @@ const SharedAlbumPage = () => {
               });
             });
             
-            console.log('Found', photoIds.size, 'unique photos to fetch');
+            // console.log('Found', photoIds.size, 'unique photos to fetch');
             
             // Process photo references in batches to avoid too many concurrent requests
             const batchSize = 5;
@@ -256,14 +256,14 @@ const SharedAlbumPage = () => {
                       });
                     } else {
                       // Post doesn't exist, add placeholder
-                      console.log('Post not found, using placeholder');
+                      // console.log('Post not found, using placeholder');
                       fetchedPhotos.push({
                         id: photoId,
                         imageData: 'https://via.placeholder.com/400x300?text=Photo+Unavailable'
                       });
                     }
                   } catch (err) {
-                    console.error(`Error fetching photo ${photoId}:`, err);
+                    // console.error(`Error fetching photo ${photoId}:`, err);
                     // Add a placeholder for the failed photo
                     fetchedPhotos.push({
                       id: photoId,
@@ -275,7 +275,7 @@ const SharedAlbumPage = () => {
             }
           } else if (albumData.photoRefs && albumData.photoRefs.length > 0) {
             // Legacy support for albums that still use photoRefs
-            console.log('Using legacy photoRefs structure');
+            // console.log('Using legacy photoRefs structure');
             
             for (const photoRef of albumData.photoRefs) {
               try {
@@ -294,7 +294,7 @@ const SharedAlbumPage = () => {
                   });
                 }
               } catch (err) {
-                console.error(`Error fetching photo ${photoRef.id}:`, err);
+                // console.error(`Error fetching photo ${photoRef.id}:`, err);
                 fetchedPhotos.push({
                   id: photoRef.id,
                   imageData: 'https://via.placeholder.com/400x300?text=Photo+Error'
@@ -302,19 +302,19 @@ const SharedAlbumPage = () => {
               }
             }
           } else {
-            console.warn('No photos found in album data');
+            // console.warn('No photos found in album data');
           }
 
-          console.log('Fetched photos:', fetchedPhotos.length);
+          // console.log('Fetched photos:', fetchedPhotos.length);
           setPhotos(fetchedPhotos);
           setLoading(false);
         } catch (firestoreError) {
-          console.error('Error accessing Firestore:', firestoreError);
+          // console.error('Error accessing Firestore:', firestoreError);
           setError('Unable to access album data. This might be due to browser restrictions or network issues.');
           setLoading(false);
         }
       } catch (err) {
-        console.error('Error fetching album:', err);
+        // console.error('Error fetching album:', err);
         setError('Failed to load the album. Please check the URL and try again.');
         setLoading(false);
       }
@@ -400,7 +400,7 @@ const SharedAlbumPage = () => {
 
     // Generate pages from album pages data
     if (album.pages && album.pages.length > 0) {
-      console.log('Found album.pages structure with', album.pages.length, 'pages');
+      // console.log('Found album.pages structure with', album.pages.length, 'pages');
       album.pages.forEach((page, pageIndex) => {
         // Get page properties
         const layout = page.layout || album.designSettings?.layout || 'singleFullPage';

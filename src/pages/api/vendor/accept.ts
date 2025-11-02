@@ -179,7 +179,7 @@ export default async function handler(
     return res.status(400).json({ error: 'Invalid request mode' });
 
   } catch (error: any) {
-    console.error('Error in vendor accept API:', error);
+    // console.error('Error in vendor accept API:', error);
     return res.status(500).json({ 
       error: error.message || 'Failed to process invite' 
     });

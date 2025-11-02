@@ -167,7 +167,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
         photos: orderedPhotos
       }));
     } catch (error) {
-      console.error('Error fetching album photos:', error);
+      // console.error('Error fetching album photos:', error);
     } finally {
       setIsLoadingPhotos(false);
     }
@@ -467,7 +467,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
       
       // Update success state
       setSaveSuccess(true);
-      console.log(`Album ${editMode ? 'updated' : 'saved'} with ID: ${docRef.id} and status: ${status}`);
+      // console.log(`Album ${editMode ? 'updated' : 'saved'} with ID: ${docRef.id} and status: ${status}`);
       
       // Redirect to the albums page
       setTimeout(() => {
@@ -475,7 +475,7 @@ const AlbumCreationWizard: React.FC<AlbumCreationWizardProps> = ({
       }, 1500);
       
     } catch (error) {
-      console.error('Error saving album:', error);
+      // console.error('Error saving album:', error);
       setSaveError('Failed to save album. Please try again.');
       setIsSaving(false);
     }

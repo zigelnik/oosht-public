@@ -30,7 +30,7 @@ export function initializeAdmin() {
       
       // Validate private key format
       if (!privateKey.includes('BEGIN PRIVATE KEY')) {
-        console.warn('⚠️ Private key may be malformed - missing BEGIN PRIVATE KEY header');
+        // console.warn('⚠️ Private key may be malformed - missing BEGIN PRIVATE KEY header');
       }
       
       // Initialize with service account credentials
@@ -43,15 +43,15 @@ export function initializeAdmin() {
       });
       
       adminDb = getFirestore(adminApp);
-      console.log('✅ Firebase Admin initialized successfully');
+      // console.log('✅ Firebase Admin initialized successfully');
     } catch (error: any) {
-      console.error('❌ Error initializing Firebase Admin:', error);
+      // console.error('❌ Error initializing Firebase Admin:', error);
       
       // Provide helpful error messages
       if (error.message?.includes('DECODER')) {
-        console.error('💡 Tip: Check your FIREBASE_PRIVATE_KEY format in environment variables');
-        console.error('💡 Make sure it includes the full key with BEGIN/END markers');
-        console.error('💡 In Vercel, paste the key WITHOUT surrounding quotes');
+        // console.error('💡 Tip: Check your FIREBASE_PRIVATE_KEY format in environment variables');
+        // console.error('💡 Make sure it includes the full key with BEGIN/END markers');
+        // console.error('💡 In Vercel, paste the key WITHOUT surrounding quotes');
       }
       
       throw error;

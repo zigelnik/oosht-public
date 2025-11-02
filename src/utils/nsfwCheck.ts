@@ -76,24 +76,24 @@ async function loadDependencies() {
   try {
     // Check if we're in a browser environment
     if (typeof window === 'undefined') {
-      console.warn('NSFW detection not supported in server environment');
+      // console.warn('NSFW detection not supported in server environment');
       return { success: false };
     }
     
     // Dynamic imports to avoid build errors and path issues
     const [tf, nsfw] = await Promise.all([
       import('@tensorflow/tfjs').catch(e => {
-        console.error('Failed to load TensorFlow:', e);
+        // console.error('Failed to load TensorFlow:', e);
         return null;
       }),
       import('nsfwjs').catch(e => {
-        console.error('Failed to load NSFWJS:', e);
+        // console.error('Failed to load NSFWJS:', e);
         return null;
       })
     ]);
     
     if (!tf || !nsfw) {
-      console.error('Required modules could not be loaded');
+      // console.error('Required modules could not be loaded');
       modelAvailable = false;
       return { success: false };
     }
@@ -104,7 +104,7 @@ async function loadDependencies() {
       engine.endScope();
       engine.disposeVariables();
     } catch (e) {
-      console.warn('TensorFlow cleanup failed:', e);
+      // console.warn('TensorFlow cleanup failed:', e);
     }
     
     return { 
@@ -113,7 +113,7 @@ async function loadDependencies() {
       nsfw
     };
   } catch (error) {
-    console.error('Error loading NSFW detection modules:', error);
+    // console.error('Error loading NSFW detection modules:', error);
     modelAvailable = false;
     return { success: false };
   }
@@ -154,7 +154,7 @@ export const initNsfwModel = async (): Promise<boolean> => {
       
       // Always try to load the default model first - it's more reliable
       try {
-        console.log('Loading default NSFW model');
+        // console.log('Loading default NSFW model');
         
         // Set a global error handler to catch and suppress TensorFlow errors
         const originalConsoleError = console.error;
@@ -187,7 +187,7 @@ export const initNsfwModel = async (): Promise<boolean> => {
         console.error = originalConsoleError;
         
         if (model) {
-          console.log('Default NSFW model loaded successfully');
+          // console.log('Default NSFW model loaded successfully');
           modelReady = true;
           modelLoading = false;
           modelLoadingPromise = null;
@@ -195,7 +195,7 @@ export const initNsfwModel = async (): Promise<boolean> => {
           return;
         }
       } catch (defaultModelError) {
-        console.warn('Failed to load default model:', defaultModelError);
+        // console.warn('Failed to load default model:', defaultModelError);
         // Fall through to try custom model
       }
       
@@ -203,7 +203,7 @@ export const initNsfwModel = async (): Promise<boolean> => {
       try {
         // Get the model URL
         const modelUrl = getModelUrl();
-        console.log('Attempting to load custom NSFW model from: ' + modelUrl);
+        // console.log('Attempting to load custom NSFW model from: ' + modelUrl);
         
         // Load options
         const options = {
@@ -216,10 +216,10 @@ export const initNsfwModel = async (): Promise<boolean> => {
         };
         
         model = await (deps.nsfw as any).load(modelUrl, options);
-        console.log('Custom NSFW model loaded successfully');
+        // console.log('Custom NSFW model loaded successfully');
         modelReady = true;
       } catch (customModelError) {
-        console.warn('Custom model loading failed:', customModelError);
+        // console.warn('Custom model loading failed:', customModelError);
         modelAvailable = false;
       } finally {
         modelLoading = false;
@@ -227,7 +227,7 @@ export const initNsfwModel = async (): Promise<boolean> => {
         resolve(modelReady);
       }
     } catch (error) {
-      console.error('Error initializing NSFW detection:', error);
+      // console.error('Error initializing NSFW detection:', error);
       modelAvailable = false;
       modelReady = false;
       modelLoading = false;
@@ -288,7 +288,7 @@ export const checkImageForNSFW = async (imageData: string | HTMLImageElement): P
   // Ensure model is ready before proceeding
   const isModelReady = await waitForModelReady(2000); // Reduced timeout to 2 seconds
   if (!isModelReady || !model) {
-    console.warn('NSFW check requested but model is not ready');
+    // console.warn('NSFW check requested but model is not ready');
     return {
       isNSFW: false,
       error: 'NSFW detection model not ready'
@@ -332,7 +332,7 @@ export const checkImageForNSFW = async (imageData: string | HTMLImageElement): P
     }
     
     // Log dimensions for debugging
-    console.log(`Checking image with dimensions: ${imgElement.width}x${imgElement.height}`);
+    // console.log(`Checking image with dimensions: ${imgElement.width}x${imgElement.height}`);
     
     // Create a canvas that meets the minimum size requirements for the model
     let sourceImg: HTMLImageElement | HTMLCanvasElement = imgElement;
@@ -345,7 +345,7 @@ export const checkImageForNSFW = async (imageData: string | HTMLImageElement): P
         ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
         sourceImg = canvas;
       } else {
-        console.warn('Could not get 2D context from canvas, using original image');
+        // console.warn('Could not get 2D context from canvas, using original image');
       }
     }
     
@@ -354,7 +354,7 @@ export const checkImageForNSFW = async (imageData: string | HTMLImageElement): P
     try {
       predictions = await model.classify(sourceImg);
     } catch (classifyError) {
-      console.warn('NSFW classification error:', classifyError);
+      // console.warn('NSFW classification error:', classifyError);
       // Restore error handler before returning
       console.error = originalConsoleError;
       return {
@@ -367,20 +367,20 @@ export const checkImageForNSFW = async (imageData: string | HTMLImageElement): P
     }
     
     // Log all predictions for debugging
-    console.log('All NSFW predictions:', predictions);
+    // console.log('All NSFW predictions:', predictions);
     
     // Check if any problematic categories exceed their thresholds
     const isNSFW = predictions.some((prediction: any) => {
       if (prediction.className === 'Porn' && prediction.probability > THRESHOLD.PORN) {
-        console.log('Porn content detected with probability:', prediction.probability);
+        // console.log('Porn content detected with probability:', prediction.probability);
         return true;
       }
       if (prediction.className === 'Sexy' && prediction.probability > THRESHOLD.SEXY) {
-        console.log('Sexy content detected with probability:', prediction.probability);
+        // console.log('Sexy content detected with probability:', prediction.probability);
         return true;
       }
       if (prediction.className === 'Hentai' && prediction.probability > THRESHOLD.HENTAI) {
-        console.log('Hentai content detected with probability:', prediction.probability);
+        // console.log('Hentai content detected with probability:', prediction.probability);
         return true;
       }
       return false;
@@ -391,7 +391,7 @@ export const checkImageForNSFW = async (imageData: string | HTMLImageElement): P
       predictions
     };
   } catch (err) {
-    console.error('Error checking image for NSFW content:', err);
+    // console.error('Error checking image for NSFW content:', err);
     return {
       isNSFW: false,
       error: 'Failed to process image for content safety check'
@@ -408,7 +408,7 @@ export const checkFileForNSFW = async (file: File): Promise<NSFWCheckResult> => 
   // Ensure model is ready before proceeding
   const isModelReady = await waitForModelReady(2000); // Reduced timeout to 2 seconds
   if (!isModelReady || !model) {
-    console.warn('NSFW file check requested but model is not ready');
+    // console.warn('NSFW file check requested but model is not ready');
     return {
       isNSFW: false,
       error: 'NSFW detection model not ready'
@@ -427,7 +427,7 @@ export const checkFileForNSFW = async (file: File): Promise<NSFWCheckResult> => 
     // Use the dataUrl to check the image
     return await checkImageForNSFW(dataUrl);
   } catch (err) {
-    console.error('Error processing file for NSFW check:', err);
+    // console.error('Error processing file for NSFW check:', err);
     return {
       isNSFW: false,
       error: 'Failed to process image file for content safety check'

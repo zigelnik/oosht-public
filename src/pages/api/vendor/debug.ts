@@ -83,7 +83,7 @@ export default async function handler(
     });
     
   } catch (error: any) {
-    console.error('Error in debug endpoint:', error);
+    // console.error('Error in debug endpoint:', error);
     return res.status(500).json({ 
       error: error.message || 'Debug failed' 
     });

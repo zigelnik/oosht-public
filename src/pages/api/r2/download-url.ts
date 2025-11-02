@@ -51,7 +51,7 @@ const extractObjectKeyFromUrl = (imageUrl: string): string | null => {
     
     return pathParts.join('/');
   } catch (error) {
-    console.error('Error parsing URL:', error);
+    // console.error('Error parsing URL:', error);
     return null;
   }
 };
@@ -96,7 +96,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       downloadUrl
     });
   } catch (error: any) {
-    console.error('R2 download URL error:', error);
+    // console.error('R2 download URL error:', error);
     return res.status(500).json({ error: error?.message || 'Failed to create download URL' });
   }
 }

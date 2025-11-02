@@ -17,7 +17,7 @@ import {
   serverTimestamp 
 } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
-import { moderateContent } from '@/utils/profanityFilter';
+import { moderateContent, containsProfanity } from '@/utils/profanityFilter';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
   checkFileForNSFW, 
@@ -92,21 +92,20 @@ const LiveFeedPage = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [remainingPosts, setRemainingPosts] = useState(5); // Default 5 text posts per guest
   const [remainingPhotoPosts, setRemainingPhotoPosts] = useState(5); // Default 5 photo posts per guest
-  const MAX_POSTS_PER_GUEST = 5;
-  const MAX_PHOTO_POSTS_PER_GUEST = 5;
   const [isChatHidden, setIsChatHidden] = useState(false);
+  const [profanityWarning, setProfanityWarning] = useState<string | null>(null);
 
   // Check authentication status and handle guest flow
   useEffect(() => {
     // Add debugging for Safari issue
-    console.log('Auth Debug - authLoading:', authLoading, 'user:', !!user, 'profile:', !!profile);
+    // console.log('Auth Debug - authLoading:', authLoading, 'user:', !!user, 'profile:', !!profile);
     if (user) {
-      console.log('Auth Debug - user details:', {
-        uid: user.uid,
-        email: user.email,
-        isAnonymous: user.isAnonymous,
-        providerData: user.providerData
-      });
+      // console.log('Auth Debug - user details:', {
+        // uid: user.uid,
+        // email: user.email,
+        // isAnonymous: user.isAnonymous,
+        // providerData: user.providerData
+      // });
     }
     
     if (!authLoading) {
@@ -116,16 +115,16 @@ const LiveFeedPage = () => {
       
       // Special handling for Safari users who have auth state but no profile
       if (user && !user.isAnonymous && !profile) {
-        console.log('Safari Fix - User has auth state but no profile, signing out...');
+        // console.log('Safari Fix - User has auth state but no profile, signing out...');
         signOut(auth).catch(error => {
-          console.error('Error signing out:', error);
+          // console.error('Error signing out:', error);
         });
         return; // Exit early, let the auth state change trigger this effect again
       }
       
       setIsAuthenticated(isUserAuthenticated);
       
-      console.log('Auth Debug - Final isAuthenticated:', isUserAuthenticated);
+      // console.log('Auth Debug - Final isAuthenticated:', isUserAuthenticated);
       
       if (!isUserAuthenticated) {
         // For non-authenticated users or users without profiles, check if they have completed guest onboarding
@@ -208,26 +207,26 @@ const LiveFeedPage = () => {
             return;
           }
           
-          // Pass through other errors normally
-          originalConsoleError.apply(console, args);
-        };
-        
-        console.log('Starting NSFW model initialization...');
-        
-        // Attempt to load the model with the enhanced error suppression
-        const modelInitialized = await initNsfwModel();
-        
-        // Restore original error handler
-        console.error = originalConsoleError;
-        
-        if (modelInitialized) {
-          console.log('NSFW model initialized successfully');
-          setNsfwModelReady(true);
-        } else {
-          console.warn('NSFW model failed to initialize, content filtering will be disabled');
-        }
-      } catch (err) {
-        console.error('Failed to initialize NSFW model:', err);
+        // Pass through other errors normally
+        originalConsoleError.apply(console, args);
+      };
+      
+      // console.log('Starting NSFW model initialization...');
+      
+      // Attempt to load the model with the enhanced error suppression
+      const modelInitialized = await initNsfwModel();
+      
+      // Restore original error handler
+      console.error = originalConsoleError;
+      
+      if (modelInitialized) {
+        // console.log('NSFW model initialized successfully');
+        setNsfwModelReady(true);
+      } else {
+        // console.warn('NSFW model failed to initialize, content filtering will be disabled');
+      }
+    } catch (err) {
+      // console.error('Failed to initialize NSFW model:', err);
       }
     };
     
@@ -282,7 +281,10 @@ const LiveFeedPage = () => {
 
   // Track remaining posts for guests (text and photo posts separately)
   useEffect(() => {
-    if (!isAuthenticated && guestId && eventId) {
+    if (!isAuthenticated && guestId && eventId && event) {
+      const MAX_POSTS_PER_GUEST = event.maxTextPostsPerGuest ?? 5;
+      const MAX_PHOTO_POSTS_PER_GUEST = event.maxPhotoPostsPerGuest ?? 5;
+      
       // Count the number of text posts this guest has made for this event
       const postsRef = collection(db, 'posts');
       const guestTextPostsQuery = query(
@@ -321,7 +323,7 @@ const LiveFeedPage = () => {
       setRemainingPosts(Infinity);
       setRemainingPhotoPosts(Infinity);
     }
-  }, [guestId, eventId, isAuthenticated, MAX_POSTS_PER_GUEST, MAX_PHOTO_POSTS_PER_GUEST]);
+  }, [guestId, eventId, isAuthenticated, event]);
 
   // Subscribe to event data (real-time) so moderation toggle updates immediately
   useEffect(() => {
@@ -344,6 +346,11 @@ const LiveFeedPage = () => {
           location: eventData.location,
           liveFeedUrl: eventData.liveFeedUrl,
           moderationEnabled: eventData.moderationEnabled || false,
+          imageModerationEnabled: eventData.imageModerationEnabled || false,
+          maxTextPostsPerGuest: eventData.maxTextPostsPerGuest ?? 5,
+          maxPhotoPostsPerGuest: eventData.maxPhotoPostsPerGuest ?? 5,
+          imageTransitionSpeed: eventData.imageTransitionSpeed ?? 2000,
+          profanityFilterEnabled: eventData.profanityFilterEnabled !== undefined ? eventData.profanityFilterEnabled : true,
           designSettings: eventData.designSettings || {
             theme: 'Default',
             primaryColor: '#4CAF50',
@@ -468,7 +475,7 @@ const LiveFeedPage = () => {
       // Ensure NSFW model is ready before checking
       try {
         if (nsfwModelReady) {
-          console.log('Performing NSFW check on selected image...');
+          // console.log('Performing NSFW check on selected image...');
           const nsfwCheckResult = await checkFileForNSFW(file);
           
           if (nsfwCheckResult.isNSFW) {
@@ -479,15 +486,15 @@ const LiveFeedPage = () => {
               fileInputRef.current.value = '';
             }
           } else if (nsfwCheckResult.error) {
-            console.warn('NSFW check completed with warning:', nsfwCheckResult.error);
+            // console.warn('NSFW check completed with warning:', nsfwCheckResult.error);
           } else {
-            console.log('NSFW check passed - image is appropriate');
+            // console.log('NSFW check passed - image is appropriate');
           }
         } else {
-          console.warn('NSFW model not ready, skipping content check');
+          // console.warn('NSFW model not ready, skipping content check');
         }
       } catch (err) {
-        console.error('Error during NSFW image check:', err);
+        // console.error('Error during NSFW image check:', err);
       } finally {
         setIsSending(false);
       }
@@ -531,8 +538,8 @@ const LiveFeedPage = () => {
       return;
     }
     
-    // Check for profanity in the message and sender name
-    if (newMessage.trim()) {
+    // Check for profanity in the message and sender name (only if profanity filter is enabled)
+    if (event?.profanityFilterEnabled !== false && newMessage.trim()) {
       const messageModeration = moderateContent(newMessage.trim());
       if (!messageModeration.isClean) {
         setModerationError('Your message contains inappropriate content. Please revise and try again.');
@@ -540,10 +547,12 @@ const LiveFeedPage = () => {
       }
     }
     
-    const nameModeration = moderateContent(senderName.trim());
-    if (!nameModeration.isClean) {
-      setModerationError('Your name contains inappropriate content. Please change your name and try again.');
-      return;
+    if (event?.profanityFilterEnabled !== false) {
+      const nameModeration = moderateContent(senderName.trim());
+      if (!nameModeration.isClean) {
+        setModerationError('Your name contains inappropriate content. Please change your name and try again.');
+        return;
+      }
     }
     
     setIsSending(true);
@@ -590,7 +599,10 @@ const LiveFeedPage = () => {
       }
       
       // Check if moderation is enabled for this event
-      const isModerated = event?.moderationEnabled === true;
+      // For text posts, use moderationEnabled; for image posts, use imageModerationEnabled
+      const isModerated = postType === 'image' 
+        ? (event?.imageModerationEnabled === true)
+        : (event?.moderationEnabled === true);
       
       // Set the appropriate status based on moderation setting
       const postStatus = isModerated ? 'pending' : 'approved';
@@ -619,13 +631,17 @@ const LiveFeedPage = () => {
       
       // Show notification if post is pending approval
       if (isModerated) {
-        setModerationError("Your post has been submitted and is awaiting approval from the event manager.");
+        const moderationMessage = postType === 'image' 
+          ? "התמונה נשלחה וממתינה לאישור מהמנהל."
+          : "ההודעה נשלחה וממתינה לאישור מהמנהל.";
+        setModerationError(moderationMessage);
         // Wait 3 seconds before clearing the moderation message to ensure it's seen
         setTimeout(() => setModerationError(null), 3000);
       }
       
       // Clear input fields
       setNewMessage('');
+      setProfanityWarning(null);
       clearSelectedImage();
       
     } catch (err) {
@@ -644,6 +660,25 @@ const LiveFeedPage = () => {
       setIsModalOpen(false);
     }
   };
+
+  // Check for profanity in real-time as user types (only if profanity filter is enabled)
+  useEffect(() => {
+    if (event?.profanityFilterEnabled === false) {
+      setProfanityWarning(null);
+      return;
+    }
+    
+    if (newMessage.trim()) {
+      const hasProfanity = containsProfanity(newMessage.trim());
+      if (hasProfanity) {
+        setProfanityWarning('ההודעה שלך מכילה תוכן לא הולם. אנא שנה את הטקסט.');
+      } else {
+        setProfanityWarning(null);
+      }
+    } else {
+      setProfanityWarning(null);
+    }
+  }, [newMessage, event?.profanityFilterEnabled]);
 
   // Function to handle temporary name input without submitting
   const handleTempNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -768,15 +803,15 @@ const LiveFeedPage = () => {
       try {
         // Check if model files are available
         const modelStatus = await checkNsfwModelFiles();
-        console.log('NSFW model status:', modelStatus);
+        // console.log('NSFW model status:', modelStatus);
         
         if (!modelStatus.available) {
-          console.info('===== NSFW MODEL INSTALLATION INSTRUCTIONS =====');
-          console.info(getNsfwModelInstallInstructions());
-          console.info('===============================================');
+          // console.info('===== NSFW MODEL INSTALLATION INSTRUCTIONS =====');
+          // console.info(getNsfwModelInstallInstructions());
+          // console.info('===============================================');
         }
       } catch (error) {
-        console.error('Error checking model status:', error);
+        // console.error('Error checking model status:', error);
       }
     };
     
@@ -798,6 +833,8 @@ const LiveFeedPage = () => {
           eventStyles={createEventStyles(event, createBaseStyles(event).messageStyle, createBaseStyles(event).buttonStyle)}
           combinedStyles={createCombinedStyles(createBaseStyles(event), getThemeStyles(event?.designSettings?.theme))}
           backgroundImage={event?.designSettings?.bgImgUrl}
+          maxTextPostsPerGuest={event.maxTextPostsPerGuest ?? 5}
+          maxPhotoPostsPerGuest={event.maxPhotoPostsPerGuest ?? 5}
         />
       </>
     );
@@ -912,6 +949,7 @@ const LiveFeedPage = () => {
           eventStyles={eventStyles} 
           themeStyles={themeStyles} 
           isChatHidden={isChatHidden}
+          imageTransitionSpeed={event?.imageTransitionSpeed ?? 2000}
         />
         
         {/* Text Messages List */}
@@ -977,7 +1015,7 @@ const LiveFeedPage = () => {
             <button 
               className={styles.mobileInputBarButton}
               onClick={handleSendMessage}
-              disabled={isSending || (!newMessage.trim() && !selectedImage) || (!isAuthenticated && remainingPosts <= 0)}
+              disabled={isSending || (!newMessage.trim() && !selectedImage) || (!isAuthenticated && remainingPosts <= 0) || !!profanityWarning}
               aria-label="Send message"
             >
               <img 
@@ -998,14 +1036,34 @@ const LiveFeedPage = () => {
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
                 onKeyPress={(e) => {
-                  if (e.key === 'Enter' && newMessage.trim() && (!isAuthenticated ? remainingPosts > 0 : true)) {
+                  if (e.key === 'Enter' && newMessage.trim() && (!isAuthenticated ? remainingPosts > 0 : true) && !profanityWarning) {
                     handleSendMessage(e as any);
                   }
                 }}
                 placeholder="מה תאחלו?"
                 disabled={isSending || (!isAuthenticated && remainingPosts <= 0)}
+                style={{
+                  border: profanityWarning ? '2px solid #e74c3c' : undefined,
+                  backgroundColor: profanityWarning ? '#fff5f5' : undefined
+                }}
               />
-              {!isAuthenticated && (
+              {profanityWarning && (
+                <div style={{
+                  fontSize: '11px',
+                  color: '#e74c3c',
+                  textAlign: 'right',
+                  marginRight: '8px',
+                  marginTop: '2px',
+                  fontWeight: '500',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}>
+                  <span>⚠️</span>
+                  <span>{profanityWarning}</span>
+                </div>
+              )}
+              {!isAuthenticated && !profanityWarning && (
                 <div style={{
                   fontSize: '12px',
                   textAlign: 'right',

@@ -17,7 +17,7 @@ const firebaseConfig = {
 
 // Check if all required environment variables are set
 if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId || !firebaseConfig.storageBucket || !firebaseConfig.messagingSenderId || !firebaseConfig.appId) {
-  console.error("Firebase config environment variables are not fully set. Please check your .env file.");
+  // console.error("Firebase config environment variables are not fully set. Please check your .env file.");
   // Optionally throw an error or handle this case as needed
 }
 
