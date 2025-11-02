@@ -7,7 +7,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, orderBy, onSnapshot, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { Post } from '@/components/liveFeed/types';
 import { styles } from '../styles';
@@ -24,6 +24,8 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [photoToDelete, setPhotoToDelete] = useState<Post | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [photoToHide, setPhotoToHide] = useState<Post | null>(null);
+  const [isTogglingHide, setIsTogglingHide] = useState(false);
   const [publicGalleryUrl, setPublicGalleryUrl] = useState<string>('');
   
   const PHOTOS_PER_PAGE = 9;
@@ -38,7 +40,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
         postsRef,
         where('eventId', '==', eventId),
         where('type', '==', 'image'),
-        where('status', '==', 'approved'), // Only show approved images
+        where('status', 'in', ['approved', 'hidden']), // Show both approved and hidden images
         orderBy('createdAt', 'desc')
       );
 
@@ -55,14 +57,14 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
         setImagePosts(fetchedPosts);
         setIsLoading(false);
       }, (error) => {
-        console.error("Error fetching image posts:", error);
+        // console.error("Error fetching image posts:", error);
         setError('Failed to load gallery images');
         setIsLoading(false);
       });
 
       return () => unsubscribe();
     } catch (error) {
-      console.error("Error in gallery effect:", error);
+      // console.error("Error in gallery effect:", error);
       setError('Failed to load gallery images');
       setIsLoading(false);
     }
@@ -123,10 +125,10 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
           });
           
           if (!deleteResponse.ok) {
-            console.warn('Failed to delete image from Cloudflare, but continuing with Firestore deletion');
+            // console.warn('Failed to delete image from Cloudflare, but continuing with Firestore deletion');
           }
         } catch (cloudflareError) {
-          console.warn('Error deleting from Cloudflare:', cloudflareError);
+          // console.warn('Error deleting from Cloudflare:', cloudflareError);
           // Continue with Firestore deletion even if Cloudflare deletion fails
         }
       }
@@ -151,7 +153,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       setPhotoToDelete(null);
       
     } catch (error) {
-      console.error('Error deleting photo:', error);
+      // console.error('Error deleting photo:', error);
       setError('Failed to delete photo');
     } finally {
       setIsDeleting(false);
@@ -168,6 +170,40 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
     setPhotoToDelete(null);
   };
 
+  // Toggle hide/unhide photo functionality
+  const handleToggleHidePhoto = async (photo: Post) => {
+    setIsTogglingHide(true);
+    try {
+      const newStatus = photo.status === 'hidden' ? 'approved' : 'hidden';
+      await updateDoc(doc(db, 'posts', photo.id), {
+        status: newStatus
+      });
+      
+      // Update local state
+      setImagePosts(prev => prev.map(p => 
+        p.id === photo.id ? { ...p, status: newStatus } : p
+      ));
+      
+      // Close modal
+      setPhotoToHide(null);
+    } catch (error) {
+      // console.error('Error toggling hide status:', error);
+      setError('Failed to update photo status');
+    } finally {
+      setIsTogglingHide(false);
+    }
+  };
+
+  const confirmToggleHide = () => {
+    if (photoToHide) {
+      handleToggleHidePhoto(photoToHide);
+    }
+  };
+
+  const cancelToggleHide = () => {
+    setPhotoToHide(null);
+  };
+
   // Open public gallery in new tab
   const openPublicGallery = () => {
     if (publicGalleryUrl) {
@@ -181,7 +217,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       await navigator.clipboard.writeText(publicGalleryUrl);
       alert('כתובת הגלריה הועתקה ללוח!');
     } catch (err) {
-      console.error('Failed to copy URL:', err);
+      // console.error('Failed to copy URL:', err);
       // Fallback for older browsers
       const textArea = document.createElement('textarea');
       textArea.value = publicGalleryUrl;
@@ -388,6 +424,48 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
     },
     deleteIconVisible: {
       opacity: 1,
+    },
+    hideIcon: {
+      position: 'absolute' as const,
+      top: '8px',
+      left: '8px',
+      backgroundColor: 'rgba(255, 165, 0, 0.8)',
+      color: 'white',
+      border: 'none',
+      borderRadius: '50%',
+      width: '32px',
+      height: '32px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      cursor: 'pointer',
+      fontSize: '16px',
+      opacity: 0,
+      transition: 'opacity 0.2s ease',
+      zIndex: 10,
+    },
+    hideIconVisible: {
+      opacity: 1,
+    },
+    hiddenBadge: {
+      position: 'absolute' as const,
+      top: '8px',
+      left: '8px',
+      backgroundColor: 'rgba(255, 165, 0, 0.9)',
+      color: 'white',
+      border: 'none',
+      borderRadius: '4px',
+      padding: '4px 8px',
+      fontSize: '11px',
+      fontWeight: 'bold',
+      zIndex: 10,
+      display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
+    },
+    imageCardHidden: {
+      opacity: 0.6,
+      filter: 'grayscale(30%)',
     },
     deleteModal: {
       position: 'fixed' as const,
@@ -612,7 +690,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
         </h3>
         
         <p style={galleryStyles.galleryDescription}>
-          כאן תוכלו לצפות ולמחוק תמונות שהועלו לדף האירוע שלכם
+          כאן תוכלו לצפות, להסתיר ולמחוק תמונות שהועלו לדף האירוע שלכם
         </p>
         
         {totalPages > 1 && (
@@ -623,53 +701,105 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       </div>
 
       <div style={galleryStyles.grid}>
-        {currentPhotos.map((post) => (
-          <div
-            key={post.id}
-            style={galleryStyles.imageCard}
-            onMouseEnter={(e) => {
-              Object.assign(e.currentTarget.style, galleryStyles.imageCardHover);
-              // Show delete icon on hover
-              const deleteIcon = e.currentTarget.querySelector('[data-delete-icon]') as HTMLElement;
-              if (deleteIcon) {
-                Object.assign(deleteIcon.style, galleryStyles.deleteIconVisible);
-              }
-            }}
-            onMouseLeave={(e) => {
-              Object.assign(e.currentTarget.style, galleryStyles.imageCard);
-              // Hide delete icon on mouse leave
-              const deleteIcon = e.currentTarget.querySelector('[data-delete-icon]') as HTMLElement;
-              if (deleteIcon) {
-                Object.assign(deleteIcon.style, galleryStyles.deleteIcon);
-              }
-            }}
-          >
-            <img
-              src={post.imageUrl}
-              alt={`Photo by ${post.guestName}`}
-              style={galleryStyles.image}
-              loading="lazy"
-              onClick={() => setSelectedImage(post)}
-            />
-            <button
-              data-delete-icon
-              style={galleryStyles.deleteIcon}
-              onClick={(e) => {
-                e.stopPropagation();
-                setPhotoToDelete(post);
+        {currentPhotos.map((post) => {
+          const isHidden = post.status === 'hidden';
+          return (
+            <div
+              key={post.id}
+              style={{
+                ...galleryStyles.imageCard,
+                ...(isHidden ? galleryStyles.imageCardHidden : {})
               }}
-              title="Delete photo"
+              onMouseEnter={(e) => {
+                Object.assign(e.currentTarget.style, galleryStyles.imageCardHover);
+                // Show delete and hide icons on hover
+                const deleteIcon = e.currentTarget.querySelector('[data-delete-icon]') as HTMLElement;
+                const hideIcon = e.currentTarget.querySelector('[data-hide-icon]') as HTMLElement;
+                if (deleteIcon) {
+                  Object.assign(deleteIcon.style, galleryStyles.deleteIconVisible);
+                }
+                if (hideIcon && !isHidden) {
+                  Object.assign(hideIcon.style, galleryStyles.hideIconVisible);
+                }
+              }}
+              onMouseLeave={(e) => {
+                Object.assign(e.currentTarget.style, {
+                  ...galleryStyles.imageCard,
+                  ...(isHidden ? galleryStyles.imageCardHidden : {})
+                });
+                // Hide delete and hide icons on mouse leave
+                const deleteIcon = e.currentTarget.querySelector('[data-delete-icon]') as HTMLElement;
+                const hideIcon = e.currentTarget.querySelector('[data-hide-icon]') as HTMLElement;
+                if (deleteIcon) {
+                  Object.assign(deleteIcon.style, galleryStyles.deleteIcon);
+                }
+                if (hideIcon) {
+                  Object.assign(hideIcon.style, galleryStyles.hideIcon);
+                }
+              }}
             >
-              🗑️
-            </button>
-            <div style={galleryStyles.imageOverlay}>
-              <div style={galleryStyles.authorName}>{post.guestName}</div>
-              <div style={galleryStyles.timestamp}>
-                {formatPostTime(post.createdAt)}
+              <img
+                src={post.imageUrl}
+                alt={`Photo by ${post.guestName}`}
+                style={galleryStyles.image}
+                loading="lazy"
+                onClick={() => setSelectedImage(post)}
+              />
+              {isHidden && (
+                <div style={galleryStyles.hiddenBadge}>
+                  👁️‍🗨️ מוסתר
+                </div>
+              )}
+              <button
+                data-delete-icon
+                style={galleryStyles.deleteIcon}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPhotoToDelete(post);
+                }}
+                title="Delete photo"
+              >
+                🗑️
+              </button>
+              {!isHidden && (
+                <button
+                  data-hide-icon
+                  style={galleryStyles.hideIcon}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPhotoToHide(post);
+                  }}
+                  title="Hide photo"
+                >
+                  👁️‍🗨️
+                </button>
+              )}
+              {isHidden && (
+                <button
+                  data-hide-icon
+                  style={{
+                    ...galleryStyles.hideIcon,
+                    ...galleryStyles.hideIconVisible,
+                    backgroundColor: 'rgba(76, 175, 80, 0.8)',
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPhotoToHide(post);
+                  }}
+                  title="Unhide photo"
+                >
+                  👁️
+                </button>
+              )}
+              <div style={galleryStyles.imageOverlay}>
+                <div style={galleryStyles.authorName}>{post.guestName}</div>
+                <div style={galleryStyles.timestamp}>
+                  {formatPostTime(post.createdAt)}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Pagination Controls */}
@@ -801,6 +931,43 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
                 }}
                 onClick={cancelDelete}
                 disabled={isDeleting}
+              >
+                לא
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hide/Unhide Confirmation Modal */}
+      {photoToHide && (
+        <div style={galleryStyles.deleteModal}>
+          <div style={galleryStyles.deleteModalContent}>
+            <div style={galleryStyles.deleteModalTitle}>
+              {photoToHide.status === 'hidden' 
+                ? 'האם תרצה להציג את התמונה בלוח הזמנים?'
+                : 'האם תרצה להסתיר את התמונה מלוח הזמנים?'}
+            </div>
+            <div style={galleryStyles.deleteModalButtons}>
+              <button
+                style={{
+                  ...galleryStyles.deleteModalButton,
+                  ...galleryStyles.deleteModalButtonYes,
+                  backgroundColor: photoToHide.status === 'hidden' ? '#4CAF50' : '#ff9800',
+                  ...(isTogglingHide ? galleryStyles.deleteModalButtonDisabled : {})
+                }}
+                onClick={confirmToggleHide}
+                disabled={isTogglingHide}
+              >
+                {isTogglingHide ? 'מעדכן...' : 'כן'}
+              </button>
+              <button
+                style={{
+                  ...galleryStyles.deleteModalButton,
+                  ...galleryStyles.deleteModalButtonNo
+                }}
+                onClick={cancelToggleHide}
+                disabled={isTogglingHide}
               >
                 לא
               </button>

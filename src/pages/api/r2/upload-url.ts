@@ -60,7 +60,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       publicUrl
     });
   } catch (error: any) {
-    console.error('R2 presign error:', error);
+    // console.error('R2 presign error:', error);
     return res.status(500).json({ error: error?.message || 'Failed to create upload URL' });
   }
 }

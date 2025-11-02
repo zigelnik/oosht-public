@@ -62,7 +62,7 @@ const extractObjectKeyFromUrl = (imageUrl: string): string | null => {
     
     return pathParts.join('/');
   } catch (error) {
-    console.error('Error parsing URL:', error);
+    // console.error('Error parsing URL:', error);
     return null;
   }
 };
@@ -139,7 +139,7 @@ export default async function handler(
 
     // Handle archiver errors
     archive.on('error', (err) => {
-      console.error('Archive error:', err);
+      // console.error('Archive error:', err);
       res.status(500).end();
     });
 
@@ -158,11 +158,11 @@ export default async function handler(
         const objectKey = extractObjectKeyFromUrl(post.imageUrl);
         
         if (!objectKey) {
-          console.error(`Failed to extract object key from URL: ${post.imageUrl}`);
+          // console.error(`Failed to extract object key from URL: ${post.imageUrl}`);
           continue;
         }
         
-        console.log(`Processing image ${i + 1}: URL=${post.imageUrl}, Key=${objectKey}`);
+        // console.log(`Processing image ${i + 1}: URL=${post.imageUrl}, Key=${objectKey}`);
 
         // Fetch image from R2 using S3 client
         const command = new GetObjectCommand({
@@ -173,7 +173,7 @@ export default async function handler(
         const response = await s3Client.send(command);
         
         if (!response.Body) {
-          console.error(`No body returned for image ${i + 1}`);
+          // console.error(`No body returned for image ${i + 1}`);
           continue;
         }
 
@@ -202,9 +202,9 @@ export default async function handler(
         archive.append(buffer, { name: filename });
         successCount++;
         
-        console.log(`Added image ${i + 1}: ${filename} (extension: ${extension})`);
+        // console.log(`Added image ${i + 1}: ${filename} (extension: ${extension})`);
       } catch (error) {
-        console.error(`Error downloading image ${i + 1}:`, error);
+        // console.error(`Error downloading image ${i + 1}:`, error);
         // Continue with other images
       }
     }
@@ -218,7 +218,7 @@ export default async function handler(
     await archive.finalize();
 
   } catch (error) {
-    console.error('Error creating zip archive:', error);
+    // console.error('Error creating zip archive:', error);
     if (!res.headersSent) {
       return res.status(500).json({ error: 'Failed to create archive' });
     }

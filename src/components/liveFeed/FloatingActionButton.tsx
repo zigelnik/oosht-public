@@ -115,10 +115,11 @@ const FloatingActionButton = ({
         aria-label={isExpanded ? "Close menu" : "Open menu"}
       >
         <img 
-          src="/assets/livechat_add_photo.svg" 
+          src="/assets/livechat_add_photo2.svg" 
           alt="Add" 
           style={{ 
             marginBottom: '11px',
+            marginLeft: '2px',
             width: '100%', 
             height: '100%',
             transition: 'transform 0.3s ease',

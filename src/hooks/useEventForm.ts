@@ -144,7 +144,7 @@ export const useEventForm = (
           
           logoUrl = publicUrl;
         } catch (err: any) {
-          console.error('Error uploading logo:', err);
+          // console.error('Error uploading logo:', err);
           setError('Failed to upload logo image');
           setIsSaving(false);
           return;
@@ -182,7 +182,7 @@ export const useEventForm = (
           
           bgImgUrl = publicUrl;
         } catch (err: any) {
-          console.error('Error uploading background:', err);
+          // console.error('Error uploading background:', err);
           setError('Failed to upload background image');
           setIsSaving(false);
           return;
@@ -196,6 +196,11 @@ export const useEventForm = (
         location: formData.location,
         liveFeedUrl: event.liveFeedUrl,
         moderationEnabled: formData.moderationEnabled || false,
+        imageModerationEnabled: formData.imageModerationEnabled || false,
+        maxTextPostsPerGuest: formData.maxTextPostsPerGuest ?? 5,
+        maxPhotoPostsPerGuest: formData.maxPhotoPostsPerGuest ?? 5,
+        imageTransitionSpeed: formData.imageTransitionSpeed ?? 2000,
+        profanityFilterEnabled: formData.profanityFilterEnabled !== undefined ? formData.profanityFilterEnabled : true,
         designSettings: {
           ...formData.designSettings,
           logoUrl,
@@ -213,6 +218,11 @@ export const useEventForm = (
         type: formData.type,
         location: formData.location,
         moderationEnabled: formData.moderationEnabled || false,
+        imageModerationEnabled: formData.imageModerationEnabled || false,
+        maxTextPostsPerGuest: formData.maxTextPostsPerGuest ?? 5,
+        maxPhotoPostsPerGuest: formData.maxPhotoPostsPerGuest ?? 5,
+        imageTransitionSpeed: formData.imageTransitionSpeed ?? 2000,
+        profanityFilterEnabled: formData.profanityFilterEnabled !== undefined ? formData.profanityFilterEnabled : true,
         designSettings: {
           ...formData.designSettings,
           logoUrl,
@@ -226,7 +236,7 @@ export const useEventForm = (
       setBackgroundFile(null);
       
     } catch (err: any) {
-      console.error('Error updating event:', err);
+      // console.error('Error updating event:', err);
       setError('Failed to update event');
     } finally {
       setIsSaving(false);
@@ -268,7 +278,7 @@ export const useEventForm = (
         );
         
         await Promise.all(deletionPromises);
-        console.log(`Deleted ${postsCount} posts associated with event ${eventId}`);
+        // console.log(`Deleted ${postsCount} posts associated with event ${eventId}`);
       }
       
       // Now delete the event document
@@ -291,7 +301,7 @@ export const useEventForm = (
       router.push('/events');
       
     } catch (err: any) {
-      console.error('Error deleting event:', err);
+      // console.error('Error deleting event:', err);
       setError(`Failed to delete event: ${err.message}`);
       setIsDeleting(false);
     }

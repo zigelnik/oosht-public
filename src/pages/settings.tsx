@@ -72,7 +72,7 @@ const SettingsPage: NextPage = () => {
   const handleSupportSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Here you would typically send the support request to your backend
-    console.log('Support request:', { email: user?.email, subject: supportSubject, message: supportMessage });
+    // console.log('Support request:', { email: user?.email, subject: supportSubject, message: supportMessage });
     
     // Show success message and reset form
     setSupportSubject('');

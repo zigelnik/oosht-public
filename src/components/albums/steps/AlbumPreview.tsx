@@ -125,7 +125,7 @@ const renderPhoto = (photoId: string | undefined, imageData: string | undefined,
 const getPhotoById = (photos: any[], photoId: string) => {
   const photo = photos.find(p => p.id === photoId);
   if (!photo) {
-    console.log('Photo not found with ID:', photoId);
+    // console.log('Photo not found with ID:', photoId);
     return undefined;
   }
   return photo.imageData;
@@ -139,9 +139,9 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events, upda
 
   // Use a console.log to debug what's happening with pages
   useEffect(() => {
-    console.log('Album Preview - Custom Pages:', albumSettings.customPages?.length);
+    // console.log('Album Preview - Custom Pages:', albumSettings.customPages?.length);
     albumSettings.customPages?.forEach((page, index) => {
-      console.log(`Page ${index + 1}:`, page.layout, 'Photos:', page.photoIds.length);
+      // console.log(`Page ${index + 1}:`, page.layout, 'Photos:', page.photoIds.length);
     });
   }, [albumSettings.customPages]);
 
@@ -220,17 +220,17 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events, upda
       />
     );
 
-    console.log('Album pages to render:', albumSettings.customPages ? albumSettings.customPages.length : 0);
+    // console.log('Album pages to render:', albumSettings.customPages ? albumSettings.customPages.length : 0);
 
     // If we have custom pages, use them instead of auto-generating from photos array
     if (albumSettings.customPages && albumSettings.customPages.length > 0) {
       // Generate pages from the custom pages array
-      console.log('Rendering custom pages:', albumSettings.customPages.length);
+      // console.log('Rendering custom pages:', albumSettings.customPages.length);
       
       albumSettings.customPages.forEach((customPage, pageIndex) => {
         // Debugging
-        console.log(`Rendering page ${pageIndex + 1} with layout:`, customPage.layout);
-        console.log('Photos in page:', customPage.photoIds);
+        // console.log(`Rendering page ${pageIndex + 1} with layout:`, customPage.layout);
+        // console.log('Photos in page:', customPage.photoIds);
         
         // Get layout details
         const layout = customPage.layout || albumSettings.layout;
@@ -288,7 +288,7 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events, upda
                 customPage.photoPositions[id] === 'position-1' || customPage.photoPositions[id] === 'photo1'
               );
               
-              console.log('Single photo - photo ID:', photoId);
+              // console.log('Single photo - photo ID:', photoId);
 
               pageContent = (
                 <div style={{ 
@@ -337,8 +337,8 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events, upda
                 customPage.photoPositions[id] === 'position-2' || customPage.photoPositions[id] === 'photo2'
               );
               
-              console.log('Two photos vertical - top photo ID:', topPhotoId);
-              console.log('Two photos vertical - bottom photo ID:', bottomPhotoId);
+              // console.log('Two photos vertical - top photo ID:', topPhotoId);
+              // console.log('Two photos vertical - bottom photo ID:', bottomPhotoId);
 
               pageContent = (
                 <div style={{ 
@@ -426,9 +426,9 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events, upda
                 customPage.photoPositions[id] === 'position-3' || customPage.photoPositions[id] === 'photo3'
               );
               
-              console.log('Three photos - left top ID:', leftTopPhotoId);
-              console.log('Three photos - left bottom ID:', leftBottomPhotoId);
-              console.log('Three photos - right side ID:', rightSidePhotoId);
+              // console.log('Three photos - left top ID:', leftTopPhotoId);
+              // console.log('Three photos - left bottom ID:', leftBottomPhotoId);
+              // console.log('Three photos - right side ID:', rightSidePhotoId);
 
               pageContent = (
                 <div style={{ 
@@ -585,10 +585,10 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events, upda
                 customPage.photoPositions[id] === 'position-4' || customPage.photoPositions[id] === 'photo4'
               );
               
-              console.log('Four grid - photo 1 ID:', photo1Id);
-              console.log('Four grid - photo 2 ID:', photo2Id);
-              console.log('Four grid - photo 3 ID:', photo3Id);
-              console.log('Four grid - photo 4 ID:', photo4Id);
+              // console.log('Four grid - photo 1 ID:', photo1Id);
+              // console.log('Four grid - photo 2 ID:', photo2Id);
+              // console.log('Four grid - photo 3 ID:', photo3Id);
+              // console.log('Four grid - photo 4 ID:', photo4Id);
 
               pageContent = (
                 <div style={{ 
@@ -708,10 +708,10 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events, upda
                 customPage.photoPositions[id] === 'position-4' || customPage.photoPositions[id] === 'photo4'
               );
               
-              console.log('Collage - photo 1 ID:', collage1Id);
-              console.log('Collage - photo 2 ID:', collage2Id);
-              console.log('Collage - photo 3 ID:', collage3Id);
-              console.log('Collage - photo 4 ID:', collage4Id);
+              // console.log('Collage - photo 1 ID:', collage1Id);
+              // console.log('Collage - photo 2 ID:', collage2Id);
+              // console.log('Collage - photo 3 ID:', collage3Id);
+              // console.log('Collage - photo 4 ID:', collage4Id);
 
               pageContent = (
                 <div style={{ 
@@ -966,7 +966,7 @@ const AlbumPreview: React.FC<AlbumPreviewProps> = ({ albumSettings, events, upda
       // ... existing code ...
     }
     
-    console.log('Final pages array length:', pagesArray.length);
+    // console.log('Final pages array length:', pagesArray.length);
     return pagesArray;
   }, [albumSettings, events]);
 

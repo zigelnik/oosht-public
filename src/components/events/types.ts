@@ -17,6 +17,11 @@ export interface EventData {
   liveFeedUrl?: string;
   designSettings?: DesignSettings;
   moderationEnabled?: boolean;
+  imageModerationEnabled?: boolean;
+  maxTextPostsPerGuest?: number;
+  maxPhotoPostsPerGuest?: number;
+  imageTransitionSpeed?: number; // in milliseconds
+  profanityFilterEnabled?: boolean;
 }
 
 export interface DesignSettings {
@@ -37,6 +42,11 @@ export interface EventFormData {
   type: string;
   location: string;
   moderationEnabled?: boolean;
+  imageModerationEnabled?: boolean;
+  maxTextPostsPerGuest?: number;
+  maxPhotoPostsPerGuest?: number;
+  imageTransitionSpeed?: number; // in milliseconds
+  profanityFilterEnabled?: boolean;
   designSettings: DesignSettings;
 }
 

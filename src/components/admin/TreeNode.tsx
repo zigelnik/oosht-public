@@ -83,42 +83,41 @@ const TreeNode: React.FC<TreeNodeProps> = ({
       : `${eventItem.name || 'Unnamed Event'} (${eventItem.date ? new Date(eventItem.date).toLocaleDateString() : 'No Date'})` + (getUserById ? ` - Owner: ${getUserById(eventItem.userId)?.name || 'Unknown'}` : '');
 
   const isProtected = isUserNode && isAdminUser;
+  const canDelete = !isProtected; // Admin users cannot be deleted
+  const canEdit = true; // Admin users can now be edited (to change their role)
 
   return (
     <div>
       <div
         style={{ ...treeNodeStyle, ...indentStyle }}
         onClick={handleToggleExpand} // Expand/collapse on row click
-        title={isProtected ? "Admin users cannot be edited or deleted" : `Click to ${isExpanded ? 'collapse' : 'expand'}`}
+        title={isProtected ? "Admin users can be edited but not deleted" : `Click to ${isExpanded ? 'collapse' : 'expand'}`}
       >
         <div style={{ flexGrow: 1, cursor: 'pointer' }}>
           <span style={expandIconStyle} onClick={handleToggleExpand}>
             {isExpanded ? '▼' : '►'}
           </span>
           <strong>{nodeLabel}</strong>
-          {isProtected && <span style={{ color: '#e74c3c', marginLeft: '10px', fontSize: '12px' }}>(Admin - Protected)</span>}
+          {isProtected && <span style={{ color: '#e74c3c', marginLeft: '10px', fontSize: '12px' }}>(Admin)</span>}
         </div>
 
         {/* Action Buttons */}
         <div>
           <button
-            style={{
-              ...editButtonStyle,
-              ...(isProtected ? { opacity: 0.5, cursor: 'not-allowed' } : {})
-            }}
+            style={editButtonStyle}
             onClick={handleEditClick}
-            disabled={isProtected}
-            title={isProtected ? "Cannot edit admin users" : "Edit"}
+            disabled={!canEdit}
+            title={isProtected ? "Edit admin user (can change role)" : "Edit"}
           >
             Edit
           </button>
           <button
             style={{
               ...deleteButtonStyle,
-              ...(isProtected ? { opacity: 0.5, cursor: 'not-allowed' } : {})
+              ...(!canDelete ? { opacity: 0.5, cursor: 'not-allowed' } : {})
             }}
             onClick={handleDeleteClick}
-            disabled={isDeleting || isProtected}
+            disabled={isDeleting || !canDelete}
             title={isProtected ? "Cannot delete admin users" : "Delete"}
           >
             Delete
