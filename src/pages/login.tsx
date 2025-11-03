@@ -1,6 +1,7 @@
 // src/pages/login.tsx
 import type { NextPage } from "next";
 import Head from "next/head";
+import Link from "next/link";
 import LoginForm from "@/components/login/LoginForm";
 import styles from "@/components/login/login.module.css";
 
@@ -15,6 +16,9 @@ const Login: NextPage = () => {
       </Head>
       <main className={styles.loginContainer} dir="rtl">
         <LoginForm />
+        <Link href="/vendor" className={styles.vendorLink}>
+          מעבר לכניסת ספקים
+        </Link>
       </main>
     </>
   );
