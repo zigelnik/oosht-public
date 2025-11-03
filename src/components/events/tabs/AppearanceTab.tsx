@@ -196,7 +196,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
       case 'אלגנטית':
         return '/assets/theme_elegant.svg';
       default:
-        return '/assets/theme_energetic.svg';
+        return '/assets/theme_classic.svg';
     }
   };
 
@@ -428,7 +428,9 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               src={getThemePreviewImage()}
               alt="Theme preview"
               style={{ 
-                position: 'relative',
+                position: 'absolute',
+                top: 0,
+                left: 0,
                 width: '100%', 
                 height: '100%', 
                 objectFit: 'cover',
@@ -436,45 +438,46 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 zIndex: 2
               }}
             />
-            {/* Text overlays */}
-            {formData.designSettings.theme === 'קלאסית' && (
-              <>
-                <div style={{
-                  position: 'absolute',
-                  textShadow: '0 4px 4px rgba(0, 0, 0, 0.5)',
-                  top: '43%',
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  color: '#ffffff',
-                  fontSize: '16px',
-                  fontWeight: '700',
-                  textAlign: 'center',
-                  zIndex: 3,
-                  fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
-                  width: '80%',
-                  lineHeight: '1.2'
-                }}>
-                  ברוכים הבאים ל{formData.type || 'אירוע'}
-                </div>
-                <div style={{
-                  position: 'absolute',
-                  top: '52%',
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  color: '#FF066C',
-                  fontSize: '25px',
-                  
-                  fontWeight: '700',
-                  textAlign: 'center',
-                  zIndex: 3,
-                  fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
-                  width: '80%',
-                  lineHeight: '1.2'
-                }}>
-                  {formData.name || 'שם האירוע'}
-                </div>
-              </>
-            )}
+            {/* Text overlays - Always show preview (only classic theme is available) */}
+            <>
+              {/* Welcome text */}
+              <div style={{
+                position: 'absolute',
+                textShadow: '0 4px 4px rgba(0, 0, 0, 0.5)',
+                top: '43%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                color: '#ffffff',
+                fontSize: '16px',
+                fontWeight: '700',
+                textAlign: 'center',
+                zIndex: 10,
+                fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
+                width: '80%',
+                lineHeight: '1.2',
+                pointerEvents: 'none'
+              }}>
+                ברוכים הבאים ל{(formData.type || event?.type || 'אירוע')}
+              </div>
+              {/* Event name */}
+              <div style={{
+                position: 'absolute',
+                top: '52%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                color: '#FF066C',
+                fontSize: '25px',
+                fontWeight: '700',
+                textAlign: 'center',
+                zIndex: 10,
+                fontFamily: formData.designSettings.font || 'Rubik, sans-serif',
+                width: '80%',
+                lineHeight: '1.2',
+                pointerEvents: 'none'
+              }}>
+                {(formData.name || event?.name || 'שם האירוע')}
+              </div>
+            </>
             {formData.designSettings.theme === 'אלגנטית' && (
               <>
                 {/* Logo on top purple rectangle */}

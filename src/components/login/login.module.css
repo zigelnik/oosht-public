@@ -373,4 +373,22 @@
     font-size: 14px;
     margin-top: 10px;
   }
+}
+
+.vendorLink {
+  position: fixed;
+  bottom: 10px;
+  right: 10px;
+  color: rgba(255, 255, 255, 0.3);
+  text-decoration: none;
+  font-size: 11px;
+  font-family: 'Assistant', Helvetica, sans-serif;
+  transition: color 0.2s ease;
+  opacity: 0.8;
+  z-index: 10;
+}
+
+.vendorLink:hover {
+  color: rgba(255, 255, 255, 0.5);
+  opacity: 0.6;
 } 

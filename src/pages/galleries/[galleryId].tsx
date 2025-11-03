@@ -6,7 +6,7 @@
  * The page includes social media optimization and sharing features.
  */
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { collection, query, where, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
@@ -188,8 +188,14 @@ const PublicGalleryPage = () => {
   };
 
   // Download single image via R2 signed URL
-  const downloadSingleImage = async (imageUrl: string, guestName: string) => {
+  const downloadSingleImage = async (imageUrl: string, guestName: string, e?: React.MouseEvent) => {
     if (!imageUrl || isDownloadingSingle) return;
+    
+    // Prevent event propagation to avoid closing modal or other side effects
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     
     setIsDownloadingSingle(true);
     
@@ -209,8 +215,35 @@ const PublicGalleryPage = () => {
       
       const { downloadUrl } = await response.json();
       
-      // Open the signed URL in a new tab to trigger download
-      window.open(downloadUrl, '_blank');
+      // Fetch the image as a blob (works better with Safari/iOS)
+      const imageResponse = await fetch(downloadUrl);
+      if (!imageResponse.ok) {
+        throw new Error('Failed to fetch image');
+      }
+      
+      const blob = await imageResponse.blob();
+      
+      // Extract filename from URL or use guest name
+      const urlParts = imageUrl.split('/');
+      const originalFilename = urlParts[urlParts.length - 1];
+      const filename = originalFilename || `${guestName || 'image'}.jpg`;
+      
+      // Create blob URL and download link
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      link.style.display = 'none';
+      
+      // Append to body, click, and remove
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up blob URL after a short delay
+      setTimeout(() => {
+        URL.revokeObjectURL(blobUrl);
+      }, 100);
       
     } catch (error) {
       console.error('Error downloading image:', error);
@@ -524,14 +557,17 @@ const PublicGalleryPage = () => {
                 <div className={styles.modalFooter}>
                   <button
                     className={styles.downloadButtonFooter}
-                    onClick={() => selectedImage.imageUrl && downloadSingleImage(selectedImage.imageUrl, selectedImage.guestName)}
+                    onClick={(e) => selectedImage.imageUrl && downloadSingleImage(selectedImage.imageUrl, selectedImage.guestName, e)}
                     disabled={isDownloadingSingle || !selectedImage.imageUrl}
                     aria-label="Download image"
+                    type="button"
                   >
                     <img 
                       src="/assets/download.png" 
                       alt="Download" 
                       className={styles.downloadIcon}
+                      draggable="false"
+                      onMouseDown={(e) => e.preventDefault()}
                     />
                   </button>
                   <div className={styles.modalAuthorName}>

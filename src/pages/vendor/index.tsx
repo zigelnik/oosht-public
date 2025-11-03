@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword,
@@ -376,6 +377,10 @@ export default function VendorPortal() {
             {isLogin ? 'התחבר לחשבון שלך' : 'צור חשבון חדש'}
           </p>
         </div>
+        
+        <Link href="/login" className="text-xs text-gray-300 hover:text-gray-400 transition-colors" style={{ position: 'fixed', bottom: '10px', right: '10px', opacity: 0.8, zIndex: 10 }}>
+          מעבר לכניסת מנהלי אירועים
+        </Link>
 
         {error && (
           <div className="mb-4 text-red-700 text-sm" style={{ textAlign: 'center' }} dir="rtl">

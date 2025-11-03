@@ -13,28 +13,32 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  transition: background-image 0.15s ease-out;
+  transition: background-image 0.6s ease-in-out;
   animation: fadeInUp 0.5s ease-out;
 }
 
 /* When on EventType page, use the bg_type.svg */
 .onboardingContainer[data-step="2"] {
   background-image: url('/assets/bg_type.svg');
+  transition: background-image 0.6s ease-in-out;
 }
 
 /* When on EventName page, use the bg_eventname.svg */
 .onboardingContainer[data-step="3"] {
   background-image: url('/assets/bg_eventname.svg');
+  transition: background-image 0.6s ease-in-out;
 }
 
 /* When on Background page, use the bg_bgchoose.svg */
 .onboardingContainer[data-step="4"] {
   background-image: url('/assets/bg_bgchoose.svg');
+  transition: background-image 0.6s ease-in-out;
 }
 
 /* When on Completed page, use the bg_completed.svg */
 .onboardingContainer[data-step="5"] {
   background-image: url('/assets/bg_completed.svg');
+  transition: background-image 0.6s ease-in-out;
 }
 
 /* Mobile styles for Completed page */
@@ -82,7 +86,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s ease-in-out;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
 }
 
 .welcomeCard {
@@ -456,7 +461,7 @@
   .onboardingContainer {
     background-image: url('/assets/bg_hi_p.svg');
     padding: 0 15px;
-    transition: background-image 0.15s ease-out;
+    transition: background-image 0.6s ease-in-out;
   }
 
   .onboardingContainer[data-step="2"] {
@@ -700,19 +705,25 @@ html body .completedTitle {
   position: absolute;
   width: 100%;
   height: 100%;
+  top: 0;
+  left: 0;
   opacity: 0;
-  transform: translateY(30px);
-  transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+  transform: translateY(15px);
+  transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  will-change: opacity, transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .stepActive {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+  z-index: 1;
 }
 
 /* Custom styles for the white card in completed view */

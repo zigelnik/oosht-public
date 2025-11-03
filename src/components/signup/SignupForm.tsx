@@ -1,16 +1,16 @@
 // src/components/signup/SignupForm.tsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebaseConfig";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { signInWithGoogleCentered } from "@/utils/googleSignIn";
+import { useAuth } from "@/hooks/useAuth";
 import Link from "next/link";
 import Image from "next/image";
 
 import styles from "./signup.module.css";
 
 const SignupForm: React.FC = () => {
-  const googleProvider = new GoogleAuthProvider();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,35 +19,46 @@ const SignupForm: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const router = useRouter();
+  const { user, loading: authLoading, isIncompleteAccount } = useAuth();
+  
+  // Redirect if user is already authenticated and has complete account
+  useEffect(() => {
+    if (!authLoading && user && !isIncompleteAccount) {
+      setRedirecting(true);
+      setTimeout(() => {
+        router.push("/dashboard");
+      }, 500);
+    }
+  }, [user, authLoading, isIncompleteAccount, router]);
   
   const handleGoogleSignup = async () => {
     setLoading(true);
     setError("");
     
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const user = result.user;
+      const result = await signInWithGoogleCentered(auth);
+      const googleUser = result.user;
 
       // Check if user already has a document in Firestore
-      const userDocRef = doc(db, "users", user.uid);
+      const userDocRef = doc(db, "users", googleUser.uid);
       const userDocSnap = await getDoc(userDocRef);
 
       if (userDocSnap.exists()) {
         // Existing user, redirect to dashboard
         setRedirecting(true);
         setTimeout(() => {
-        router.push("/dashboard");
+          router.push("/dashboard");
         }, 500);
       } else {
         // Store name and email in localStorage for use during onboarding
-        localStorage.setItem('pendingUserName', user.displayName || '');
-        localStorage.setItem('pendingUserEmail', user.email || '');
+        localStorage.setItem('pendingUserName', googleUser.displayName || '');
+        localStorage.setItem('pendingUserEmail', googleUser.email || '');
         localStorage.setItem('pendingAuthMethod', 'google');
         localStorage.setItem('pendingGoogleUser', JSON.stringify({
-          uid: user.uid,
-          email: user.email,
-          displayName: user.displayName,
-          photoURL: user.photoURL
+          uid: googleUser.uid,
+          email: googleUser.email,
+          displayName: googleUser.displayName,
+          photoURL: googleUser.photoURL
         }));
         
         // New user, redirect to onboarding with smooth transition
@@ -56,9 +67,26 @@ const SignupForm: React.FC = () => {
           router.push("/onboarding");
         }, 500);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error signing in with Google:", error);
-      setError("שגיאה בהתחברות עם גוגל. אנא נסו שוב.");
+      
+      // Handle specific error messages
+      if (error.message?.includes('blocked')) {
+        setError("החלון נחסם. אנא אפשרו חלונות קופצים עבור האתר הזה ונסו שוב.");
+      } else if (error.message?.includes('cancelled') || error.code === 'auth/cancelled-popup-request') {
+        // User cancelled or closed popup - don't show error, just silently fail
+        setError("");
+      } else if (error.code === 'auth/popup-blocked') {
+        setError("החלון נחסם. אנא אפשרו חלונות קופצים עבור האתר הזה ונסו שוב.");
+      } else if (error.code === 'auth/popup-closed-by-user') {
+        // User closed popup - silently handle
+        setError("");
+      } else if (error.code === 'auth/cancelled-popup-request') {
+        // Popup was cancelled - silently handle
+        setError("");
+      } else {
+        setError("שגיאה בהתחברות עם גוגל. אנא נסו שוב.");
+      }
     } finally {
       setLoading(false);
     }

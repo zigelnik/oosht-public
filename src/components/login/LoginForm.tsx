@@ -1,23 +1,29 @@
 import { useState } from "react";
 import { useRouter } from "next/router";
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp, query, collection, where, getDocs } from "firebase/firestore";
 import { auth, db } from "@/lib/firebaseConfig";
+import { signInWithGoogleCentered } from "@/utils/googleSignIn";
+import { useAuth } from "@/hooks/useAuth";
 import Link from "next/link";
 import Image from "next/image";
 import styles from "./login.module.css";
 
 const LoginForm = () => {
-  const googleProvider = new GoogleAuthProvider();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { isIncompleteAccount, refreshAuth } = useAuth();
   
   const handleGoogleLogin = async () => {
+    setLoading(true);
+    setError("");
+    
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const result = await signInWithGoogleCentered(auth);
       const user = result.user;
 
       const displayName = user.displayName ?? "";
@@ -37,26 +43,105 @@ const LoginForm = () => {
           updatedAt: serverTimestamp(),
         });
         
+        // Refresh auth state to reflect the new user document
+        await refreshAuth();
+        
         // Check if the user has any existing events
-        router.push("/onboarding");
+        const eventsQuery = query(
+          collection(db, "events"),
+          where("userId", "==", user.uid)
+        );
+        const eventsSnapshot = await getDocs(eventsQuery);
+        
+        if (eventsSnapshot.empty) {
+          router.push("/onboarding");
+        } else {
+          router.push("/dashboard");
+        }
       } else {
-        // Existing user, redirect to dashboard
-        router.push("/dashboard");
+        // Existing user, check if they have events
+        const eventsQuery = query(
+          collection(db, "events"),
+          where("userId", "==", user.uid)
+        );
+        const eventsSnapshot = await getDocs(eventsQuery);
+        
+        if (eventsSnapshot.empty) {
+          router.push("/onboarding");
+        } else {
+          router.push("/dashboard");
+        }
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error signing in with Google:", error);
-      setError("שגיאה בהתחברות עם גוגל. אנא נסו שוב.");
+      
+      // Handle specific error messages
+      if (error.message?.includes('blocked')) {
+        setError("החלון נחסם. אנא אפשרו חלונות קופצים עבור האתר הזה ונסו שוב.");
+      } else if (error.message?.includes('cancelled') || error.code === 'auth/cancelled-popup-request') {
+        // User cancelled or closed popup - don't show error, just silently fail
+        setError("");
+      } else if (error.code === 'auth/popup-blocked') {
+        setError("החלון נחסם. אנא אפשרו חלונות קופצים עבור האתר הזה ונסו שוב.");
+      } else if (error.code === 'auth/popup-closed-by-user') {
+        // User closed popup - silently handle
+        setError("");
+      } else if (error.code === 'auth/cancelled-popup-request') {
+        // Popup was cancelled - silently handle
+        setError("");
+      } else {
+        setError("שגיאה בהתחברות עם גוגל. אנא נסו שוב.");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
+    
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      router.push("/dashboard");
+      
+      // If user has incomplete account, they'll be redirected by AuthContext
+      // Otherwise, check if they have events
+      const user = auth.currentUser;
+      if (user) {
+        const eventsQuery = query(
+          collection(db, "events"),
+          where("userId", "==", user.uid)
+        );
+        const eventsSnapshot = await getDocs(eventsQuery);
+        
+        if (eventsSnapshot.empty) {
+          router.push("/onboarding");
+        } else {
+          router.push("/dashboard");
+        }
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err: any) {
-      setError("שגיאה בהתחברות. אנא בדקו את הפרטים ונסו שוב.");
+      console.error("Login error:", err);
+      
+      // Handle specific Firebase auth errors
+      if (err.code === 'auth/user-not-found') {
+        setError("משתמש לא נמצא. אנא בדקו את כתובת המייל.");
+      } else if (err.code === 'auth/wrong-password') {
+        setError("סיסמא שגויה. אנא נסו שוב.");
+      } else if (err.code === 'auth/invalid-email') {
+        setError("כתובת מייל לא תקינה.");
+      } else if (err.code === 'auth/user-disabled') {
+        setError("החשבון הושבת. אנא פנו לתמיכה.");
+      } else if (err.code === 'auth/too-many-requests') {
+        setError("יותר מדי ניסיונות. אנא נסו שוב מאוחר יותר.");
+      } else {
+        setError("שגיאה בהתחברות. אנא בדקו את הפרטים ונסו שוב.");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -122,8 +207,8 @@ const LoginForm = () => {
             <Link href="/forgot-password" className={styles.link}>שכחת סיסמא?</Link>
           </div>
 
-          <button type="submit" className={styles.primaryBtn}>
-            כניסה
+          <button type="submit" className={styles.primaryBtn} disabled={loading}>
+            {loading ? "מתחבר..." : "כניסה"}
           </button>
         </form>
 
@@ -131,7 +216,7 @@ const LoginForm = () => {
           <span>או</span>
         </div>
 
-        <button className={styles.googleBtn} onClick={handleGoogleLogin}>
+        <button className={styles.googleBtn} onClick={handleGoogleLogin} disabled={loading}>
           <div className={styles.googleIcon}>
             <img 
               src="/assets/google.png" 
@@ -140,7 +225,7 @@ const LoginForm = () => {
               height={18}
             />
           </div>
-          כניסה באמצעות גוגל
+          {loading ? "מתחבר..." : "כניסה באמצעות גוגל"}
         </button>
       </div>
 

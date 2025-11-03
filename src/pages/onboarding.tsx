@@ -18,7 +18,7 @@ import bgHiSvg from '../../public/assets/bg_hi.svg';
 
 const Onboarding = () => {
   const router = useRouter();
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, refreshAuth } = useAuth();
   const [step, setStep] = useState(1);
   const [eventData, setEventData] = useState({
     name: '',
@@ -32,6 +32,7 @@ const Onboarding = () => {
     email: '',
   });
   const [animatingOut, setAnimatingOut] = useState(false);
+  const [prevStep, setPrevStep] = useState(1);
   const [isMobile, setIsMobile] = useState(false);
   const [authError, setAuthError] = useState('');
   const [isInitializing, setIsInitializing] = useState(true);
@@ -152,15 +153,22 @@ const Onboarding = () => {
     // Start the exit animation for current step
     setAnimatingOut(true);
     
-    // Change the step and background early in the transition
+    // Wait for fade-out animation to complete before changing step
     setTimeout(() => {
+      setPrevStep(step); // Keep previous step in DOM for smoother transition
       setStep(newStep);
-    }, 100); // Earlier timing for background change
-    
-    // Complete the animation
-    setTimeout(() => {
-      setAnimatingOut(false);
-    }, 300); // Full transition duration
+      
+      // Use requestAnimationFrame to ensure DOM has updated before triggering fade-in
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setAnimatingOut(false);
+          // Clean up prevStep after animation completes
+          setTimeout(() => {
+            setPrevStep(newStep);
+          }, 450);
+        });
+      });
+    }, 350); // Slightly shorter than CSS transition for smoother feel
   };
 
   const handleEventTypeSelect = (type: string) => {
@@ -224,6 +232,9 @@ const Onboarding = () => {
           role: 'eventManager',
           createdAt: serverTimestamp(),
         });
+        
+        // Refresh auth state to reflect the new user document
+        await refreshAuth();
       }
       
       // Now create the event document
@@ -313,33 +324,43 @@ const Onboarding = () => {
       </div>
       
       <div className={styles.contentCard}>
-        <div className={`${styles.stepContainer} ${step === 1 && !animatingOut ? styles.stepActive : ''}`}>
-          <Welcome 
-            userName={displayName} 
-            onContinue={() => changeStep(2)} 
-            hideSwitch={!user} // Hide switch account if user is not authenticated yet
-          />
-        </div>
+        {(step === 1 || prevStep === 1) && (
+          <div className={`${styles.stepContainer} ${step === 1 && !animatingOut ? styles.stepActive : ''}`}>
+            <Welcome 
+              userName={displayName} 
+              onContinue={() => changeStep(2)} 
+              hideSwitch={!user} // Hide switch account if user is not authenticated yet
+            />
+          </div>
+        )}
         
-        <div className={`${styles.stepContainer} ${step === 2 && !animatingOut ? styles.stepActive : ''}`}>
-          <EventType onSelect={handleEventTypeSelect} />
-        </div>
+        {(step === 2 || prevStep === 2) && (
+          <div className={`${styles.stepContainer} ${step === 2 && !animatingOut ? styles.stepActive : ''}`}>
+            <EventType onSelect={handleEventTypeSelect} />
+          </div>
+        )}
         
-        <div className={`${styles.stepContainer} ${step === 3 && !animatingOut ? styles.stepActive : ''}`}>
-          <EventName onSubmit={handleEventNameSet} />
-        </div>
+        {(step === 3 || prevStep === 3) && (
+          <div className={`${styles.stepContainer} ${step === 3 && !animatingOut ? styles.stepActive : ''}`}>
+            <EventName onSubmit={handleEventNameSet} />
+          </div>
+        )}
         
-        <div className={`${styles.stepContainer} ${step === 4 && !animatingOut ? styles.stepActive : ''}`}>
-          <Background 
-            onUpload={handleBackgroundSet}
-            onSkip={skipBackground}
-            isCreating={isCreating}
-          />
-        </div>
+        {(step === 4 || prevStep === 4) && (
+          <div className={`${styles.stepContainer} ${step === 4 && !animatingOut ? styles.stepActive : ''}`}>
+            <Background 
+              onUpload={handleBackgroundSet}
+              onSkip={skipBackground}
+              isCreating={isCreating}
+            />
+          </div>
+        )}
         
-        <div className={`${styles.stepContainer} ${step === 5 && !animatingOut ? styles.stepActive : ''}`}>
-          <Completed onContinue={handleGoToDashboard} />
-        </div>
+        {(step === 5 || prevStep === 5) && (
+          <div className={`${styles.stepContainer} ${step === 5 && !animatingOut ? styles.stepActive : ''}`}>
+            <Completed onContinue={handleGoToDashboard} />
+          </div>
+        )}
       </div>
     </div>
   );

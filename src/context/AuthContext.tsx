@@ -1,4 +1,4 @@
-import { ReactNode, createContext, useContext, useEffect, useState } from 'react';
+import { ReactNode, createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { DocumentData, doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebaseConfig';
@@ -16,6 +16,7 @@ export interface AuthState {
   profile: UserProfile | null;
   loading: boolean;
   isIncompleteAccount: boolean;
+  refreshAuth: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
@@ -31,57 +32,74 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     profile: null,
     loading: true,
     isIncompleteAccount: false,
+    refreshAuth: async () => {},
   });
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        setState({
-          user: null,
-          role: null,
-          profile: null,
+  const refreshAuthState = useCallback(async (user: User | null) => {
+    if (!user) {
+      setState(prev => ({
+        ...prev,
+        user: null,
+        role: null,
+        profile: null,
+        loading: false,
+        isIncompleteAccount: false,
+      }));
+      return;
+    }
+
+    try {
+      const userDocRef = doc(db, 'users', user.uid);
+      const userDoc = await getDoc(userDocRef);
+
+      if (userDoc.exists()) {
+        const profileData = userDoc.data() as UserProfile;
+        const userRole = profileData.role ?? null;
+        setState(prev => ({
+          ...prev,
+          user,
+          role: userRole,
+          profile: profileData,
           loading: false,
           isIncompleteAccount: false,
-        });
-        return;
-      }
-
-      try {
-        const userDocRef = doc(db, 'users', user.uid);
-        const userDoc = await getDoc(userDocRef);
-
-        if (userDoc.exists()) {
-          const profileData = userDoc.data() as UserProfile;
-          const userRole = profileData.role ?? null;
-          setState({
-            user,
-            role: userRole,
-            profile: profileData,
-            loading: false,
-            isIncompleteAccount: false,
-          });
-        } else {
-          setState({
-            user,
-            role: null,
-            profile: null,
-            loading: false,
-            isIncompleteAccount: true,
-          });
-        }
-      } catch (error) {
-        setState({
+        }));
+      } else {
+        setState(prev => ({
+          ...prev,
           user,
           role: null,
           profile: null,
           loading: false,
           isIncompleteAccount: true,
-        });
+        }));
       }
+    } catch (error) {
+      setState(prev => ({
+        ...prev,
+        user,
+        role: null,
+        profile: null,
+        loading: false,
+        isIncompleteAccount: true,
+      }));
+    }
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      await refreshAuthState(user);
     });
 
+    // Set refresh function
+    setState(prev => ({
+      ...prev,
+      refreshAuth: async () => {
+        await refreshAuthState(auth.currentUser);
+      },
+    }));
+
     return () => unsubscribe();
-  }, []);
+  }, [refreshAuthState]);
 
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
 };
