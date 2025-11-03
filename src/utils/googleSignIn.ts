@@ -88,9 +88,12 @@ export const signInWithGoogleCentered = async (auth: Auth): Promise<UserCredenti
     window.open = originalOpen;
     
     // Close popup if it's still open
-    if (popupWindow !== null && !popupWindow.closed) {
+    if (popupWindow) {
+      const win = popupWindow as Window;
       try {
-        popupWindow.close();
+        if (!win.closed) {
+          win.close();
+        }
       } catch (e) {
         // Ignore errors when closing popup
       }
