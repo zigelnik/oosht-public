@@ -18,7 +18,7 @@ import bgHiSvg from '../../public/assets/bg_hi.svg';
 
 const Onboarding = () => {
   const router = useRouter();
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, refreshAuth } = useAuth();
   const [step, setStep] = useState(1);
   const [eventData, setEventData] = useState({
     name: '',
@@ -232,6 +232,9 @@ const Onboarding = () => {
           role: 'eventManager',
           createdAt: serverTimestamp(),
         });
+        
+        // Refresh auth state to reflect the new user document
+        await refreshAuth();
       }
       
       // Now create the event document

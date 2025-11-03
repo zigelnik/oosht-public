@@ -1,6 +1,7 @@
-import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { createUserWithEmailAndPassword } from "firebase/auth";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "@/lib/firebaseConfig";
+import { signInWithGoogleCentered } from "./googleSignIn";
 
 export interface PendingUserData {
   name: string;
@@ -74,9 +75,8 @@ export const createAccountAfterOnboarding = async (): Promise<{ success: boolean
       user = auth.currentUser;
       
       if (!user && pendingData.googleUser) {
-        // If somehow not authenticated, re-authenticate with Google
-        const googleProvider = new GoogleAuthProvider();
-        const result = await signInWithPopup(auth, googleProvider);
+        // If somehow not authenticated, re-authenticate with Google using centered popup
+        const result = await signInWithGoogleCentered(auth);
         user = result.user;
       }
     }
