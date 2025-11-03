@@ -3,6 +3,7 @@ import styles from './GuestOnboarding.module.css';
 
 interface GuestOnboardingProps {
   eventName: string;
+  eventType?: string;
   onComplete: (name: string) => void;
   eventStyles: any;
   combinedStyles: any;
@@ -11,7 +12,7 @@ interface GuestOnboardingProps {
   maxPhotoPostsPerGuest?: number;
 }
 
-const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, backgroundImage, maxTextPostsPerGuest = 5, maxPhotoPostsPerGuest = 5 }: GuestOnboardingProps) => {
+const GuestOnboarding = ({ eventName, eventType, onComplete, eventStyles, combinedStyles, backgroundImage, maxTextPostsPerGuest = 5, maxPhotoPostsPerGuest = 5 }: GuestOnboardingProps) => {
   const [step, setStep] = useState(1);
   const [guestName, setGuestName] = useState('');
   const [nameError, setNameError] = useState('');
@@ -61,7 +62,7 @@ const GuestOnboarding = ({ eventName, onComplete, eventStyles, combinedStyles, b
         <div className={styles.backgroundBlur}></div>
         <div className={styles.welcomeCard}>
           <div className={styles.simpleWelcome}>
-            <h1 className={styles.welcomeTitle}>ברוכים הבאים לחתונה של</h1>
+            <h1 className={styles.welcomeTitle}>ברוכים הבאים ל{eventType || 'אירוע'}</h1>
             <h2 className={styles.eventName}>
               {eventName}
             </h2>

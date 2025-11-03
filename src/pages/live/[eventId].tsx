@@ -829,6 +829,7 @@ const LiveFeedPage = () => {
         </Head>
         <GuestOnboarding 
           eventName={event.name}
+          eventType={event.type}
           onComplete={handleGuestOnboardingComplete}
           eventStyles={createEventStyles(event, createBaseStyles(event).messageStyle, createBaseStyles(event).buttonStyle)}
           combinedStyles={createCombinedStyles(createBaseStyles(event), getThemeStyles(event?.designSettings?.theme))}
