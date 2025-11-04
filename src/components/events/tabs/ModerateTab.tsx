@@ -97,6 +97,28 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     }
   };
 
+  // Toggle the vendor moderation setting
+  const handleToggleVendorModeration = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { checked } = e.target;
+    // Update local form state to reflect immediately in the UI
+    handleInputChange({
+      target: {
+        name: 'vendorModerationEnabled',
+        value: checked,
+      },
+    } as unknown as React.ChangeEvent<HTMLInputElement>);
+
+    // Persist immediately so vendor upload logic picks it up
+    try {
+      if (event?.id) {
+        const eventRef = doc(db, 'events', event.id);
+        await updateDoc(eventRef, { vendorModerationEnabled: checked });
+      }
+    } catch (err) {
+      // console.error('Error updating vendor moderation setting:', err);
+    }
+  };
+
   // Set up real-time listener for pending posts
   useEffect(() => {
     if (!event?.id) {
@@ -214,6 +236,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   // Derived state
   const moderationEnabled = formData?.moderationEnabled ?? event?.moderationEnabled ?? false;
   const imageModerationEnabled = formData?.imageModerationEnabled ?? event?.imageModerationEnabled ?? false;
+  const vendorModerationEnabled = formData?.vendorModerationEnabled ?? event?.vendorModerationEnabled ?? true; // Default to true (require approval)
   const maxTextPostsPerGuest = formData?.maxTextPostsPerGuest ?? event?.maxTextPostsPerGuest ?? 5;
   const maxPhotoPostsPerGuest = formData?.maxPhotoPostsPerGuest ?? event?.maxPhotoPostsPerGuest ?? 5;
   const imageTransitionSpeed = formData?.imageTransitionSpeed ?? event?.imageTransitionSpeed ?? 2000;
@@ -556,6 +579,44 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
             <strong>הפעל סינון תוכן גס</strong>
             <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
               סינון אוטומטי של הודעות המכילות שפה גסה או תוכן לא הולם
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Vendor Moderation Toggle */}
+      <div style={sectionStyle}>
+        <div style={toggleContainerStyle}>
+          <div style={toggleStyle}>
+            <input
+              type="checkbox"
+              style={toggleInputStyle}
+              checked={vendorModerationEnabled}
+              onChange={handleToggleVendorModeration}
+              id="vendorModerationToggle"
+            />
+            <label 
+              htmlFor="vendorModerationToggle" 
+              style={{ 
+                position: 'absolute', 
+                top: 0, 
+                left: 0, 
+                right: 0, 
+                bottom: 0, 
+                cursor: 'pointer' 
+              }}
+            >
+              <span style={toggleSliderStyle(vendorModerationEnabled)}>
+                <span style={sliderBeforeStyle(vendorModerationEnabled)}></span>
+              </span>
+            </label>
+          </div>
+          <div onClick={() => document.getElementById('vendorModerationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right' }}>
+            <strong>הפעל אישור העלאת תמונות מספקים</strong>
+            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
+              {vendorModerationEnabled 
+                ? 'תמונות מספקים יופיעו כפוסטים ממתינים לאישור עם תצוגה מקדימה'
+                : 'תמונות מספקים יעלו ישירות לאירוע ללא צורך באישור'}
             </p>
           </div>
         </div>

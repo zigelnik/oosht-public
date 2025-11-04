@@ -393,6 +393,7 @@ const LiveFeedPage = () => {
           userId: eventData.userId, // Event creator/owner ID
           moderationEnabled: eventData.moderationEnabled || false,
           imageModerationEnabled: eventData.imageModerationEnabled || false,
+          vendorModerationEnabled: eventData.vendorModerationEnabled !== undefined ? eventData.vendorModerationEnabled : true,
           maxTextPostsPerGuest: eventData.maxTextPostsPerGuest ?? 5,
           maxPhotoPostsPerGuest: eventData.maxPhotoPostsPerGuest ?? 5,
           imageTransitionSpeed: eventData.imageTransitionSpeed ?? 2000,

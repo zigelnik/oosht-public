@@ -17,6 +17,7 @@ export interface EventData {
   userId?: string; // Event creator/owner ID
   moderationEnabled?: boolean;
   imageModerationEnabled?: boolean;
+  vendorModerationEnabled?: boolean; // Controls if vendor uploads need approval
   maxTextPostsPerGuest?: number;
   maxPhotoPostsPerGuest?: number;
   imageTransitionSpeed?: number; // in milliseconds
