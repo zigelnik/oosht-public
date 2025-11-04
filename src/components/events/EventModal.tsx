@@ -36,6 +36,8 @@ interface EventFormData {
 
 const eventTypes = [
   'חתונה',
+  'בר מצווה',
+  'בת מצווה',
   'יום הולדת',
   'כנס',
   'אירוע עסקי',
