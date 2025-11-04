@@ -94,6 +94,17 @@ const LiveFeedPage = () => {
   const [remainingPhotoPosts, setRemainingPhotoPosts] = useState(5); // Default 5 photo posts per guest
   const [isChatHidden, setIsChatHidden] = useState(false);
   const [profanityWarning, setProfanityWarning] = useState<string | null>(null);
+  const [isEventManager, setIsEventManager] = useState(false);
+
+  // Check if user is event manager/owner
+  useEffect(() => {
+    if (event && user && !user.isAnonymous) {
+      const isManager = event.userId === user.uid;
+      setIsEventManager(isManager);
+    } else {
+      setIsEventManager(false);
+    }
+  }, [event, user]);
 
   // Check authentication status and handle guest flow
   useEffect(() => {
@@ -108,7 +119,7 @@ const LiveFeedPage = () => {
       // });
     }
     
-    if (!authLoading) {
+    if (!authLoading && eventId) {
       // Safari fix: Check for both authenticated user AND valid profile
       // If user exists but no profile, treat as guest (common Safari private browsing issue)
       const isUserAuthenticated = !!user && !user.isAnonymous && !!profile;
@@ -124,11 +135,23 @@ const LiveFeedPage = () => {
       
       setIsAuthenticated(isUserAuthenticated);
       
+      // If user is event manager, skip guest onboarding and don't show guest features
+      if (isUserAuthenticated && event && event.userId === user.uid) {
+        setIsEventManager(true);
+        if (profile?.name) {
+          setGuestName(profile.name);
+        }
+        setShowGuestOnboarding(false);
+        return;
+      }
+      
       // console.log('Auth Debug - Final isAuthenticated:', isUserAuthenticated);
       
       if (!isUserAuthenticated) {
-        // For non-authenticated users or users without profiles, check if they have completed guest onboarding
-        const storedGuestName = localStorage.getItem('guestName');
+        // For non-authenticated users (guests), check if they have completed guest onboarding for THIS event
+        // Use event-specific localStorage keys
+        const eventSpecificGuestName = `guestName_${eventId}`;
+        const storedGuestName = localStorage.getItem(eventSpecificGuestName);
         if (!storedGuestName) {
           setShowGuestOnboarding(true);
         } else {
@@ -136,19 +159,22 @@ const LiveFeedPage = () => {
           setShowGuestOnboarding(false);
         }
       } else {
-        // For authenticated users, use their profile name and skip guest setup
+        // For authenticated users who are NOT event managers, treat as guests
         if (profile?.name) {
           setGuestName(profile.name);
         }
         setShowGuestOnboarding(false);
       }
     }
-  }, [user, authLoading, profile]);
+  }, [user, authLoading, profile, eventId, event]);
 
   // Handle guest onboarding completion
   const handleGuestOnboardingComplete = (name: string) => {
     setGuestName(name);
-    localStorage.setItem('guestName', name);
+    // Store guest name with event-specific key
+    if (eventId) {
+      localStorage.setItem(`guestName_${eventId}`, name);
+    }
     setShowGuestOnboarding(false);
   };
 
@@ -257,31 +283,54 @@ const LiveFeedPage = () => {
     setQrSize(prevSize => Math.max(prevSize - 20, 90)); // Minimum size of 90px
   };
 
-  // Generate or retrieve guest ID from localStorage
+  // Generate or retrieve guest ID from localStorage (event-specific)
   useEffect(() => {
-    // Try to get existing guestId from localStorage
-    const storedGuestId = localStorage.getItem('guestId');
+    // Skip for event managers
+    if (isEventManager) {
+      return;
+    }
+
+    if (!eventId) return;
+
+    // Use event-specific localStorage keys
+    const eventSpecificGuestId = `guestId_${eventId}`;
+    const storedGuestId = localStorage.getItem(eventSpecificGuestId);
     if (storedGuestId) {
       setGuestId(storedGuestId);
     } else {
-      // Generate new UUID if none exists
-      const newGuestId = uuidv4();
-      localStorage.setItem('guestId', newGuestId);
-      setGuestId(newGuestId);
+      // Generate new UUID if none exists for this event
+      // For authenticated users who are not managers, use their UID as guestId
+      if (isAuthenticated && user?.uid) {
+        setGuestId(user.uid);
+        localStorage.setItem(eventSpecificGuestId, user.uid);
+      } else {
+        const newGuestId = uuidv4();
+        localStorage.setItem(eventSpecificGuestId, newGuestId);
+        setGuestId(newGuestId);
+      }
     }
 
-    // For guest users only - try to get saved guest name
+    // For guest users only - try to get saved guest name for this event
     if (!isAuthenticated) {
-      const storedGuestName = localStorage.getItem('guestName');
+      const eventSpecificGuestName = `guestName_${eventId}`;
+      const storedGuestName = localStorage.getItem(eventSpecificGuestName);
       if (storedGuestName) {
         setGuestName(storedGuestName);
       }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, eventId, isEventManager, user]);
 
-  // Track remaining posts for guests (text and photo posts separately)
+  // Track remaining posts for guests (text and photo posts separately) - skip for event managers
   useEffect(() => {
-    if (!isAuthenticated && guestId && eventId && event) {
+    if (isEventManager) {
+      // Event managers have unlimited posts
+      setRemainingPosts(Infinity);
+      setRemainingPhotoPosts(Infinity);
+      return;
+    }
+
+    // Track posts for both authenticated and non-authenticated guests
+    if (guestId && eventId && event) {
       const MAX_POSTS_PER_GUEST = event.maxTextPostsPerGuest ?? 5;
       const MAX_PHOTO_POSTS_PER_GUEST = event.maxPhotoPostsPerGuest ?? 5;
       
@@ -318,12 +367,8 @@ const LiveFeedPage = () => {
         textPostsUnsubscribe();
         photoPostsUnsubscribe();
       };
-    } else if (isAuthenticated) {
-      // Authenticated users have unlimited posts
-      setRemainingPosts(Infinity);
-      setRemainingPhotoPosts(Infinity);
     }
-  }, [guestId, eventId, isAuthenticated, event]);
+  }, [guestId, eventId, isEventManager, event]);
 
   // Subscribe to event data (real-time) so moderation toggle updates immediately
   useEffect(() => {
@@ -345,6 +390,7 @@ const LiveFeedPage = () => {
           type: eventData.type,
           location: eventData.location,
           liveFeedUrl: eventData.liveFeedUrl,
+          userId: eventData.userId, // Event creator/owner ID
           moderationEnabled: eventData.moderationEnabled || false,
           imageModerationEnabled: eventData.imageModerationEnabled || false,
           maxTextPostsPerGuest: eventData.maxTextPostsPerGuest ?? 5,
@@ -517,23 +563,24 @@ const LiveFeedPage = () => {
     setModerationError(null);
     setImageError(null);
     
-    // For authenticated users, use their profile name; for guests, use guestName
+    // For guests (both authenticated and non-authenticated), use guestId for tracking
+    // For event managers, this won't be called since they can't post
     const senderName = isAuthenticated && profile?.name ? profile.name : guestName;
-    const senderId = isAuthenticated && user?.uid ? user.uid : guestId;
+    const senderId = guestId; // Use guestId for all guests (set to UID for authenticated guests, UUID for non-authenticated)
     
     // Validate that we have content (text or image) and sender info
     if (!eventId || (!newMessage.trim() && !selectedImage) || !senderName.trim() || !senderId) {
       return;
     }
     
-    // Check if guest has reached post limit (text posts)
-    if (!isAuthenticated && !selectedImage && remainingPosts <= 0) {
+    // Check if guest has reached post limit (text posts) - for guests only
+    if (!isEventManager && !selectedImage && remainingPosts <= 0) {
       setModerationError('You have reached the maximum number of text posts allowed.');
       return;
     }
     
-    // Check if guest has reached photo post limit
-    if (!isAuthenticated && selectedImage && remainingPhotoPosts <= 0) {
+    // Check if guest has reached photo post limit - for guests only
+    if (!isEventManager && selectedImage && remainingPhotoPosts <= 0) {
       setModerationError('You have reached the maximum number of photo posts allowed.');
       return;
     }
@@ -696,9 +743,10 @@ const LiveFeedPage = () => {
   // Function to set name button click - explicit commit of name
   const commitName = () => {
     const trimmedName = tempName.trim();
-    if (trimmedName) {
+    if (trimmedName && eventId) {
       setGuestName(trimmedName);
-      localStorage.setItem('guestName', trimmedName);
+      // Store guest name with event-specific key
+      localStorage.setItem(`guestName_${eventId}`, trimmedName);
     }
   };
 
@@ -819,8 +867,8 @@ const LiveFeedPage = () => {
     checkModelStatus();
   }, []);
 
-  // Show guest onboarding for non-authenticated users who haven't set up their name
-  if (showGuestOnboarding && !authLoading && !isLoading && event) {
+  // Show guest onboarding for guests (not managers) who haven't set up their name for this event
+  if (!isEventManager && showGuestOnboarding && !authLoading && !isLoading && event) {
     return (
       <>
         <Head>
@@ -956,14 +1004,14 @@ const LiveFeedPage = () => {
         {/* Text Messages List */}
         <MessagesList 
           textPosts={textPosts} 
-          guestId={isAuthenticated ? user?.uid || guestId : guestId} 
+          guestId={guestId} 
           eventStyles={eventStyles} 
           formatPostTime={formatPostTime} 
           isChatHidden={isChatHidden}
         />
         
-        {/* Floating Action Button - Show only for guest users who have a name and haven't reached photo post limit */}
-        {!isAuthenticated && guestName && remainingPhotoPosts > 0 && (
+        {/* Floating Action Button - Show only for guests (not managers) who have a name and haven't reached photo post limit */}
+        {!isEventManager && guestName && remainingPhotoPosts > 0 && (
           <div className={styles.fabContainer}>
             <FloatingActionButton 
               onGalleryUpload={handleGalleryUpload}
@@ -998,8 +1046,8 @@ const LiveFeedPage = () => {
           isAuthenticated={isAuthenticated}
         />
         
-        {/* Name input form (only for non-authenticated users who haven't completed onboarding) */}
-        {!isAuthenticated && !guestName && !showGuestOnboarding && (
+        {/* Name input form (only for guests who haven't completed onboarding) */}
+        {!isEventManager && !isAuthenticated && !guestName && !showGuestOnboarding && (
           <NameSetupForm 
             tempName={tempName}
             setTempName={setTempName}
@@ -1010,13 +1058,13 @@ const LiveFeedPage = () => {
           />
         )}
 
-        {/* Mobile Input Bar - Show only on mobile for users with a name */}
-        {guestName && (
+        {/* Mobile Input Bar - Show only on mobile for guests (not managers) with a name */}
+        {!isEventManager && guestName && (
           <div className={styles.mobileInputBar}>
             <button 
               className={styles.mobileInputBarButton}
               onClick={handleSendMessage}
-              disabled={isSending || (!newMessage.trim() && !selectedImage) || (!isAuthenticated && remainingPosts <= 0) || !!profanityWarning}
+              disabled={isSending || (!newMessage.trim() && !selectedImage) || (remainingPosts <= 0 && !selectedImage) || !!profanityWarning}
               aria-label="Send message"
             >
               <img 
@@ -1037,12 +1085,12 @@ const LiveFeedPage = () => {
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
                 onKeyPress={(e) => {
-                  if (e.key === 'Enter' && newMessage.trim() && (!isAuthenticated ? remainingPosts > 0 : true) && !profanityWarning) {
+                  if (e.key === 'Enter' && newMessage.trim() && remainingPosts > 0 && !profanityWarning) {
                     handleSendMessage(e as any);
                   }
                 }}
                 placeholder="מה תאחלו?"
-                disabled={isSending || (!isAuthenticated && remainingPosts <= 0)}
+                disabled={isSending || remainingPosts <= 0}
                 style={{
                   border: profanityWarning ? '2px solid #e74c3c' : undefined,
                   backgroundColor: profanityWarning ? '#fff5f5' : undefined
@@ -1064,7 +1112,7 @@ const LiveFeedPage = () => {
                   <span>{profanityWarning}</span>
                 </div>
               )}
-              {!isAuthenticated && !profanityWarning && (
+              {!profanityWarning && (
                 <div style={{
                   fontSize: '12px',
                   textAlign: 'right',

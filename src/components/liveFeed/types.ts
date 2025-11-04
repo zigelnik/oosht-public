@@ -14,6 +14,7 @@ export interface EventData {
   type: string;
   location: string;
   liveFeedUrl?: string;
+  userId?: string; // Event creator/owner ID
   moderationEnabled?: boolean;
   imageModerationEnabled?: boolean;
   maxTextPostsPerGuest?: number;
