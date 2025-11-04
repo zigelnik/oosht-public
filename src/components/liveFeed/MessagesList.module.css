@@ -95,6 +95,7 @@
 }
 
 .message {
+  font-family: assistant;
   padding: 12px 16px;
   border-radius: 16px;
   max-width: 75%;
@@ -116,10 +117,10 @@
 }
 
 .messageAuthor {
-  font-weight: 600;
+  font-weight: 700;
   margin-bottom: 4px;
   font-size: 15px;
-  font-family: Arial;
+  font-family: assistant;
   letter-spacing: 0.3px;
   color: #f5066c;
   display: flex;
@@ -199,6 +200,14 @@
 @media (min-width: 768px) {
   .scrollToBottomButton {
     bottom: 50px;
+  }
+
+  .message {
+    font-size: 21px;
+  }
+
+  .messageAuthor {
+    font-size: 21px;
   }
 }
 
