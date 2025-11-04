@@ -155,7 +155,7 @@ const PostCreationModal = ({
                 <input
                   type="file"
                   onChange={handleImageSelect}
-                  accept="image/*"
+                  accept="image/jpeg,image/jpg,image/png,image/webp,image/bmp"
                   ref={fileInputRef}
                   style={{ display: 'none' }}
                   id="image-upload"

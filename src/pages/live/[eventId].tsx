@@ -479,9 +479,39 @@ const LiveFeedPage = () => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       
-      // Check file type
-      if (!file.type.startsWith('image/')) {
-        setImageError('Please select an image file (jpg, png, gif, etc.)');
+      // Allowed image MIME types (static images only - no GIFs or videos)
+      const allowedTypes = [
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/webp',
+        'image/bmp'
+      ];
+      
+      // Allowed file extensions (static images only)
+      const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.bmp'];
+      const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+      
+      // Check file type - must be a static image format
+      const isValidMimeType = allowedTypes.includes(file.type.toLowerCase());
+      const isValidExtension = allowedExtensions.includes(fileExtension);
+      
+      // Reject if MIME type is invalid or if it's a GIF/video
+      if (!isValidMimeType || file.type.toLowerCase() === 'image/gif' || file.type.startsWith('video/')) {
+        setImageError('.רק קבצי תמונה סטטיים מותרים (JPG, PNG, WEBP, BMP). קבצי GIF וסרטונים אינם נתמכים.');
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        return;
+      }
+      
+      // Additional check: reject files with GIF/video extensions even if MIME type is wrong
+      const rejectedExtensions = ['.gif', '.mp4', '.mov', '.avi', '.webm', '.mkv', '.flv'];
+      if (rejectedExtensions.includes(fileExtension)) {
+        setImageError('Only static image files are allowed (JPG, PNG, WEBP, BMP). GIFs and videos are not supported.');
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
         return;
       }
       
@@ -489,6 +519,9 @@ const LiveFeedPage = () => {
       const maxBytes = 10 * 1024 * 1024;
       if (file.size > maxBytes) {
         setImageError('Image too large. Max 10 MiB for uploads.');
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
         return;
       }
       
@@ -525,7 +558,7 @@ const LiveFeedPage = () => {
           const nsfwCheckResult = await checkFileForNSFW(file);
           
           if (nsfwCheckResult.isNSFW) {
-            setImageError('This image appears to contain inappropriate content and cannot be uploaded.');
+            setImageError('נראה שהתמונה הזו מכילה תוכן לא הולם ולא ניתן להעלות אותה.');
             setSelectedImage(null);
             setImagePreview(null);
             if (fileInputRef.current) {
