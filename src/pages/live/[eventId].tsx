@@ -594,8 +594,21 @@ const LiveFeedPage = () => {
   // Handle sending a new post
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Prevent upload if there's an image error (NSFW detected or other validation errors)
+    if (imageError) {
+      return;
+    }
+    
+    // Also prevent upload if selectedImage was cleared due to NSFW detection
+    // Check if fileInputRef has a file but selectedImage is null (indicates NSFW cleared it)
+    if (!selectedImage && fileInputRef.current?.files && fileInputRef.current.files.length > 0) {
+      setImageError('נראה שהתמונה הזו מכילה תוכן לא הולם ולא ניתן להעלות אותה.');
+      return;
+    }
+    
     setModerationError(null);
-    setImageError(null);
+    // Don't clear imageError here - we check it above and want to preserve NSFW errors
     
     // For guests (both authenticated and non-authenticated), use guestId for tracking
     // For event managers, this won't be called since they can't post
@@ -723,7 +736,7 @@ const LiveFeedPage = () => {
       // Clear input fields
       setNewMessage('');
       setProfanityWarning(null);
-      clearSelectedImage();
+      clearSelectedImage(); // This will also clear imageError
       
     } catch (err) {
       console.error('Error sending message:', err);
@@ -1095,12 +1108,12 @@ const LiveFeedPage = () => {
         {/* Mobile Input Bar - Show only on mobile for guests (not managers) with a name */}
         {!isEventManager && guestName && (
           <div className={styles.mobileInputBar}>
-            <button 
-              className={styles.mobileInputBarButton}
-              onClick={handleSendMessage}
-              disabled={isSending || (!newMessage.trim() && !selectedImage) || (remainingPosts <= 0 && !selectedImage) || !!profanityWarning}
-              aria-label="Send message"
-            >
+             <button 
+               className={styles.mobileInputBarButton}
+               onClick={handleSendMessage}
+               disabled={isSending || (!newMessage.trim() && !selectedImage) || (remainingPosts <= 0 && !selectedImage) || !!profanityWarning || !!imageError}
+               aria-label="Send message"
+             >
               <img 
                 src="/assets/sendmessage.svg" 
                 alt="Send" 
