@@ -23,6 +23,7 @@ import {
   PostItem, 
   AdminSearchFilters 
 } from '@/components/admin';
+import { deleteEventImages } from '@/utils/deleteEventImages';
 
 // Type definitions (keep here or move to a types file)
 // Add export to EntityType
@@ -363,8 +364,27 @@ const AdminPanelPage: NextPage = () => {
             setIsDeleting(false);
             return;
           }
+        }
 
-          // Delete all posts associated with this event from Firestore
+        // Fetch the full event document to get designSettings for image deletion
+        const eventDocRef = doc(db, 'events', eventId);
+        const eventDocSnap = await getDoc(eventDocRef);
+        const fullEventData = eventDocSnap.exists() ? eventDocSnap.data() : null;
+
+        // Delete all images from R2 storage before deleting Firestore documents
+        try {
+          const imageDeletionResult = await deleteEventImages(eventId, fullEventData as any);
+          if (imageDeletionResult.failed > 0) {
+            // Log errors but continue with deletion
+            console.warn('Some images failed to delete:', imageDeletionResult.errors);
+          }
+        } catch (imageError: any) {
+          // Log error but continue with deletion
+          console.warn('Error deleting event images:', imageError);
+        }
+
+        // Delete all posts associated with this event from Firestore
+        if (postsToDelete.length > 0) {
           const deletionPromises = postsToDelete.map(post => 
             deleteDoc(doc(db, 'posts', post.id))
           );
@@ -671,6 +691,24 @@ const AdminPanelPage: NextPage = () => {
     setError(null);
     
     try {
+      // Delete all images from R2 storage for all selected events
+      const imageDeletionPromises = Array.from(selectedEvents).map(async (eventId) => {
+        try {
+          // Fetch the full event document to get designSettings
+          const eventDocRef = doc(db, 'events', eventId);
+          const eventDocSnap = await getDoc(eventDocRef);
+          const fullEventData = eventDocSnap.exists() ? eventDocSnap.data() : null;
+          
+          const result = await deleteEventImages(eventId, fullEventData as any);
+          return result;
+        } catch (error: any) {
+          console.warn(`Error deleting images for event ${eventId}:`, error);
+          return { deleted: 0, failed: 0, errors: [] as string[] };
+        }
+      });
+      
+      await Promise.all(imageDeletionPromises);
+
       // Delete all posts associated with selected events first
       const postsToDelete = posts.filter(post => 
         Array.from(selectedEvents).includes(post.eventId)
