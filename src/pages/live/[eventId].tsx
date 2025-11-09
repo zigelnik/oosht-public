@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, startTransition } from 'react';
 import { useRouter } from 'next/router';
 import { db } from '@/lib/firebaseConfig';
 import { auth } from '@/lib/firebaseConfig';
@@ -18,6 +18,7 @@ import {
 } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
 import { moderateContent, containsProfanity } from '@/utils/profanityFilter';
+import { nsfwWorker } from '@/utils/nsfwWorker';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
   checkFileForNSFW, 
@@ -207,8 +208,12 @@ const LiveFeedPage = () => {
     };
   }, []);
 
-  // Initialize NSFW detection model
+  // Initialize NSFW detection model during idle time
   useEffect(() => {
+    // Preload model during idle periods to avoid blocking initial render
+    nsfwWorker.preloadModel();
+    
+    // Also try immediate load (non-blocking)
     const loadNsfwModel = async () => {
       try {
         // Add a global error handler for TensorFlow errors during page load
@@ -233,34 +238,32 @@ const LiveFeedPage = () => {
             return;
           }
           
-        // Pass through other errors normally
-        originalConsoleError.apply(console, args);
-      };
-      
-      // console.log('Starting NSFW model initialization...');
-      
-      // Attempt to load the model with the enhanced error suppression
-      const modelInitialized = await initNsfwModel();
-      
-      // Restore original error handler
-      console.error = originalConsoleError;
-      
-      if (modelInitialized) {
-        // console.log('NSFW model initialized successfully');
-        setNsfwModelReady(true);
-      } else {
-        // console.warn('NSFW model failed to initialize, content filtering will be disabled');
-      }
-    } catch (err) {
-      // console.error('Failed to initialize NSFW model:', err);
+          // Pass through other errors normally
+          originalConsoleError.apply(console, args);
+        };
+        
+        // Attempt to load the model with the enhanced error suppression
+        const modelInitialized = await initNsfwModel();
+        
+        // Restore original error handler
+        console.error = originalConsoleError;
+        
+        if (modelInitialized) {
+          setNsfwModelReady(true);
+        }
+      } catch (err) {
+        // Silently fail - model will load on first use
       }
     };
     
-    loadNsfwModel();
+    // Load model asynchronously without blocking
+    loadNsfwModel().catch(() => {
+      // Silently fail - model will load on first use
+    });
 
     // Cleanup function that runs when component unmounts
     return () => {
-      // If there's any cleanup needed for the NSFW model
+      nsfwWorker.terminate();
       setNsfwModelReady(false);
     };
   }, []);
@@ -481,8 +484,11 @@ const LiveFeedPage = () => {
             });
 
             setPosts(fetchedPosts);
-            setTextPosts(textPosts);
-            setImagePosts(imagePosts);
+            // Use startTransition for non-critical UI updates
+            startTransition(() => {
+              setTextPosts(textPosts);
+              setImagePosts(imagePosts);
+            });
             setIsPostsLoading(false);
             isInitialLoad = false;
           } else {
@@ -520,68 +526,72 @@ const LiveFeedPage = () => {
             });
 
             // Update separate arrays for text and image posts
-            setTextPosts(prevTextPosts => {
-              const textPostsMap = new Map(prevTextPosts.map(post => [post.id, post]));
-              
-              changes.forEach(change => {
-                const data = change.doc.data();
-                const post = {
-                  id: change.doc.id,
-                  ...data
-                } as Post;
+            startTransition(() => {
+              setTextPosts(prevTextPosts => {
+                const textPostsMap = new Map(prevTextPosts.map(post => [post.id, post]));
                 
-                if (post.type === 'text') {
-                  if (change.type === 'added' || change.type === 'modified') {
-                    textPostsMap.set(change.doc.id, post);
-                  } else if (change.type === 'removed') {
+                changes.forEach(change => {
+                  const data = change.doc.data();
+                  const post = {
+                    id: change.doc.id,
+                    ...data
+                  } as Post;
+                  
+                  if (post.type === 'text') {
+                    if (change.type === 'added' || change.type === 'modified') {
+                      textPostsMap.set(change.doc.id, post);
+                    } else if (change.type === 'removed') {
+                      textPostsMap.delete(change.doc.id);
+                    }
+                  } else {
+                    // Remove from text posts if it's not a text post
                     textPostsMap.delete(change.doc.id);
                   }
-                } else {
-                  // Remove from text posts if it's not a text post
-                  textPostsMap.delete(change.doc.id);
-                }
+                });
+                
+                const updatedTextPosts = Array.from(textPostsMap.values());
+                updatedTextPosts.sort((a, b) => {
+                  const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+                  const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+                  return bTime - aTime;
+                });
+                
+                return updatedTextPosts;
               });
-              
-              const updatedTextPosts = Array.from(textPostsMap.values());
-              updatedTextPosts.sort((a, b) => {
-                const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
-                const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
-                return bTime - aTime;
-              });
-              
-              return updatedTextPosts;
             });
 
-            setImagePosts(prevImagePosts => {
-              const imagePostsMap = new Map(prevImagePosts.map(post => [post.id, post]));
-              
-              changes.forEach(change => {
-                const data = change.doc.data();
-                const post = {
-                  id: change.doc.id,
-                  ...data
-                } as Post;
+            startTransition(() => {
+              setImagePosts(prevImagePosts => {
+                const imagePostsMap = new Map(prevImagePosts.map(post => [post.id, post]));
                 
-                if (post.type === 'image') {
-                  if (change.type === 'added' || change.type === 'modified') {
-                    imagePostsMap.set(change.doc.id, post);
-                  } else if (change.type === 'removed') {
+                changes.forEach(change => {
+                  const data = change.doc.data();
+                  const post = {
+                    id: change.doc.id,
+                    ...data
+                  } as Post;
+                  
+                  if (post.type === 'image') {
+                    if (change.type === 'added' || change.type === 'modified') {
+                      imagePostsMap.set(change.doc.id, post);
+                    } else if (change.type === 'removed') {
+                      imagePostsMap.delete(change.doc.id);
+                    }
+                  } else {
+                    // Remove from image posts if it's not an image post
                     imagePostsMap.delete(change.doc.id);
                   }
-                } else {
-                  // Remove from image posts if it's not an image post
-                  imagePostsMap.delete(change.doc.id);
-                }
+                });
+                
+                const updatedImagePosts = Array.from(imagePostsMap.values());
+                updatedImagePosts.sort((a, b) => {
+                  const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+                  const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+                  return bTime - aTime;
+                });
+                
+                return updatedImagePosts;
               });
-              
-              const updatedImagePosts = Array.from(imagePostsMap.values());
-              updatedImagePosts.sort((a, b) => {
-                const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
-                const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
-                return bTime - aTime;
-              });
-              
-              return updatedImagePosts;
             });
           }
         },
@@ -683,8 +693,8 @@ const LiveFeedPage = () => {
       // Ensure NSFW model is ready before checking
       try {
         if (nsfwModelReady) {
-          // console.log('Performing NSFW check on selected image...');
-          const nsfwCheckResult = await checkFileForNSFW(file);
+          // Use worker-based check (falls back to main thread if needed)
+          const nsfwCheckResult = await nsfwWorker.checkImage(file);
           
           if (nsfwCheckResult.isNSFW) {
             setImageError('נראה שהתמונה הזו מכילה תוכן לא הולם ולא ניתן להעלות אותה.');
@@ -694,15 +704,11 @@ const LiveFeedPage = () => {
               fileInputRef.current.value = '';
             }
           } else if (nsfwCheckResult.error) {
-            // console.warn('NSFW check completed with warning:', nsfwCheckResult.error);
-          } else {
-            // console.log('NSFW check passed - image is appropriate');
+            // Silently continue if check fails - don't block upload
           }
-        } else {
-          // console.warn('NSFW model not ready, skipping content check');
         }
       } catch (err) {
-        // console.error('Error during NSFW image check:', err);
+        // Silently continue if check fails - don't block upload
       } finally {
         setIsSending(false);
       }
@@ -847,17 +853,20 @@ const LiveFeedPage = () => {
       if (!createPostResponse.ok) {
         const errorData = await createPostResponse.json().catch(() => ({ error: 'Unknown error' }));
         
-        if (createPostResponse.status === 429) {
-          // Quota exceeded
-          setModerationError(errorData.error || 'You have reached the maximum number of posts allowed.');
-        } else if (createPostResponse.status === 400) {
-          // Validation error
-          setModerationError(errorData.error || 'Invalid post data. Please check your input.');
-        } else {
-          // Server error
-          setModerationError('Failed to send message. Please try again.');
-          console.error('Error creating post:', errorData);
-        }
+        // Error messages are non-critical updates
+        startTransition(() => {
+          if (createPostResponse.status === 429) {
+            // Quota exceeded
+            setModerationError(errorData.error || 'You have reached the maximum number of posts allowed.');
+          } else if (createPostResponse.status === 400) {
+            // Validation error
+            setModerationError(errorData.error || 'Invalid post data. Please check your input.');
+          } else {
+            // Server error
+            setModerationError('Failed to send message. Please try again.');
+            console.error('Error creating post:', errorData);
+          }
+        });
         setIsSending(false);
         return;
       }
@@ -865,20 +874,26 @@ const LiveFeedPage = () => {
       const result = await createPostResponse.json();
       const createdPost = result.post;
       
-      // Show notification if post is pending approval
+      // Show notification if post is pending approval (non-critical update)
       if (createdPost.status === 'pending') {
         const moderationMessage = postType === 'image' 
           ? "התמונה נשלחה וממתינה לאישור מהמנהל."
           : "ההודעה נשלחה וממתינה לאישור מהמנהל.";
-        setModerationError(moderationMessage);
-        // Wait 3 seconds before clearing the moderation message to ensure it's seen
-        setTimeout(() => setModerationError(null), 3000);
+        startTransition(() => {
+          setModerationError(moderationMessage);
+          // Wait 3 seconds before clearing the moderation message to ensure it's seen
+          setTimeout(() => {
+            startTransition(() => setModerationError(null));
+          }, 3000);
+        });
       }
       
-      // Clear input fields
-      setNewMessage('');
-      setProfanityWarning(null);
-      clearSelectedImage(); // This will also clear imageError
+      // Clear input fields (non-critical update)
+      startTransition(() => {
+        setNewMessage('');
+        setProfanityWarning(null);
+        clearSelectedImage(); // This will also clear imageError
+      });
       
     } catch (err) {
       console.error('Error sending message:', err);
