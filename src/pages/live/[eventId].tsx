@@ -9,10 +9,10 @@ import {
   doc, 
   getDoc, 
   collection, 
-  addDoc, 
   query, 
   where,
   orderBy, 
+  limit,
   onSnapshot, 
   serverTimestamp 
 } from 'firebase/firestore';
@@ -320,7 +320,7 @@ const LiveFeedPage = () => {
     }
   }, [isAuthenticated, eventId, isEventManager, user]);
 
-  // Track remaining posts for guests (text and photo posts separately) - skip for event managers
+  // Track remaining posts for guests using aggregated counters - skip for event managers
   useEffect(() => {
     if (isEventManager) {
       // Event managers have unlimited posts
@@ -334,39 +334,34 @@ const LiveFeedPage = () => {
       const MAX_POSTS_PER_GUEST = event.maxTextPostsPerGuest ?? 5;
       const MAX_PHOTO_POSTS_PER_GUEST = event.maxPhotoPostsPerGuest ?? 5;
       
-      // Count the number of text posts this guest has made for this event
-      const postsRef = collection(db, 'posts');
-      const guestTextPostsQuery = query(
-        postsRef,
-        where('eventId', '==', eventId),
-        where('guestId', '==', guestId),
-        where('type', '==', 'text')
-      );
+      // Single listener on eventGuests document instead of two separate queries
+      const guestDocId = `${eventId}_${guestId}`;
+      const guestRef = doc(db, 'eventGuests', guestDocId);
       
-      const textPostsUnsubscribe = onSnapshot(guestTextPostsQuery, (snapshot) => {
-        const textPostCount = snapshot.size;
-        const remainingText = Math.max(0, MAX_POSTS_PER_GUEST - textPostCount);
-        setRemainingPosts(remainingText);
+      const unsubscribe = onSnapshot(guestRef, (guestDoc) => {
+        if (guestDoc.exists()) {
+          const guestData = guestDoc.data();
+          const textPostCount = guestData?.textPostCount ?? 0;
+          const photoPostCount = guestData?.photoPostCount ?? 0;
+          
+          const remainingText = Math.max(0, MAX_POSTS_PER_GUEST - textPostCount);
+          const remainingPhotos = Math.max(0, MAX_PHOTO_POSTS_PER_GUEST - photoPostCount);
+          
+          setRemainingPosts(remainingText);
+          setRemainingPhotoPosts(remainingPhotos);
+        } else {
+          // Guest document doesn't exist yet (will be created on first post)
+          setRemainingPosts(MAX_POSTS_PER_GUEST);
+          setRemainingPhotoPosts(MAX_PHOTO_POSTS_PER_GUEST);
+        }
+      }, (err) => {
+        // If document doesn't exist, that's okay - guest hasn't posted yet
+        // Set to max limits
+        setRemainingPosts(MAX_POSTS_PER_GUEST);
+        setRemainingPhotoPosts(MAX_PHOTO_POSTS_PER_GUEST);
       });
       
-      // Count the number of photo posts this guest has made for this event
-      const guestPhotoPostsQuery = query(
-        postsRef,
-        where('eventId', '==', eventId),
-        where('guestId', '==', guestId),
-        where('type', '==', 'image')
-      );
-      
-      const photoPostsUnsubscribe = onSnapshot(guestPhotoPostsQuery, (snapshot) => {
-        const photoPostCount = snapshot.size;
-        const remainingPhotos = Math.max(0, MAX_PHOTO_POSTS_PER_GUEST - photoPostCount);
-        setRemainingPhotoPosts(remainingPhotos);
-      });
-      
-      return () => {
-        textPostsUnsubscribe();
-        photoPostsUnsubscribe();
-      };
+      return () => unsubscribe();
     }
   }, [guestId, eventId, isEventManager, event]);
 
@@ -424,45 +419,178 @@ const LiveFeedPage = () => {
     }
   }, [eventId]);
 
-  // Fetch posts from Firestore
+  // Fetch posts from Firestore with incremental updates and pagination
   useEffect(() => {
     if (!eventId) return;
 
     try {
       // Create a query for posts sorted by createdAt timestamp in descending order
+      // Limit to 50 most recent posts to keep snapshots lightweight
       const postsRef = collection(db, 'posts');
       const postsQuery = query(
         postsRef,
         where('eventId', '==', eventId),
         where('status', '==', 'approved'), // Only show approved posts
-        orderBy('createdAt', 'desc')
+        orderBy('createdAt', 'desc'),
+        limit(50)
       );
 
-      // Set up real-time listener
-      const unsubscribe = onSnapshot(postsQuery, (snapshot) => {
-        const fetchedPosts: Post[] = [];
-        snapshot.forEach((doc) => {
-          const data = doc.data();
-          fetchedPosts.push({
-            id: doc.id,
-            ...data
-          } as Post);
-        });
+      // Set up real-time listener with incremental updates using docChanges()
+      let isInitialLoad = true;
+      
+      const unsubscribe = onSnapshot(
+        postsQuery,
+        { includeMetadataChanges: false },
+        (snapshot) => {
+          // Process changes incrementally instead of rebuilding entire array
+          const changes = snapshot.docChanges();
+          
+          // On initial load, build from all documents; on subsequent updates, process changes incrementally
+          if (isInitialLoad) {
+            // Initial load: build arrays from all documents
+            const fetchedPosts: Post[] = [];
+            snapshot.forEach((doc) => {
+              const data = doc.data();
+              fetchedPosts.push({
+                id: doc.id,
+                ...data
+              } as Post);
+            });
 
-        // Separate posts by type
-        const textPosts = fetchedPosts.filter(post => post.type === 'text');
-        const imagePosts = fetchedPosts.filter(post => post.type === 'image');
+            // Separate posts by type
+            const textPosts = fetchedPosts.filter(post => post.type === 'text');
+            const imagePosts = fetchedPosts.filter(post => post.type === 'image');
 
-        // Update state
-        setPosts(fetchedPosts);
-        setTextPosts(textPosts);
-        setImagePosts(imagePosts);
-        setIsPostsLoading(false);
-      }, (error) => {
-        console.error("Error fetching posts:", error);
-        setError('Failed to load posts');
-        setIsPostsLoading(false);
-      });
+            // Sort by createdAt descending
+            fetchedPosts.sort((a, b) => {
+              const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+              const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+              return bTime - aTime;
+            });
+            
+            textPosts.sort((a, b) => {
+              const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+              const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+              return bTime - aTime;
+            });
+            
+            imagePosts.sort((a, b) => {
+              const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+              const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+              return bTime - aTime;
+            });
+
+            setPosts(fetchedPosts);
+            setTextPosts(textPosts);
+            setImagePosts(imagePosts);
+            setIsPostsLoading(false);
+            isInitialLoad = false;
+          } else {
+            // Incremental updates: process only changed documents
+            setPosts(prevPosts => {
+              const postsMap = new Map(prevPosts.map(post => [post.id, post]));
+              
+              changes.forEach(change => {
+                if (change.type === 'added') {
+                  const data = change.doc.data();
+                  postsMap.set(change.doc.id, {
+                    id: change.doc.id,
+                    ...data
+                  } as Post);
+                } else if (change.type === 'removed') {
+                  postsMap.delete(change.doc.id);
+                } else if (change.type === 'modified') {
+                  const data = change.doc.data();
+                  postsMap.set(change.doc.id, {
+                    id: change.doc.id,
+                    ...data
+                  } as Post);
+                }
+              });
+              
+              // Convert back to array and sort by createdAt descending
+              const updatedPosts = Array.from(postsMap.values());
+              updatedPosts.sort((a, b) => {
+                const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+                const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+                return bTime - aTime;
+              });
+              
+              return updatedPosts;
+            });
+
+            // Update separate arrays for text and image posts
+            setTextPosts(prevTextPosts => {
+              const textPostsMap = new Map(prevTextPosts.map(post => [post.id, post]));
+              
+              changes.forEach(change => {
+                const data = change.doc.data();
+                const post = {
+                  id: change.doc.id,
+                  ...data
+                } as Post;
+                
+                if (post.type === 'text') {
+                  if (change.type === 'added' || change.type === 'modified') {
+                    textPostsMap.set(change.doc.id, post);
+                  } else if (change.type === 'removed') {
+                    textPostsMap.delete(change.doc.id);
+                  }
+                } else {
+                  // Remove from text posts if it's not a text post
+                  textPostsMap.delete(change.doc.id);
+                }
+              });
+              
+              const updatedTextPosts = Array.from(textPostsMap.values());
+              updatedTextPosts.sort((a, b) => {
+                const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+                const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+                return bTime - aTime;
+              });
+              
+              return updatedTextPosts;
+            });
+
+            setImagePosts(prevImagePosts => {
+              const imagePostsMap = new Map(prevImagePosts.map(post => [post.id, post]));
+              
+              changes.forEach(change => {
+                const data = change.doc.data();
+                const post = {
+                  id: change.doc.id,
+                  ...data
+                } as Post;
+                
+                if (post.type === 'image') {
+                  if (change.type === 'added' || change.type === 'modified') {
+                    imagePostsMap.set(change.doc.id, post);
+                  } else if (change.type === 'removed') {
+                    imagePostsMap.delete(change.doc.id);
+                  }
+                } else {
+                  // Remove from image posts if it's not an image post
+                  imagePostsMap.delete(change.doc.id);
+                }
+              });
+              
+              const updatedImagePosts = Array.from(imagePostsMap.values());
+              updatedImagePosts.sort((a, b) => {
+                const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+                const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+                return bTime - aTime;
+              });
+              
+              return updatedImagePosts;
+            });
+          }
+        },
+        (error) => {
+          console.error("Error fetching posts:", error);
+          setError('Failed to load posts');
+          setIsPostsLoading(false);
+        }
+      );
 
       // Cleanup subscription on unmount
       return () => unsubscribe();
@@ -620,13 +748,13 @@ const LiveFeedPage = () => {
       return;
     }
     
-    // Check if guest has reached post limit (text posts) - for guests only
+    // Client-side quota check for UX (server will enforce)
     if (!isEventManager && !selectedImage && remainingPosts <= 0) {
       setModerationError('You have reached the maximum number of text posts allowed.');
       return;
     }
     
-    // Check if guest has reached photo post limit - for guests only
+    // Client-side quota check for UX (server will enforce)
     if (!isEventManager && selectedImage && remainingPhotoPosts <= 0) {
       setModerationError('You have reached the maximum number of photo posts allowed.');
       return;
@@ -692,39 +820,53 @@ const LiveFeedPage = () => {
         }
       }
       
-      // Check if moderation is enabled for this event
-      // For text posts, use moderationEnabled; for image posts, use imageModerationEnabled
-      const isModerated = postType === 'image' 
-        ? (event?.imageModerationEnabled === true)
-        : (event?.moderationEnabled === true);
-      
-      // Set the appropriate status based on moderation setting
-      const postStatus = isModerated ? 'pending' : 'approved';
-      
       // Determine uploader type and ID
       // TODO: In future, check eventMemberships to determine if user is a VENDOR_UPLOADER
       // For now, authenticated users are treated as guests unless they're vendors
       const uploaderType = isAuthenticated ? 'GUEST' : 'GUEST'; // Will be 'VENDOR_UPLOADER' if user has VENDOR_UPLOADER role
       const uploaderId = isAuthenticated ? user?.uid || null : null;
       
-      // Add new post to the posts collection
-      await addDoc(collection(db, 'posts'), {
-        content: newMessage.trim(),
-        guestName: senderName.trim(),
-        guestId: senderId,
-        eventId: eventId,
-        createdAt: serverTimestamp(),
-        type: postType,
-        imageUrl: imageUrl,
-        status: postStatus,
-        isAuthenticated: isAuthenticated,
-        userId: isAuthenticated ? user?.uid : null,
-        uploaderId: uploaderId,
-        uploaderType: uploaderType
+      // Create post via API route with server-side quota validation and batch writes
+      const createPostResponse = await fetch('/api/posts/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId: eventId,
+          guestId: senderId,
+          content: newMessage.trim(),
+          imageUrl: imageUrl,
+          type: postType,
+          guestName: senderName.trim(),
+          isAuthenticated: isAuthenticated,
+          userId: isAuthenticated ? user?.uid : null,
+          uploaderType: uploaderType,
+          uploaderId: uploaderId
+        })
       });
+
+      if (!createPostResponse.ok) {
+        const errorData = await createPostResponse.json().catch(() => ({ error: 'Unknown error' }));
+        
+        if (createPostResponse.status === 429) {
+          // Quota exceeded
+          setModerationError(errorData.error || 'You have reached the maximum number of posts allowed.');
+        } else if (createPostResponse.status === 400) {
+          // Validation error
+          setModerationError(errorData.error || 'Invalid post data. Please check your input.');
+        } else {
+          // Server error
+          setModerationError('Failed to send message. Please try again.');
+          console.error('Error creating post:', errorData);
+        }
+        setIsSending(false);
+        return;
+      }
+
+      const result = await createPostResponse.json();
+      const createdPost = result.post;
       
       // Show notification if post is pending approval
-      if (isModerated) {
+      if (createdPost.status === 'pending') {
         const moderationMessage = postType === 'image' 
           ? "התמונה נשלחה וממתינה לאישור מהמנהל."
           : "ההודעה נשלחה וממתינה לאישור מהמנהל.";

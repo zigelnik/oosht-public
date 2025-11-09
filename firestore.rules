@@ -141,6 +141,19 @@ service cloud.firestore {
       // Non-admins cannot access (managed via server/Cloud Functions only)
     }
 
+    // Rules for the 'eventGuests' collection
+    // Documents are keyed as {eventId}_{guestId}
+    match /eventGuests/{guestDocId} {
+      // Allow read: authenticated users or anyone (for guest quota display)
+      // Since guestId is in localStorage and not tied to auth, we allow public read
+      // but this is safe as it only contains counters, not sensitive data
+      allow read: if true;
+      
+      // Writes are only allowed server-side (via Admin SDK) to prevent manipulation
+      // Client-side writes are blocked - all updates happen through API routes
+      allow write: if false; // Block all client writes - server-side only
+    }
+
     // Remove the legacy messages subcollection rule if no longer needed
     // match /events/{eventId}/messages/{messageId} { ... }
   }
