@@ -26,7 +26,9 @@ const PostCreationModal = ({
   modalType = 'gallery', // Default to gallery since we removed text
   remainingPosts = Infinity,
   remainingPhotoPosts = Infinity,
-  isAuthenticated = false
+  isAuthenticated = false,
+  uploadProgress = 0,
+  uploadStatus = null
 }: PostCreationModalProps & { modalType?: 'gallery' | 'camera' }) => {
 
   if (!isOpen) return null;
@@ -296,6 +298,44 @@ const PostCreationModal = ({
                 </div>
               )}
             </div>
+            
+            {/* Upload progress bar */}
+            {(isSending && uploadProgress > 0) && (
+              <div style={{ 
+                marginBottom: '20px',
+                backgroundColor: '#f3f4f6',
+                borderRadius: '8px',
+                padding: '12px',
+              }}>
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  color: '#333',
+                }}>
+                  <span>{uploadStatus || `מעלה... ${Math.round(uploadProgress)}%`}</span>
+                  <span>{Math.round(uploadProgress)}%</span>
+                </div>
+                <div style={{
+                  width: '100%',
+                  height: '8px',
+                  backgroundColor: '#e5e7eb',
+                  borderRadius: '4px',
+                  overflow: 'hidden',
+                }}>
+                  <div style={{
+                    width: `${uploadProgress}%`,
+                    height: '100%',
+                    backgroundColor: '#f4066b',
+                    transition: 'width 0.3s ease',
+                    borderRadius: '4px',
+                  }} />
+                </div>
+              </div>
+            )}
             
             {/* Error messages */}
             {(moderationError || imageError) && (

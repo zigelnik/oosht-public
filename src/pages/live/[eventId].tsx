@@ -28,6 +28,9 @@ import {
   checkNsfwModelFiles,
   getNsfwModelInstallInstructions
 } from '@/utils/nsfwCheck';
+import { retryWithBackoff } from '@/utils/retry';
+import { performMultipartUpload } from '@/utils/multipartUpload';
+import { initializeUploadQueue } from '@/utils/uploadQueue';
 
 // Import types and utilities
 import { EventData, Post } from '@/components/liveFeed/types';
@@ -96,6 +99,10 @@ const LiveFeedPage = () => {
   const [isChatHidden, setIsChatHidden] = useState(false);
   const [profanityWarning, setProfanityWarning] = useState<string | null>(null);
   const [isEventManager, setIsEventManager] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [retryAttempt, setRetryAttempt] = useState(0);
+  const uploadQueueInitialized = useRef(false);
 
   // Check if user is event manager/owner
   useEffect(() => {
@@ -207,6 +214,95 @@ const LiveFeedPage = () => {
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
   }, []);
+
+  // Initialize upload queue
+  useEffect(() => {
+    if (!uploadQueueInitialized.current && eventId) {
+      // Initialize upload queue with upload function
+      const uploadFunction = async (
+        file: File,
+        eventId: string,
+        contentType: string,
+        onProgress?: (progress: number) => void,
+        abortSignal?: AbortSignal
+      ): Promise<string> => {
+        const MULTIPART_THRESHOLD = 5 * 1024 * 1024; // 5MB
+        
+        // Use multipart for files > 5MB
+        if (file.size > MULTIPART_THRESHOLD) {
+          return await performMultipartUpload(file, eventId, contentType, onProgress);
+        } else {
+          // Use single PUT for smaller files
+          return await retryWithBackoff(async () => {
+            // Request presigned URL with retry
+            const presignRes = await fetch('/api/r2/upload-url', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contentType, eventId }),
+              signal: abortSignal,
+            });
+            
+            if (!presignRes.ok) {
+              const msg = await presignRes.text().catch(() => '');
+              throw new Error(`Failed to get R2 upload URL: ${presignRes.status} ${msg}`);
+            }
+            
+            const { uploadUrl, publicUrl } = await presignRes.json();
+            
+            // Upload with progress tracking using XMLHttpRequest
+            return new Promise<string>((resolve, reject) => {
+              const xhr = new XMLHttpRequest();
+              
+              if (abortSignal) {
+                abortSignal.addEventListener('abort', () => {
+                  xhr.abort();
+                  reject(new Error('Upload aborted'));
+                });
+              }
+              
+              xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable && onProgress) {
+                  onProgress((e.loaded / e.total) * 100);
+                }
+              });
+              
+              xhr.addEventListener('load', () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                  resolve(publicUrl);
+                } else {
+                  reject(new Error(`Upload failed with status ${xhr.status}`));
+                }
+              });
+              
+              xhr.addEventListener('error', () => {
+                reject(new Error('Network error during upload'));
+              });
+              
+              xhr.open('PUT', uploadUrl);
+              xhr.setRequestHeader('Content-Type', contentType);
+              xhr.send(file);
+            });
+          }, {
+            maxRetries: 3,
+            initialDelay: 1000,
+            retryable: (error) => {
+              // Retry on network errors and 5xx errors
+              if (error.message?.includes('Network') || error.message?.includes('Failed to fetch')) {
+                return true;
+              }
+              if (error.status >= 500) {
+                return true;
+              }
+              return false;
+            },
+          });
+        }
+      };
+      
+      initializeUploadQueue(uploadFunction, 2); // Max 2 concurrent uploads
+      uploadQueueInitialized.current = true;
+    }
+  }, [eventId]);
 
   // Initialize NSFW detection model during idle time
   useEffect(() => {
@@ -784,43 +880,169 @@ const LiveFeedPage = () => {
     }
     
     setIsSending(true);
+    setUploadProgress(0);
+    setUploadStatus(null);
+    setRetryAttempt(0);
     
     try {
       let postType = 'text';
       let imageUrl: string | null = null;
       
-      // If we have an image, upload via Cloudflare Images Direct Upload
+      // If we have an image, upload via Cloudflare R2
       if (selectedImage) {
         try {
           postType = 'image';
-          // Request an R2 presigned PUT URL
-          const presignRes = await fetch('/api/r2/upload-url', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contentType: selectedImage.type, eventId })
-          });
-          if (!presignRes.ok) {
-            const msg = await presignRes.text().catch(() => '');
-            console.error('R2 presign failed:', presignRes.status, msg);
-            throw new Error('Failed to get R2 upload URL');
+          
+          // Determine if we should use multipart upload (>5MB)
+          const MULTIPART_THRESHOLD = 5 * 1024 * 1024; // 5MB
+          const useMultipart = selectedImage.size > MULTIPART_THRESHOLD;
+          
+          if (useMultipart) {
+            // Use multipart upload for large files
+            setUploadStatus('מתחיל העלאה...');
+            imageUrl = await retryWithBackoff(
+              async () => {
+                setRetryAttempt(0); // Reset on new attempt
+                return await performMultipartUpload(
+                  selectedImage,
+                  eventId as string,
+                  selectedImage.type,
+                  (progress) => {
+                    setUploadProgress(progress);
+                    if (progress < 10) {
+                      setUploadStatus('מתחיל העלאה...');
+                    } else if (progress < 90) {
+                      setUploadStatus(`מעלה... ${Math.round(progress)}%`);
+                    } else {
+                      setUploadStatus('מסיים העלאה...');
+                    }
+                  }
+                );
+              },
+              {
+                maxRetries: 3,
+                initialDelay: 1000,
+                retryable: (error, attempt = 0) => {
+                  const isRetryable = error.message?.includes('Network') || 
+                                     error.message?.includes('timeout') ||
+                                     error.message?.includes('Failed to');
+                  if (isRetryable) {
+                    setRetryAttempt(attempt);
+                    setUploadStatus(`מנסה שוב... (ניסיון ${attempt + 1}/3)`);
+                  }
+                  return isRetryable;
+                },
+              }
+            );
+          } else {
+            // Use single PUT for smaller files with retry and progress
+            setUploadStatus('מתחיל העלאה...');
+            imageUrl = await retryWithBackoff(
+              async () => {
+                setRetryAttempt(0); // Reset on new attempt
+                
+                // Request presigned URL with retry
+                const presignRes = await retryWithBackoff(
+                  async () => {
+                    const res = await fetch('/api/r2/upload-url', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ contentType: selectedImage.type, eventId }),
+                    });
+                    
+                    if (!res.ok) {
+                      const msg = await res.text().catch(() => '');
+                      throw new Error(`Failed to get upload URL: ${res.status} ${msg}`);
+                    }
+                    
+                    return res.json();
+                  },
+                  {
+                    maxRetries: 3,
+                    initialDelay: 1000,
+                  }
+                );
+                
+                const { uploadUrl, publicUrl } = presignRes;
+                
+                // Upload with progress tracking using XMLHttpRequest
+                return new Promise<string>((resolve, reject) => {
+                  const xhr = new XMLHttpRequest();
+                  
+                  xhr.upload.addEventListener('progress', (e) => {
+                    if (e.lengthComputable) {
+                      const progress = (e.loaded / e.total) * 100;
+                      setUploadProgress(progress);
+                      if (progress < 90) {
+                        setUploadStatus(`מעלה... ${Math.round(progress)}%`);
+                      } else {
+                        setUploadStatus('מסיים העלאה...');
+                      }
+                    }
+                  });
+                  
+                  xhr.addEventListener('load', () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                      setUploadProgress(100);
+                      setUploadStatus('העלאה הושלמה');
+                      resolve(publicUrl);
+                    } else {
+                      reject(new Error(`Upload failed with status ${xhr.status}`));
+                    }
+                  });
+                  
+                  xhr.addEventListener('error', () => {
+                    reject(new Error('Network error during upload'));
+                  });
+                  
+                  xhr.addEventListener('abort', () => {
+                    reject(new Error('Upload aborted'));
+                  });
+                  
+                  xhr.open('PUT', uploadUrl);
+                  xhr.setRequestHeader('Content-Type', selectedImage.type);
+                  xhr.send(selectedImage);
+                });
+              },
+              {
+                maxRetries: 3,
+                initialDelay: 1000,
+                retryable: (error, attempt = 0) => {
+                  const isRetryable = error.message?.includes('Network') || 
+                                     error.message?.includes('timeout') ||
+                                     error.message?.includes('Failed to') ||
+                                     error.message?.includes('status 5');
+                  if (isRetryable) {
+                    setRetryAttempt(attempt);
+                    setUploadStatus(`מנסה שוב... (ניסיון ${attempt + 1}/3)`);
+                    setUploadProgress(0);
+                  }
+                  return isRetryable;
+                },
+              }
+            );
           }
-          const { uploadUrl, publicUrl } = await presignRes.json();
-
-          // Upload file via PUT to R2
-          let putRes: Response;
-          try {
-            putRes = await fetch(uploadUrl, { method: 'PUT', body: selectedImage });
-          } catch (networkErr) {
-            console.error('R2 PUT network error. Likely CORS/preflight or blocked endpoint.', networkErr);
-            setImageError('Upload failed to reach storage. Check CORS: allow PUT/GET/HEAD and your origin.');
-            setIsSending(false);
-            return;
-          }
-          if (!putRes.ok) throw new Error('R2 upload failed');
-          imageUrl = publicUrl;
-        } catch (err) {
+          
+          setUploadProgress(100);
+          setUploadStatus(null);
+        } catch (err: any) {
           console.error('Error uploading image:', err);
-          setImageError('Failed to upload the image. Please try again.');
+          
+          // Categorize errors for user-friendly messages
+          let errorMessage = 'נכשל בהעלאת התמונה. אנא נסה שוב.';
+          if (err.message?.includes('Network') || err.message?.includes('timeout')) {
+            errorMessage = 'שגיאת רשת. אנא בדוק את החיבור ונסה שוב.';
+          } else if (err.message?.includes('status 4')) {
+            errorMessage = 'שגיאה בהעלאה. אנא נסה שוב.';
+          } else if (err.message?.includes('status 5')) {
+            errorMessage = 'שגיאת שרת. אנא נסה שוב בעוד כמה רגעים.';
+          }
+          
+          startTransition(() => {
+            setImageError(errorMessage);
+          });
+          setUploadProgress(0);
+          setUploadStatus(null);
           setIsSending(false);
           return;
         }
@@ -833,22 +1055,43 @@ const LiveFeedPage = () => {
       const uploaderId = isAuthenticated ? user?.uid || null : null;
       
       // Create post via API route with server-side quota validation and batch writes
-      const createPostResponse = await fetch('/api/posts/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          eventId: eventId,
-          guestId: senderId,
-          content: newMessage.trim(),
-          imageUrl: imageUrl,
-          type: postType,
-          guestName: senderName.trim(),
-          isAuthenticated: isAuthenticated,
-          userId: isAuthenticated ? user?.uid : null,
-          uploaderType: uploaderType,
-          uploaderId: uploaderId
-        })
-      });
+      const createPostResponse = await retryWithBackoff(
+        async () => {
+          const res = await fetch('/api/posts/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              eventId: eventId,
+              guestId: senderId,
+              content: newMessage.trim(),
+              imageUrl: imageUrl,
+              type: postType,
+              guestName: senderName.trim(),
+              isAuthenticated: isAuthenticated,
+              userId: isAuthenticated ? user?.uid : null,
+              uploaderType: uploaderType,
+              uploaderId: uploaderId
+            })
+          });
+          
+          if (!res.ok) {
+            const errorData = await res.json().catch(() => ({ error: 'Unknown error' }));
+            const error = new Error(errorData.error || 'Failed to create post');
+            (error as any).status = res.status;
+            throw error;
+          }
+          
+          return res;
+        },
+        {
+          maxRetries: 2, // Fewer retries for post creation
+          initialDelay: 1000,
+          retryable: (error: any) => {
+            // Only retry on 5xx errors or network errors
+            return error.status >= 500 || error.message?.includes('Network') || error.message?.includes('Failed to fetch');
+          },
+        }
+      );
 
       if (!createPostResponse.ok) {
         const errorData = await createPostResponse.json().catch(() => ({ error: 'Unknown error' }));
@@ -893,11 +1136,38 @@ const LiveFeedPage = () => {
         setNewMessage('');
         setProfanityWarning(null);
         clearSelectedImage(); // This will also clear imageError
+        setUploadProgress(0);
+        setUploadStatus(null);
+        setRetryAttempt(0);
       });
       
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error sending message:', err);
-      setError('Failed to send message');
+      
+      // Enhanced error handling
+      if (err.status === 429) {
+        startTransition(() => {
+          setModerationError('הגעת למגבלת ההודעות המותרות.');
+        });
+      } else if (err.status === 400) {
+        startTransition(() => {
+          setModerationError('נתונים לא תקינים. אנא בדוק את הקלט ונסה שוב.');
+        });
+      } else if (err.status >= 500) {
+        startTransition(() => {
+          setModerationError('שגיאת שרת. אנא נסה שוב בעוד כמה רגעים.');
+        });
+      } else {
+        startTransition(() => {
+          setError('נכשל בשליחת ההודעה. אנא נסה שוב.');
+        });
+      }
+      
+      startTransition(() => {
+        setUploadProgress(0);
+        setUploadStatus(null);
+        setRetryAttempt(0);
+      });
     } finally {
       setIsSending(false);
     }
@@ -1248,6 +1518,8 @@ const LiveFeedPage = () => {
           remainingPosts={remainingPosts}
           remainingPhotoPosts={remainingPhotoPosts}
           isAuthenticated={isAuthenticated}
+          uploadProgress={uploadProgress}
+          uploadStatus={uploadStatus}
         />
         
         {/* Name input form (only for guests who haven't completed onboarding) */}

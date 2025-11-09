@@ -90,6 +90,8 @@ export interface PostCreationModalProps {
   remainingPosts?: number;
   remainingPhotoPosts?: number;
   isAuthenticated?: boolean;
+  uploadProgress?: number;
+  uploadStatus?: string | null;
 }
 
 // Props for the NameSetupForm component
