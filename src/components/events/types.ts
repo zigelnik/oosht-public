@@ -50,7 +50,7 @@ export interface EventFormData {
   designSettings: DesignSettings;
 }
 
-export type TabType = 'general' | 'appearance' | 'moderation' | 'collaborators' | 'gallery';
+export type TabType = 'general' | 'appearance' | 'moderation' | 'collaborators' | 'gallery' | 'messages';
 
 export const eventTypes = [
   'חתונה',

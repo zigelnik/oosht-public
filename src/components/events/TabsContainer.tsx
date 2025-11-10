@@ -56,6 +56,12 @@ const TabsContainer: React.FC<TabsContainerProps> = ({ activeTab, setActiveTab }
       >
         כניסת ספקים
       </div>
+      <div 
+        style={getTabStyle('messages')}
+        onClick={() => setActiveTab('messages')}
+      >
+        הודעות
+      </div>
     </div>
   );
 };
