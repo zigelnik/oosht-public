@@ -417,10 +417,18 @@
   transition: transform 0.1s ease;
   flex-shrink: 0;
   padding: 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .mobileInputBarButton:active {
   transform: scale(0.95);
+}
+
+.mobileInputBarButton:focus {
+  outline: none;
 }
 
 /* Hide on desktop, show only on mobile/tablet */

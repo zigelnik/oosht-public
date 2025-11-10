@@ -18,6 +18,38 @@ const s3Client = (() => {
   return new S3Client({ region: 'auto', endpoint, credentials: { accessKeyId, secretAccessKey }, forcePathStyle: true });
 })();
 
+// Helper function to extract object key from R2 URL (same as download-url.ts)
+const extractObjectKeyFromUrl = (imageUrl: string): string | null => {
+  try {
+    // Extract the path after r2.dev/
+    const r2DevIndex = imageUrl.indexOf('r2.dev/');
+    if (r2DevIndex !== -1) {
+      let key = imageUrl.substring(r2DevIndex + 'r2.dev/'.length);
+      
+      // If the key starts with the bucket name followed by /, remove it
+      if (bucket && key.startsWith(bucket + '/')) {
+        key = key.substring(bucket.length + 1);
+      }
+      
+      return key;
+    }
+    
+    // Fallback: parse URL normally and remove bucket if present
+    const url = new URL(imageUrl);
+    const pathParts = url.pathname.split('/').filter(p => p);
+    
+    // Remove bucket name if it's the first part
+    if (pathParts.length > 0 && pathParts[0] === bucket) {
+      return pathParts.slice(1).join('/');
+    }
+    
+    return pathParts.join('/');
+  } catch (error) {
+    // console.error('Error parsing URL:', error);
+    return null;
+  }
+};
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   if (req.method !== 'DELETE') {
     res.setHeader('Allow', 'DELETE');
@@ -35,13 +67,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(400).json({ error: 'Image URL is required' });
     }
 
-    // Extract the object key from the public URL
-    // Assuming the URL format is: https://domain.com/bucket/key
-    const urlParts = imageUrl.split('/');
-    const objectKey = urlParts.slice(3).join('/'); // Remove domain and bucket from URL
+    // Extract the object key from the public URL using robust parsing
+    const objectKey = extractObjectKeyFromUrl(imageUrl);
 
     if (!objectKey) {
-      return res.status(400).json({ error: 'Invalid image URL format' });
+      return res.status(400).json({ error: 'Invalid image URL format - could not extract object key' });
     }
 
     const deleteCommand = new DeleteObjectCommand({ 

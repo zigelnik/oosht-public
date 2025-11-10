@@ -26,7 +26,8 @@ const EventType: React.FC<EventTypeProps> = ({ onSelect }) => {
   
   const eventTypes = [
     { id: 'wedding', label: 'חתונה' },
-    { id: 'barmitzvah', label: 'בר/בת מצווה' },
+    { id: 'barmitzvah', label: 'בר מצווה' },
+    { id: 'batmitzvah', label: 'בת מצווה' },
     { id: 'company', label: 'ערב חברה' },
     { id: 'birthday', label: 'יום הולדת' },
     { id: 'brit', label: 'ברית' },

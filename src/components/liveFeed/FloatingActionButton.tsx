@@ -44,7 +44,11 @@ const FloatingActionButton = ({
     alignItems: 'center',
     justifyContent: 'center',
     transition: 'all 0.3s ease',
-    transform: 'translateX(-50%)'
+    transform: 'translateX(-50%)',
+    outline: 'none',
+    WebkitTapHighlightColor: 'transparent',
+    WebkitTouchCallout: 'none',
+    userSelect: 'none'
   };
 
   // Option button base style
@@ -66,7 +70,11 @@ const FloatingActionButton = ({
     justifyContent: 'center',
     transition: 'all 0.3s ease',
     opacity: isExpanded ? 1 : 0,
-    visibility: isExpanded ? 'visible' : 'hidden'
+    visibility: isExpanded ? 'visible' : 'hidden',
+    outline: 'none',
+    WebkitTapHighlightColor: 'transparent',
+    WebkitTouchCallout: 'none',
+    userSelect: 'none'
   };
 
   // Camera button style (positioned to the left, above main button)

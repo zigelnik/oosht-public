@@ -54,6 +54,8 @@ export type TabType = 'general' | 'appearance' | 'moderation' | 'collaborators' 
 
 export const eventTypes = [
   'חתונה',
+  'בר מצווה',
+  'בת מצווה',
   'יום הולדת',
   'כנס',
   'אירוע חברה',

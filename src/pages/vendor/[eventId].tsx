@@ -31,6 +31,7 @@ interface EventData {
   date: string;
   type: string;
   location: string;
+  vendorModerationEnabled?: boolean;
 }
 
 interface VendorPost {
@@ -113,7 +114,8 @@ export default function VendorEventPage() {
         name: eventData.name,
         date: eventData.date,
         type: eventData.type,
-        location: eventData.location
+        location: eventData.location,
+        vendorModerationEnabled: eventData.vendorModerationEnabled !== undefined ? eventData.vendorModerationEnabled : true
       });
 
       // Load vendor's posts for this event
@@ -169,6 +171,21 @@ export default function VendorEventPage() {
     setUploadProgress(0);
 
     try {
+      // Fetch fresh event data to ensure we have the latest vendorModerationEnabled setting
+      const eventRef = doc(db, 'events', eventId);
+      const eventSnap = await getDoc(eventRef);
+      
+      if (!eventSnap.exists()) {
+        throw new Error('Event not found');
+      }
+      
+      const eventData = eventSnap.data();
+      // Determine post status based on vendorModerationEnabled setting
+      // If vendorModerationEnabled is false, use 'approved' to go directly to carousel
+      // If vendorModerationEnabled is true or undefined, use 'pending' for approval
+      const vendorModerationEnabled = eventData.vendorModerationEnabled !== undefined ? eventData.vendorModerationEnabled : true;
+      const postStatus = vendorModerationEnabled ? 'pending' : 'approved';
+      
       const totalFiles = selectedFiles.length;
       
       for (let i = 0; i < totalFiles; i++) {
@@ -207,7 +224,7 @@ export default function VendorEventPage() {
           throw new Error('Failed to upload to R2');
         }
 
-        // Step 3: Create post in Firestore
+        // Step 3: Create post in Firestore with the determined status
         await addDoc(collection(db, 'posts'), {
           eventId,
           uploaderId: user.uid,
@@ -216,7 +233,7 @@ export default function VendorEventPage() {
           imageUrl: publicUrl,
           content: '',
           guestName: profile?.name || user.email || 'Vendor',
-          status: 'pending',
+          status: postStatus,
           createdAt: serverTimestamp(),
         });
       }

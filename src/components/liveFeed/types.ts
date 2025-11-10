@@ -14,8 +14,10 @@ export interface EventData {
   type: string;
   location: string;
   liveFeedUrl?: string;
+  userId?: string; // Event creator/owner ID
   moderationEnabled?: boolean;
   imageModerationEnabled?: boolean;
+  vendorModerationEnabled?: boolean; // Controls if vendor uploads need approval
   maxTextPostsPerGuest?: number;
   maxPhotoPostsPerGuest?: number;
   imageTransitionSpeed?: number; // in milliseconds

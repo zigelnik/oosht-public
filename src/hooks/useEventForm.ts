@@ -14,6 +14,7 @@ import { db } from '@/lib/firebaseConfig';
 import { useRouter } from 'next/router';
 import { EventData, EventFormData } from '@/components/events/types';
 import { User } from 'firebase/auth';
+import { deleteEventImages } from '@/utils/deleteEventImages';
 
 export const useEventForm = (
   id: string | string[] | undefined, 
@@ -271,8 +272,22 @@ export const useEventForm = (
           setIsDeleting(false);
           return; // User cancelled deletion
         }
-        
-        // Delete all posts associated with this event
+      }
+
+      // Delete all images from R2 storage before deleting Firestore documents
+      try {
+        const imageDeletionResult = await deleteEventImages(eventId, event);
+        if (imageDeletionResult.failed > 0) {
+          // Log errors but continue with deletion
+          console.warn('Some images failed to delete:', imageDeletionResult.errors);
+        }
+      } catch (imageError: any) {
+        // Log error but continue with deletion
+        console.warn('Error deleting event images:', imageError);
+      }
+      
+      // Delete all posts associated with this event from Firestore
+      if (postsCount > 0) {
         const deletionPromises = postsSnapshot.docs.map(postDoc => 
           deleteDoc(doc(db, 'posts', postDoc.id))
         );

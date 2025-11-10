@@ -97,6 +97,28 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     }
   };
 
+  // Toggle the vendor moderation setting
+  const handleToggleVendorModeration = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { checked } = e.target;
+    // Update local form state to reflect immediately in the UI
+    handleInputChange({
+      target: {
+        name: 'vendorModerationEnabled',
+        value: checked,
+      },
+    } as unknown as React.ChangeEvent<HTMLInputElement>);
+
+    // Persist immediately so vendor upload logic picks it up
+    try {
+      if (event?.id) {
+        const eventRef = doc(db, 'events', event.id);
+        await updateDoc(eventRef, { vendorModerationEnabled: checked });
+      }
+    } catch (err) {
+      // console.error('Error updating vendor moderation setting:', err);
+    }
+  };
+
   // Set up real-time listener for pending posts
   useEffect(() => {
     if (!event?.id) {
@@ -214,6 +236,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   // Derived state
   const moderationEnabled = formData?.moderationEnabled ?? event?.moderationEnabled ?? false;
   const imageModerationEnabled = formData?.imageModerationEnabled ?? event?.imageModerationEnabled ?? false;
+  const vendorModerationEnabled = formData?.vendorModerationEnabled ?? event?.vendorModerationEnabled ?? true; // Default to true (require approval)
   const maxTextPostsPerGuest = formData?.maxTextPostsPerGuest ?? event?.maxTextPostsPerGuest ?? 5;
   const maxPhotoPostsPerGuest = formData?.maxPhotoPostsPerGuest ?? event?.maxPhotoPostsPerGuest ?? 5;
   const imageTransitionSpeed = formData?.imageTransitionSpeed ?? event?.imageTransitionSpeed ?? 2000;
@@ -271,12 +294,14 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const containerStyle: React.CSSProperties = {
     padding: '20px 0',
     direction: 'rtl',
-    textAlign: 'right'
+    textAlign: 'right',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const sectionStyle: React.CSSProperties = {
     direction: 'rtl',
-    marginBottom: '30px'
+    marginBottom: '30px',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const toggleContainerStyle: React.CSSProperties = {
@@ -287,8 +312,9 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     backgroundColor: '#f9f9f9',
     borderRadius: '8px',
     marginBottom: '20px',
-    justifyContent: 'flex-end',
-    direction: 'ltr'
+    justifyContent: 'flex-start', // Toggles on the left
+    direction: 'ltr', // LTR for toggle positioning
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const toggleStyle: React.CSSProperties = {
@@ -333,7 +359,8 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
     gap: '16px',
-    marginTop: '20px'
+    marginTop: '20px',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const cardStyle: React.CSSProperties = {
@@ -342,7 +369,8 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     borderRadius: '8px',
     overflow: 'hidden',
     boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-    transition: 'box-shadow 0.2s'
+    transition: 'box-shadow 0.2s',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const thumbnailContainerStyle: React.CSSProperties = {
@@ -366,11 +394,13 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     fontSize: '14px',
     color: '#666',
     minHeight: '80px',
-    backgroundColor: '#fafafa'
+    backgroundColor: '#fafafa',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const cardBodyStyle: React.CSSProperties = {
-    padding: '12px'
+    padding: '12px',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const metaInfoStyle: React.CSSProperties = {
@@ -379,7 +409,8 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     marginBottom: '8px',
     display: 'flex',
     flexDirection: 'column',
-    gap: '4px'
+    gap: '4px',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const buttonContainerStyle: React.CSSProperties = {
@@ -397,7 +428,8 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     borderRadius: '4px',
     cursor: 'pointer',
     fontSize: '14px',
-    fontWeight: 'bold'
+    fontWeight: 'bold',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const rejectButtonStyle: React.CSSProperties = {
@@ -409,7 +441,8 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     borderRadius: '4px',
     cursor: 'pointer',
     fontSize: '14px',
-    fontWeight: 'bold'
+    fontWeight: 'bold',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const badgeStyle: React.CSSProperties = {
@@ -420,7 +453,8 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     fontWeight: 'bold',
     backgroundColor: '#e3f2fd',
     color: '#1976d2',
-    marginLeft: '8px'
+    marginLeft: '8px',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   const errorBannerStyle: React.CSSProperties = {
@@ -428,7 +462,8 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     backgroundColor: '#ffebee',
     color: '#c62828',
     borderRadius: '4px',
-    marginBottom: '16px'
+    marginBottom: '16px',
+    fontFamily: 'Assistant, sans-serif'
   };
 
   // Format date for display
@@ -480,9 +515,9 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
               </span>
             </label>
           </div>
-          <div onClick={() => document.getElementById('moderationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right' }}>
-            <strong>הפעל אישור הודעות טקסט</strong>
-            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
+          <div onClick={() => document.getElementById('moderationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right', flex: 1, fontFamily: 'Assistant, sans-serif' }}>
+            <strong style={{ fontFamily: 'Assistant, sans-serif' }}>הפעל אישור הודעות טקסט</strong>
+            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>
               לחיצה על כפתור זה תאפשר לאשר הודעות טקסט ידנית לפני שהם עולות לממשק
             </p>
           </div>
@@ -516,9 +551,9 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
               </span>
             </label>
           </div>
-          <div onClick={() => document.getElementById('imageModerationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right' }}>
-            <strong>הפעל אישור העלאת תמונות</strong>
-            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
+          <div onClick={() => document.getElementById('imageModerationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right', flex: 1, fontFamily: 'Assistant, sans-serif' }}>
+            <strong style={{ fontFamily: 'Assistant, sans-serif' }}>הפעל אישור העלאת תמונות</strong>
+            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>
               לחיצה על כפתור זה תאפשר לאשר תמונות ידנית לפני שהם עולות לממשק
             </p>
           </div>
@@ -552,10 +587,48 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
               </span>
             </label>
           </div>
-          <div onClick={() => document.getElementById('profanityFilterToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right' }}>
-            <strong>הפעל סינון תוכן גס</strong>
-            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666' }}>
+          <div onClick={() => document.getElementById('profanityFilterToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right', flex: 1, fontFamily: 'Assistant, sans-serif' }}>
+            <strong style={{ fontFamily: 'Assistant, sans-serif' }}>הפעל סינון תוכן גס</strong>
+            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>
               סינון אוטומטי של הודעות המכילות שפה גסה או תוכן לא הולם
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Vendor Moderation Toggle */}
+      <div style={sectionStyle}>
+        <div style={toggleContainerStyle}>
+          <div style={toggleStyle}>
+            <input
+              type="checkbox"
+              style={toggleInputStyle}
+              checked={vendorModerationEnabled}
+              onChange={handleToggleVendorModeration}
+              id="vendorModerationToggle"
+            />
+            <label 
+              htmlFor="vendorModerationToggle" 
+              style={{ 
+                position: 'absolute', 
+                top: 0, 
+                left: 0, 
+                right: 0, 
+                bottom: 0, 
+                cursor: 'pointer' 
+              }}
+            >
+              <span style={toggleSliderStyle(vendorModerationEnabled)}>
+                <span style={sliderBeforeStyle(vendorModerationEnabled)}></span>
+              </span>
+            </label>
+          </div>
+          <div onClick={() => document.getElementById('vendorModerationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right', flex: 1, fontFamily: 'Assistant, sans-serif' }}>
+            <strong style={{ fontFamily: 'Assistant, sans-serif' }}>הפעל אישור העלאת תמונות מספקים</strong>
+            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>
+              {vendorModerationEnabled 
+                ? 'תמונות מספקים יופיעו כפוסטים ממתינים לאישור עם תצוגה מקדימה'
+                : 'תמונות מספקים יעלו ישירות לאירוע ללא צורך באישור'}
             </p>
           </div>
         </div>
@@ -563,10 +636,10 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
 
       {/* Guest Post Limits Section */}
       <div style={sectionStyle}>
-        <h3 style={{ marginBottom: '15px' }}>הגבלות העלאה לאורחים</h3>
+        <h3 style={{ marginBottom: '15px', fontFamily: 'Assistant, sans-serif' }}>הגבלות העלאה לאורחים</h3>
         <div style={{ ...toggleContainerStyle, flexDirection: 'column', alignItems: 'flex-start', gap: '15px' }}>
           <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl' }}>
-            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right' }}>
+            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', fontFamily: 'Assistant, sans-serif' }}>
               מספר מקסימלי של הודעות טקסט לאורח:
             </label>
             <input
@@ -582,13 +655,14 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
                 borderRadius: '4px',
                 fontSize: '16px',
                 textAlign: 'center',
-                direction: 'ltr'
+                direction: 'ltr',
+                fontFamily: 'Assistant, sans-serif'
               }}
             />
-            <span style={{ fontSize: '14px', color: '#666' }}>הודעות</span>
+            <span style={{ fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>הודעות</span>
           </div>
           <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl' }}>
-            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right' }}>
+            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', fontFamily: 'Assistant, sans-serif' }}>
               מספר מקסימלי של תמונות לאורח:
             </label>
             <input
@@ -604,12 +678,13 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
                 borderRadius: '4px',
                 fontSize: '16px',
                 textAlign: 'center',
-                direction: 'ltr'
+                direction: 'ltr',
+                fontFamily: 'Assistant, sans-serif'
               }}
             />
-            <span style={{ fontSize: '14px', color: '#666' }}>תמונות</span>
+            <span style={{ fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>תמונות</span>
           </div>
-          <p style={{ margin: '0', fontSize: '13px', color: '#666', textAlign: 'right', width: '100%' }}>
+          <p style={{ margin: '0', fontSize: '13px', color: '#666', textAlign: 'right', width: '100%', fontFamily: 'Assistant, sans-serif' }}>
             הערכים שתגדיר כאן יוצגו במסך ההסבר לאורחים בעת הכניסה ללייב צ'אט.
           </p>
         </div>
@@ -617,10 +692,10 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
 
       {/* Image Transition Speed Section */}
       <div style={sectionStyle}>
-        <h3 style={{ marginBottom: '15px' }}>מהירות מעבר בין תמונות</h3>
+        <h3 style={{ marginBottom: '15px', fontFamily: 'Assistant, sans-serif' }}>מהירות מעבר בין תמונות</h3>
         <div style={{ ...toggleContainerStyle, flexDirection: 'column', alignItems: 'flex-start', gap: '15px' }}>
           <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl' }}>
-            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right' }}>
+            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', fontFamily: 'Assistant, sans-serif' }}>
               זמן מעבר בין תמונות (שניות):
             </label>
             <input
@@ -640,12 +715,13 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
                 borderRadius: '4px',
                 fontSize: '16px',
                 textAlign: 'center',
-                direction: 'ltr'
+                direction: 'ltr',
+                fontFamily: 'Assistant, sans-serif'
               }}
             />
-            <span style={{ fontSize: '14px', color: '#666' }}>שניות</span>
+            <span style={{ fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>שניות</span>
           </div>
-          <p style={{ margin: '0', fontSize: '13px', color: '#666', textAlign: 'right', width: '100%' }}>
+          <p style={{ margin: '0', fontSize: '13px', color: '#666', textAlign: 'right', width: '100%', fontFamily: 'Assistant, sans-serif' }}>
             הגדר את הזמן בין מעברי תמונות בקרוסלה. טווח: 0.5 עד 30 שניות (ברירת מחדל: 2 שניות).
           </p>
         </div>
@@ -654,7 +730,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
       {/* Pending Posts Section - Always visible */}
       <div style={sectionStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-          <h3 style={{ margin: 0 }}>פוסטים ממתינים לאישור</h3>
+          <h3 style={{ margin: 0, fontFamily: 'Assistant, sans-serif' }}>פוסטים ממתינים לאישור</h3>
           {pendingPosts.length > 0 && (
             <span style={{ 
               backgroundColor: '#ffc107', 
@@ -662,7 +738,8 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
               padding: '4px 12px', 
               borderRadius: '12px',
               fontSize: '14px',
-              fontWeight: 'bold'
+              fontWeight: 'bold',
+              fontFamily: 'Assistant, sans-serif'
             }}>
               {pendingPosts.length} ממתינים
             </span>
@@ -676,12 +753,12 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         )}
         
         {isLoading ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: '#999' }}>
+          <div style={{ textAlign: 'center', padding: '40px', color: '#999', fontFamily: 'Assistant, sans-serif' }}>
             טוען פוסטים ממתינים...
           </div>
         ) : pendingPosts.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px', backgroundColor: '#f5f5f5', borderRadius: '8px' }}>
-            <p style={{ color: '#999', margin: 0 }}>אין פוסטים ממתינים לאישור 🎉</p>
+            <p style={{ color: '#999', margin: 0, fontFamily: 'Assistant, sans-serif' }}>אין פוסטים ממתינים לאישור 🎉</p>
           </div>
         ) : (
           <div style={gridContainerStyle}>
@@ -702,12 +779,12 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
                 <div style={cardBodyStyle}>
                   <div style={metaInfoStyle}>
                     <div>
-                      <strong>{post.guestName}</strong>
+                      <strong style={{ fontFamily: 'Assistant, sans-serif' }}>{post.guestName}</strong>
                       {post.uploaderType === 'VENDOR_UPLOADER' && (
                         <span style={badgeStyle}>🏢 ספק</span>
                       )}
                     </div>
-                    <div style={{ fontSize: '11px' }}>📅 {formatDate(post.createdAt)}</div>
+                    <div style={{ fontSize: '11px', fontFamily: 'Assistant, sans-serif' }}>📅 {formatDate(post.createdAt)}</div>
                   </div>
                   
                   {/* Action Buttons */}

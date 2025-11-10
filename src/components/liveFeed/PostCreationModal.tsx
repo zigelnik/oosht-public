@@ -155,7 +155,7 @@ const PostCreationModal = ({
                 <input
                   type="file"
                   onChange={handleImageSelect}
-                  accept="image/*"
+                  accept="image/jpeg,image/jpg,image/png,image/webp,image/bmp"
                   ref={fileInputRef}
                   style={{ display: 'none' }}
                   id="image-upload"
@@ -321,7 +321,7 @@ const PostCreationModal = ({
             }}>
               <button 
                 type="submit" 
-                disabled={isSending || !(selectedImage || imagePreview) || hasReachedPhotoLimit}
+                disabled={isSending || !(selectedImage || imagePreview) || hasReachedPhotoLimit || !!imageError}
                 style={{
                   backgroundColor: '#f4066b',
                   color: 'white',
@@ -332,10 +332,10 @@ const PostCreationModal = ({
                   fontWeight: '600',
                   cursor: 'pointer',
                   transition: 'all 0.3s ease',
-                  opacity: (isSending || !(selectedImage || imagePreview) || hasReachedPhotoLimit) ? 0.6 : 1
+                  opacity: (isSending || !(selectedImage || imagePreview) || hasReachedPhotoLimit || !!imageError) ? 0.6 : 1
                 }}
               >
-                {isSending ? 'שולח...' : hasReachedPhotoLimit ? 'הגעת למגבלה' : 'שלח'}
+                {isSending ? 'שולח...' : hasReachedPhotoLimit ? 'הגעת למגבלה' : imageError ? 'תמונה לא תקינה' : 'שלח'}
               </button>
               <button
                 type="button"
