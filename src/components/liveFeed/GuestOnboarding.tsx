@@ -62,7 +62,7 @@ const GuestOnboarding = ({ eventName, eventType, onComplete, eventStyles, combin
         <div className={styles.backgroundBlur}></div>
         <div className={styles.welcomeCard}>
           <div className={styles.simpleWelcome}>
-            <h1 className={styles.welcomeTitle}>ברוכים הבאים ל{eventType || 'אירוע'}</h1>
+            <h1 className={styles.welcomeTitle}>ברוכים הבאים ל{eventType || 'אירוע'} של</h1>
             <h2 className={styles.eventName}>
               {eventName}
             </h2>
