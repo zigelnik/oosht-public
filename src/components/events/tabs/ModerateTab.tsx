@@ -30,6 +30,8 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [processing, setProcessing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [postToReject, setPostToReject] = useState<Post | null>(null);
+  const [isRejecting, setIsRejecting] = useState(false);
 
   // Toggle the moderation setting for text posts
   const handleToggleModeration = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -223,19 +225,24 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     }
   };
 
-  // Handle rejecting a post
-  const handleRejectPost = async (postId: string) => {
-    if (!user?.uid) return;
-    if (!confirm('האם אתה בטוח שברצונך לדחות פוסט זה?')) return;
+  // Handle rejecting a post - opens modal
+  const handleRejectPost = (post: Post) => {
+    setPostToReject(post);
+  };
+
+  // Confirm rejection and perform the action
+  const confirmReject = async () => {
+    if (!postToReject || !user?.uid) return;
     
-    setProcessing(postId);
+    setIsRejecting(true);
+    setProcessing(postToReject.id);
     setError(null);
     try {
       const response = await fetch('/api/posts/update-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          postId,
+          postId: postToReject.id,
           status: 'rejected',
           userId: user.uid
         })
@@ -246,13 +253,21 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
         throw new Error(data.error || 'Failed to reject post');
       }
 
+      // Close modal
+      setPostToReject(null);
       // Posts will automatically update via the real-time listener
     } catch (err: any) {
       // console.error('Error rejecting post:', err);
       setError(err.message || 'Failed to reject post');
     } finally {
+      setIsRejecting(false);
       setProcessing(null);
     }
+  };
+
+  // Cancel rejection
+  const cancelReject = () => {
+    setPostToReject(null);
   };
 
   // Derived state
@@ -487,6 +502,71 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     borderRadius: '4px',
     marginBottom: '16px',
     fontFamily: 'Assistant, sans-serif'
+  };
+
+  const rejectModalStyle: React.CSSProperties = {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2000,
+  };
+
+  const rejectModalContentStyle: React.CSSProperties = {
+    backgroundColor: 'white',
+    borderRadius: '12px',
+    padding: '30px',
+    maxWidth: '400px',
+    width: '90%',
+    textAlign: 'center',
+    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+    direction: 'rtl',
+    fontFamily: 'Assistant, sans-serif'
+  };
+
+  const rejectModalTitleStyle: React.CSSProperties = {
+    fontSize: '18px',
+    fontWeight: 'bold',
+    marginBottom: '20px',
+    color: '#333',
+    fontFamily: 'Assistant, sans-serif'
+  };
+
+  const rejectModalButtonsStyle: React.CSSProperties = {
+    display: 'flex',
+    gap: '15px',
+    justifyContent: 'center',
+  };
+
+  const rejectModalButtonStyle: React.CSSProperties = {
+    padding: '12px 24px',
+    border: 'none',
+    borderRadius: '6px',
+    fontSize: '16px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    transition: 'background-color 0.2s ease',
+    fontFamily: 'Assistant, sans-serif'
+  };
+
+  const rejectModalButtonYesStyle: React.CSSProperties = {
+    backgroundColor: '#f44336',
+    color: 'white',
+  };
+
+  const rejectModalButtonNoStyle: React.CSSProperties = {
+    backgroundColor: '#6c757d',
+    color: 'white',
+  };
+
+  const rejectModalButtonDisabledStyle: React.CSSProperties = {
+    opacity: 0.6,
+    cursor: 'not-allowed',
   };
 
   // Format date for display
@@ -862,7 +942,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
                       {processing === post.id ? '...' : '✓ אשר'}
                     </button>
                     <button 
-                      onClick={() => handleRejectPost(post.id)}
+                      onClick={() => handleRejectPost(post)}
                       disabled={processing === post.id}
                       style={{
                         ...rejectButtonStyle,
@@ -879,6 +959,40 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
           </div>
         )}
       </div>
+
+      {/* Reject Confirmation Modal */}
+      {postToReject && (
+        <div style={rejectModalStyle}>
+          <div style={rejectModalContentStyle}>
+            <div style={rejectModalTitleStyle}>
+              האם אתה בטוח שברצונך לדחות פוסט זה?
+            </div>
+            <div style={rejectModalButtonsStyle}>
+              <button
+                style={{
+                  ...rejectModalButtonStyle,
+                  ...rejectModalButtonYesStyle,
+                  ...(isRejecting ? rejectModalButtonDisabledStyle : {})
+                }}
+                onClick={confirmReject}
+                disabled={isRejecting}
+              >
+                {isRejecting ? 'דוחה...' : 'כן'}
+              </button>
+              <button
+                style={{
+                  ...rejectModalButtonStyle,
+                  ...rejectModalButtonNoStyle
+                }}
+                onClick={cancelReject}
+                disabled={isRejecting}
+              >
+                לא
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
