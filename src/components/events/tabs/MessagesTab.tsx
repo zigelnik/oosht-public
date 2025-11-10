@@ -6,13 +6,19 @@
  * Similar to GalleryTab but focused on text messages instead of images.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { collection, query, where, orderBy, onSnapshot, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { Post } from '@/components/liveFeed/types';
 
 interface MessagesTabProps {
   eventId: string;
+}
+
+interface GuestInfo {
+  guestId: string;
+  guestName: string;
+  messageCount: number;
 }
 
 const MessagesTab: React.FC<MessagesTabProps> = ({ eventId }) => {
@@ -24,6 +30,10 @@ const MessagesTab: React.FC<MessagesTabProps> = ({ eventId }) => {
   const [messageToHide, setMessageToHide] = useState<Post | null>(null);
   const [isTogglingHide, setIsTogglingHide] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedGuestId, setSelectedGuestId] = useState<string | null>(null);
+  const [guestToDeleteAll, setGuestToDeleteAll] = useState<GuestInfo | null>(null);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
   
   const MESSAGES_PER_PAGE = 20;
 
@@ -79,16 +89,22 @@ const MessagesTab: React.FC<MessagesTabProps> = ({ eventId }) => {
     });
   };
 
+  // Filter messages by selected guest
+  const filteredMessages = useMemo(() => {
+    if (!selectedGuestId) return textPosts;
+    return textPosts.filter(post => post.guestId === selectedGuestId);
+  }, [textPosts, selectedGuestId]);
+
   // Pagination logic
-  const totalPages = Math.ceil(textPosts.length / MESSAGES_PER_PAGE);
+  const totalPages = Math.ceil(filteredMessages.length / MESSAGES_PER_PAGE);
   const startIndex = (currentPage - 1) * MESSAGES_PER_PAGE;
   const endIndex = startIndex + MESSAGES_PER_PAGE;
-  const currentMessages = textPosts.slice(startIndex, endIndex);
+  const currentMessages = filteredMessages.slice(startIndex, endIndex);
 
-  // Reset to first page when messages change
+  // Reset to first page when messages or selected guest change
   useEffect(() => {
     setCurrentPage(1);
-  }, [textPosts.length]);
+  }, [filteredMessages.length, selectedGuestId]);
 
   // Pagination handlers
   const goToPage = (page: number) => {
@@ -174,6 +190,62 @@ const MessagesTab: React.FC<MessagesTabProps> = ({ eventId }) => {
 
   const cancelToggleHide = () => {
     setMessageToHide(null);
+  };
+
+  // Get unique guests from messages (excluding vendors)
+  const uniqueGuests = useMemo(() => {
+    const guestMap = new Map<string, GuestInfo>();
+    
+    textPosts.forEach(post => {
+      if (post.uploaderType === 'VENDOR_UPLOADER') return; // Skip vendors
+      
+      const guestId = post.guestId;
+      if (!guestMap.has(guestId)) {
+        guestMap.set(guestId, {
+          guestId,
+          guestName: post.guestName,
+          messageCount: 0
+        });
+      }
+      const guest = guestMap.get(guestId)!;
+      guest.messageCount++;
+    });
+    
+    return Array.from(guestMap.values()).sort((a, b) => 
+      b.messageCount - a.messageCount
+    );
+  }, [textPosts]);
+
+  // Filter guests by search query
+  const filteredGuests = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const queryLower = searchQuery.toLowerCase();
+    return uniqueGuests.filter(guest => 
+      guest.guestName.toLowerCase().includes(queryLower)
+    );
+  }, [uniqueGuests, searchQuery]);
+
+  // Delete all messages from a guest
+  const handleDeleteAllGuestMessages = async (guest: GuestInfo) => {
+    setIsDeletingAll(true);
+    setError(null);
+    try {
+      const guestMessages = textPosts.filter(p => p.guestId === guest.guestId);
+      const deletePromises = guestMessages.map(message => 
+        deleteDoc(doc(db, 'posts', message.id))
+      );
+      
+      await Promise.all(deletePromises);
+      
+      // Messages will be removed via real-time listener
+      setGuestToDeleteAll(null);
+      setSearchQuery(''); // Clear search after deletion
+      setSelectedGuestId(null); // Clear selection after deletion
+    } catch (error) {
+      setError('Failed to delete all messages');
+    } finally {
+      setIsDeletingAll(false);
+    }
   };
 
   // Styles
@@ -467,21 +539,312 @@ const MessagesTab: React.FC<MessagesTabProps> = ({ eventId }) => {
     );
   }
 
+  // Show empty state if selected guest has no messages
+  if (selectedGuestId && filteredMessages.length === 0) {
+    const selectedGuest = uniqueGuests.find(g => g.guestId === selectedGuestId);
+    return (
+      <div style={containerStyle}>
+        {/* Search Guest Section */}
+        <div style={infoBoxStyle}>
+          <h3 style={infoTitleStyle}>חיפוש אורח למחיקת כל ההודעות</h3>
+          
+          <div style={{ marginBottom: '15px' }}>
+            <input
+              type="text"
+              placeholder="חפש אורח לפי שם..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '10px 15px',
+                border: '1px solid #ddd',
+                borderRadius: '8px',
+                fontSize: '14px',
+                direction: 'rtl',
+                textAlign: 'right',
+                outline: 'none',
+                transition: 'border-color 0.2s ease'
+              }}
+              onFocus={(e) => {
+                e.target.style.borderColor = '#4CAF50';
+              }}
+              onBlur={(e) => {
+                e.target.style.borderColor = '#ddd';
+              }}
+            />
+          </div>
+
+          {filteredGuests.length > 0 && (
+            <div style={{ marginTop: '15px' }}>
+              <div style={{ fontSize: '14px', fontWeight: 'bold', marginBottom: '10px', color: '#333' }}>
+                אורחים נמצאו ({filteredGuests.length})
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '200px', overflowY: 'auto' }}>
+                {filteredGuests.map(guest => (
+                  <div
+                    key={guest.guestId}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '12px',
+                      backgroundColor: selectedGuestId === guest.guestId ? '#e3f2fd' : '#f5f5f5',
+                      borderRadius: '6px',
+                      border: selectedGuestId === guest.guestId ? '2px solid #2196F3' : '1px solid #e0e0e0',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease'
+                    }}
+                    onClick={() => setSelectedGuestId(guest.guestId)}
+                  >
+                    <div style={{ flex: 1, textAlign: 'right' }}>
+                      <div style={{ fontWeight: 'bold', fontSize: '14px', color: '#333' }}>
+                        {guest.guestName}
+                        {selectedGuestId === guest.guestId && (
+                          <span style={{ marginRight: '8px', fontSize: '12px', color: '#2196F3' }}>
+                            ✓ נבחר
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#666', marginTop: '4px' }}>
+                        {guest.messageCount} הודע{guest.messageCount !== 1 ? 'ות' : 'ה'}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedGuestId(guest.guestId);
+                        }}
+                        style={{
+                          ...buttonStyle,
+                          backgroundColor: selectedGuestId === guest.guestId ? '#2196F3' : '#4CAF50',
+                          color: 'white',
+                          fontSize: '12px',
+                          padding: '8px 16px'
+                        }}
+                        title="הצג הודעות"
+                      >
+                        👁️ הצג הודעות
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setGuestToDeleteAll(guest);
+                        }}
+                        style={{
+                          ...buttonStyle,
+                          backgroundColor: '#f44336',
+                          color: 'white',
+                          fontSize: '12px',
+                          padding: '8px 16px'
+                        }}
+                        title="מחק כל ההודעות"
+                      >
+                        🗑️ מחק הכל
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {searchQuery.trim() && filteredGuests.length === 0 && (
+            <div style={{ marginTop: '15px', padding: '12px', backgroundColor: '#fff3cd', borderRadius: '6px', textAlign: 'right', fontSize: '14px', color: '#856404' }}>
+              לא נמצאו אורחים התואמים לחיפוש "{searchQuery}"
+            </div>
+          )}
+        </div>
+
+        {/* Messages Info Box */}
+        <div style={infoBoxStyle}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <h3 style={{ ...infoTitleStyle, margin: 0 }}>
+              הודעות של {selectedGuest?.guestName || ''} (0 הודעות)
+            </h3>
+            <button
+              onClick={() => {
+                setSelectedGuestId(null);
+                setSearchQuery('');
+              }}
+              style={{
+                ...buttonStyle,
+                backgroundColor: '#6c757d',
+                color: 'white',
+                fontSize: '12px',
+                padding: '6px 12px'
+              }}
+              title="הצג כל ההודעות"
+            >
+              ✕ נקה סינון
+            </button>
+          </div>
+        </div>
+
+        <div style={emptyStateStyle}>
+          <div style={emptyIconStyle}>💬</div>
+          <div style={emptyTitleStyle}>אין הודעות לאורח זה</div>
+          <div style={emptyDescriptionStyle}>
+            לא נמצאו הודעות עבור {selectedGuest?.guestName || 'האורח הנבחר'}.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={containerStyle}>
+      {/* Search Guest Section */}
+      <div style={infoBoxStyle}>
+        <h3 style={infoTitleStyle}>חיפוש אורח למחיקת כל ההודעות</h3>
+        
+        <div style={{ marginBottom: '15px' }}>
+          <input
+            type="text"
+            placeholder="חפש אורח לפי שם..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px 15px',
+              border: '1px solid #ddd',
+              borderRadius: '8px',
+              fontSize: '14px',
+              direction: 'rtl',
+              textAlign: 'right',
+              outline: 'none',
+              transition: 'border-color 0.2s ease'
+            }}
+            onFocus={(e) => {
+              e.target.style.borderColor = '#4CAF50';
+            }}
+            onBlur={(e) => {
+              e.target.style.borderColor = '#ddd';
+            }}
+          />
+        </div>
+
+        {filteredGuests.length > 0 && (
+          <div style={{ marginTop: '15px' }}>
+            <div style={{ fontSize: '14px', fontWeight: 'bold', marginBottom: '10px', color: '#333' }}>
+              אורחים נמצאו ({filteredGuests.length})
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '200px', overflowY: 'auto' }}>
+              {filteredGuests.map(guest => (
+                <div
+                  key={guest.guestId}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '12px',
+                    backgroundColor: selectedGuestId === guest.guestId ? '#e3f2fd' : '#f5f5f5',
+                    borderRadius: '6px',
+                    border: selectedGuestId === guest.guestId ? '2px solid #2196F3' : '1px solid #e0e0e0',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease'
+                  }}
+                  onClick={() => setSelectedGuestId(guest.guestId)}
+                >
+                  <div style={{ flex: 1, textAlign: 'right' }}>
+                    <div style={{ fontWeight: 'bold', fontSize: '14px', color: '#333' }}>
+                      {guest.guestName}
+                      {selectedGuestId === guest.guestId && (
+                        <span style={{ marginRight: '8px', fontSize: '12px', color: '#2196F3' }}>
+                          ✓ נבחר
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#666', marginTop: '4px' }}>
+                      {guest.messageCount} הודע{guest.messageCount !== 1 ? 'ות' : 'ה'}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedGuestId(guest.guestId);
+                      }}
+                      style={{
+                        ...buttonStyle,
+                        backgroundColor: selectedGuestId === guest.guestId ? '#2196F3' : '#4CAF50',
+                        color: 'white',
+                        fontSize: '12px',
+                        padding: '8px 16px'
+                      }}
+                      title="הצג הודעות"
+                    >
+                      👁️ הצג הודעות
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setGuestToDeleteAll(guest);
+                      }}
+                      style={{
+                        ...buttonStyle,
+                        backgroundColor: '#f44336',
+                        color: 'white',
+                        fontSize: '12px',
+                        padding: '8px 16px'
+                      }}
+                      title="מחק כל ההודעות"
+                    >
+                      🗑️ מחק הכל
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {searchQuery.trim() && filteredGuests.length === 0 && (
+          <div style={{ marginTop: '15px', padding: '12px', backgroundColor: '#fff3cd', borderRadius: '6px', textAlign: 'right', fontSize: '14px', color: '#856404' }}>
+            לא נמצאו אורחים התואמים לחיפוש "{searchQuery}"
+          </div>
+        )}
+      </div>
+
       {/* Messages Info Box */}
       <div style={infoBoxStyle}>
-        <h3 style={infoTitleStyle}>
-          הודעות האירוע ({textPosts.length} הודע{textPosts.length !== 1 ? 'ות' : 'ה'})
-        </h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+          <h3 style={{ ...infoTitleStyle, margin: 0 }}>
+            {selectedGuestId 
+              ? `הודעות של ${uniqueGuests.find(g => g.guestId === selectedGuestId)?.guestName || ''} (${filteredMessages.length} הודע${filteredMessages.length !== 1 ? 'ות' : 'ה'})`
+              : `הודעות האירוע (${textPosts.length} הודע${textPosts.length !== 1 ? 'ות' : 'ה'})`
+            }
+          </h3>
+          {selectedGuestId && (
+            <button
+              onClick={() => {
+                setSelectedGuestId(null);
+                setSearchQuery('');
+              }}
+              style={{
+                ...buttonStyle,
+                backgroundColor: '#6c757d',
+                color: 'white',
+                fontSize: '12px',
+                padding: '6px 12px'
+              }}
+              title="הצג כל ההודעות"
+            >
+              ✕ נקה סינון
+            </button>
+          )}
+        </div>
         
         <p style={infoDescriptionStyle}>
-          כאן תוכלו לצפות, להסתיר ולמחוק הודעות טקסט שהועלו לדף האירוע שלכם
+          {selectedGuestId 
+            ? 'הודעות של האורח הנבחר'
+            : 'כאן תוכלו לצפות, להסתיר ולמחוק הודעות טקסט שהועלו לדף האירוע שלכם'
+          }
         </p>
         
         {totalPages > 1 && (
           <div style={infoStatsStyle}>
-            מציג {startIndex + 1}-{Math.min(endIndex, textPosts.length)} מתוך {textPosts.length}
+            מציג {startIndex + 1}-{Math.min(endIndex, filteredMessages.length)} מתוך {filteredMessages.length}
           </div>
         )}
       </div>
@@ -673,6 +1036,41 @@ const MessagesTab: React.FC<MessagesTabProps> = ({ eventId }) => {
                 disabled={isTogglingHide}
               >
                 לא
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete All Guest Messages Confirmation Modal */}
+      {guestToDeleteAll && (
+        <div style={deleteModalStyle}>
+          <div style={deleteModalContentStyle}>
+            <div style={deleteModalTitleStyle}>
+              האם תרצה למחוק את כל ההודעות של {guestToDeleteAll.guestName}?
+            </div>
+            <div style={{ marginBottom: '20px', padding: '12px', backgroundColor: '#f5f5f5', borderRadius: '6px', textAlign: 'right' }}>
+              <div style={{ fontSize: '14px', color: '#666' }}>
+                פעולה זו תמחק {guestToDeleteAll.messageCount} הודע{guestToDeleteAll.messageCount !== 1 ? 'ות' : 'ה'} ולא ניתן לבטל אותה.
+              </div>
+            </div>
+            <div style={deleteModalButtonsStyle}>
+              <button
+                style={{
+                  ...deleteModalButtonYesStyle,
+                  ...(isDeletingAll ? deleteModalButtonDisabledStyle : {})
+                }}
+                onClick={() => handleDeleteAllGuestMessages(guestToDeleteAll)}
+                disabled={isDeletingAll}
+              >
+                {isDeletingAll ? 'מוחק...' : 'כן, מחק הכל'}
+              </button>
+              <button
+                style={deleteModalButtonNoStyle}
+                onClick={() => setGuestToDeleteAll(null)}
+                disabled={isDeletingAll}
+              >
+                ביטול
               </button>
             </div>
           </div>
