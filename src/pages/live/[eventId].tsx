@@ -398,6 +398,7 @@ const LiveFeedPage = () => {
           maxPhotoPostsPerGuest: eventData.maxPhotoPostsPerGuest ?? 5,
           imageTransitionSpeed: eventData.imageTransitionSpeed ?? 2000,
           profanityFilterEnabled: eventData.profanityFilterEnabled !== undefined ? eventData.profanityFilterEnabled : true,
+          galleryUploadDisabled: eventData.galleryUploadDisabled !== undefined ? eventData.galleryUploadDisabled : true, // Default to true
           designSettings: eventData.designSettings || {
             theme: 'Default',
             primaryColor: '#4CAF50',
@@ -1064,6 +1065,7 @@ const LiveFeedPage = () => {
               onGalleryUpload={handleGalleryUpload}
               onCameraCapture={handleCameraCapture}
               primaryColor="#f4066b"
+              galleryUploadDisabled={event?.galleryUploadDisabled === false ? false : true} // Explicitly convert to boolean
             />
           </div>
         )}

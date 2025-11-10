@@ -119,6 +119,28 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     }
   };
 
+  // Toggle the gallery upload disabled setting
+  const handleToggleGalleryUploadDisabled = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { checked } = e.target;
+    // Update local form state to reflect immediately in the UI
+    handleInputChange({
+      target: {
+        name: 'galleryUploadDisabled',
+        value: checked,
+      },
+    } as unknown as React.ChangeEvent<HTMLInputElement>);
+
+    // Persist immediately so live page logic picks it up
+    try {
+      if (event?.id) {
+        const eventRef = doc(db, 'events', event.id);
+        await updateDoc(eventRef, { galleryUploadDisabled: checked });
+      }
+    } catch (err) {
+      // console.error('Error updating gallery upload disabled setting:', err);
+    }
+  };
+
   // Set up real-time listener for pending posts
   useEffect(() => {
     if (!event?.id) {
@@ -241,6 +263,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const maxPhotoPostsPerGuest = formData?.maxPhotoPostsPerGuest ?? event?.maxPhotoPostsPerGuest ?? 5;
   const imageTransitionSpeed = formData?.imageTransitionSpeed ?? event?.imageTransitionSpeed ?? 2000;
   const profanityFilterEnabled = formData?.profanityFilterEnabled ?? event?.profanityFilterEnabled ?? true;
+  const galleryUploadDisabled = formData?.galleryUploadDisabled ?? event?.galleryUploadDisabled ?? true; // Default to true (gallery disabled by default)
 
   // Handle limit changes
   const handleLimitChange = async (field: 'maxTextPostsPerGuest' | 'maxPhotoPostsPerGuest', value: number) => {
@@ -629,6 +652,44 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
               {vendorModerationEnabled 
                 ? 'תמונות מספקים יופיעו כפוסטים ממתינים לאישור עם תצוגה מקדימה'
                 : 'תמונות מספקים יעלו ישירות לאירוע ללא צורך באישור'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Gallery Upload Disabled Toggle */}
+      <div style={sectionStyle}>
+        <div style={toggleContainerStyle}>
+          <div style={toggleStyle}>
+            <input
+              type="checkbox"
+              style={toggleInputStyle}
+              checked={galleryUploadDisabled}
+              onChange={handleToggleGalleryUploadDisabled}
+              id="galleryUploadDisabledToggle"
+            />
+            <label 
+              htmlFor="galleryUploadDisabledToggle" 
+              style={{ 
+                position: 'absolute', 
+                top: 0, 
+                left: 0, 
+                right: 0, 
+                bottom: 0, 
+                cursor: 'pointer' 
+              }}
+            >
+              <span style={toggleSliderStyle(galleryUploadDisabled)}>
+                <span style={sliderBeforeStyle(galleryUploadDisabled)}></span>
+              </span>
+            </label>
+          </div>
+          <div onClick={() => document.getElementById('galleryUploadDisabledToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right', flex: 1, fontFamily: 'Assistant, sans-serif' }}>
+            <strong style={{ fontFamily: 'Assistant, sans-serif' }}>הגבל העלאת תמונות מגלריה</strong>
+            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>
+              {galleryUploadDisabled 
+                ? 'אורחים יוכלו להעלות תמונות רק באמצעות מצלמה (לא מגלריה)'
+                : 'אורחים יוכלו להעלות תמונות גם מגלריה וגם באמצעות מצלמה'}
             </p>
           </div>
         </div>
