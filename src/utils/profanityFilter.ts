@@ -4,7 +4,7 @@ import LeoProfanity from 'leo-profanity';
 const filter = LeoProfanity;
 
 // Hebrew profanity words list
-// Note: This is a very basic list and can be expanded as needed
+// Note: This is a comprehensive list that includes common Hebrew profanity
 const hebrewProfanityList = [
   "זונה",
   "כוסית",
@@ -64,6 +64,7 @@ const hebrewProfanityList = [
   "שמן",
   "כיעור",
   "טינופת",
+  "בולבול",
 ];
 
 // Add a custom Hebrew dictionary
@@ -107,26 +108,57 @@ export const containsProfanity = (text: string): boolean => {
   }
   
   // Direct check against Hebrew profanity list - check if any profanity word exists
-  // even when followed by punctuation (e.g., "זונה!", "זונה??", etc.)
+  // even when followed by punctuation or concatenated with other letters
   // Punctuation characters escaped for regex: !@#$%^&*()_+-=[]{};':"|,.<>/?~`
   const punctuationChars = '!@#$%^&*()_+\\-=\\[\\]{};\':"\\\\|,.<>\\/?~\\`';
+  
+  // Hebrew letters pattern (all Hebrew Unicode characters)
+  const hebrewLettersPattern = '[\\u0590-\\u05FF]';
+  
   for (const profanityWord of hebrewProfanityList) {
     // Escape special regex characters
     const escapedWord = profanityWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Match the profanity word optionally followed by any punctuation
-    // Pattern: profanity word at word boundary, optionally followed by punctuation marks
-    const punctuationPattern = '[' + punctuationChars + ']*';
-    const pattern = new RegExp('\\b' + escapedWord + punctuationPattern + '\\b', 'i');
     
-    if (pattern.test(text)) {
+    // Pattern 1: Exact match with word boundaries (standard case)
+    const punctuationPattern = '[' + punctuationChars + ']*';
+    const exactPattern = new RegExp('\\b' + escapedWord + punctuationPattern + '\\b', 'i');
+    
+    if (exactPattern.test(text)) {
       return true;
     }
     
-    // Also check if it appears at the start/end of text with optional punctuation
+    // Pattern 2: Profanity word concatenated with Hebrew letters (prefixes/suffixes)
+    // Matches: "בולבולית", "בולבולים", "בולבולך", "הבולבול", etc.
+    // Requires at least one Hebrew letter before OR after the profanity word
+    // This catches attempts to bypass the filter by adding letters
+    const concatenatedPattern = new RegExp(
+      '(' + hebrewLettersPattern + '+' + escapedWord + ')|(' + escapedWord + hebrewLettersPattern + '+)',
+      'i'
+    );
+    
+    if (concatenatedPattern.test(text)) {
+      return true;
+    }
+    
+    // Pattern 3: Profanity word at start/end with optional punctuation
     const startPattern = new RegExp('^' + escapedWord + punctuationPattern, 'i');
     const endPattern = new RegExp(escapedWord + punctuationPattern + '$', 'i');
     
     if (startPattern.test(text) || endPattern.test(text)) {
+      return true;
+    }
+    
+    // Pattern 4: Profanity word with Hebrew letters before/after and optional punctuation
+    const startWithHebrewPattern = new RegExp(
+      '^' + hebrewLettersPattern + '+' + escapedWord + '(' + punctuationPattern + '|' + hebrewLettersPattern + '*)?',
+      'i'
+    );
+    const endWithHebrewPattern = new RegExp(
+      '(' + punctuationPattern + '|' + hebrewLettersPattern + '*)?' + escapedWord + hebrewLettersPattern + '+' + '$',
+      'i'
+    );
+    
+    if (startWithHebrewPattern.test(text) || endWithHebrewPattern.test(text)) {
       return true;
     }
   }
