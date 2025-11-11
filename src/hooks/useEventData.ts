@@ -98,6 +98,7 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
         galleryUploadDisabled: eventData.galleryUploadDisabled !== undefined ? eventData.galleryUploadDisabled : true,
         presentationVideoUrl: eventData.presentationVideoUrl,
         presentationVideoEnabled: eventData.presentationVideoEnabled || false,
+        presentationVideoState: eventData.presentationVideoState || 'idle',
         designSettings: eventData.designSettings || {
           theme: 'Default',
           primaryColor: '#4CAF50',

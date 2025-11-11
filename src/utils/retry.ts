@@ -97,10 +97,8 @@ export async function retryWithBackoff<T>(
     } catch (error: any) {
       lastError = error;
 
-      // Check if error is retryable (pass attempt number to retryable function)
-      const shouldRetry = typeof retryable === 'function' 
-        ? retryable(error, attempt)
-        : retryable(error);
+      // Check if error is retryable (pass attempt number to retryable function if it accepts it)
+      const shouldRetry = retryable(error, attempt);
 
       if (!shouldRetry) {
         throw error;
