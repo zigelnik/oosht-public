@@ -9,12 +9,14 @@ interface FloatingActionButtonProps {
   onGalleryUpload: () => void;
   onCameraCapture: () => void;
   primaryColor?: string;
+  galleryUploadDisabled?: boolean; // When true, hide gallery button (default: true)
 }
 
 const FloatingActionButton = ({ 
   onGalleryUpload, 
   onCameraCapture, 
-  primaryColor = '#f4066b' 
+  primaryColor = '#f4066b',
+  galleryUploadDisabled = true // Default to true (gallery disabled by default)
 }: FloatingActionButtonProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -26,6 +28,9 @@ const FloatingActionButton = ({
     action();
     setIsExpanded(false);
   };
+
+  // Determine if gallery should be shown (when galleryUploadDisabled is false)
+  const showGallery = galleryUploadDisabled === false;
 
   // Main button style
   const mainButtonStyle: React.CSSProperties = {
@@ -77,11 +82,11 @@ const FloatingActionButton = ({
     userSelect: 'none'
   };
 
-  // Camera button style (positioned to the left, above main button)
+  // Camera button style (positioned to the left, above main button, or centered if gallery is disabled)
   const cameraButtonStyle: React.CSSProperties = {
     ...optionButtonStyle,
     bottom: isExpanded ? '110px' : '30px',
-    left: isExpanded ? 'calc(50% - 40px)' : '50%',
+    left: isExpanded ? (showGallery ? 'calc(50% - 40px)' : '50%') : '50%',
     transform: 'translateX(-50%)'
   };
 
@@ -95,15 +100,17 @@ const FloatingActionButton = ({
 
   return (
     <>
-      {/* Gallery Upload Button */}
-      <button
-        style={galleryButtonStyle}
-        onClick={() => handleOptionClick(onGalleryUpload)}
-        aria-label="Upload from gallery"
-        title="Upload from gallery"
-      >
-        <img src="/assets/gallery.svg" alt="Gallery" />
-      </button>
+      {/* Gallery Upload Button - Only render when gallery upload is enabled */}
+      {showGallery && (
+        <button
+          style={galleryButtonStyle}
+          onClick={() => handleOptionClick(onGalleryUpload)}
+          aria-label="Upload from gallery"
+          title="Upload from gallery"
+        >
+          <img src="/assets/gallery.svg" alt="Gallery" />
+        </button>
+      )}
 
       {/* Camera Capture Button */}
       <button

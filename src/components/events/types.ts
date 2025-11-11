@@ -22,6 +22,7 @@ export interface EventData {
   maxPhotoPostsPerGuest?: number;
   imageTransitionSpeed?: number; // in milliseconds
   profanityFilterEnabled?: boolean;
+  galleryUploadDisabled?: boolean; // When true, guests can only use camera (default: true)
 }
 
 export interface DesignSettings {
@@ -47,10 +48,11 @@ export interface EventFormData {
   maxPhotoPostsPerGuest?: number;
   imageTransitionSpeed?: number; // in milliseconds
   profanityFilterEnabled?: boolean;
+  galleryUploadDisabled?: boolean; // When true, guests can only use camera (default: true)
   designSettings: DesignSettings;
 }
 
-export type TabType = 'general' | 'appearance' | 'moderation' | 'collaborators' | 'gallery';
+export type TabType = 'general' | 'appearance' | 'moderation' | 'collaborators' | 'gallery' | 'messages';
 
 export const eventTypes = [
   'חתונה',
