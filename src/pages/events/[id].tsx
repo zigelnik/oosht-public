@@ -69,6 +69,14 @@ const EventPage = () => {
     handleLogoChange,
     backgroundInputRef,
     handleBackgroundChange,
+    videoInputRef,
+    videoPreview,
+    isUploadingVideo,
+    handleVideoChange,
+    handleVideoUpload,
+    handleVideoDelete,
+    clearVideoPreview,
+    handleVideoToggle,
     clearSelectedFiles,
     handleSubmit,
     handleDelete
@@ -111,6 +119,8 @@ const EventPage = () => {
         imageTransitionSpeed: event.imageTransitionSpeed ?? 2000,
         profanityFilterEnabled: event.profanityFilterEnabled !== undefined ? event.profanityFilterEnabled : true,
         galleryUploadDisabled: event.galleryUploadDisabled !== undefined ? event.galleryUploadDisabled : true,
+        presentationVideoUrl: event.presentationVideoUrl,
+        presentationVideoEnabled: event.presentationVideoEnabled || false,
         designSettings: event.designSettings || defaultDesign
       });
       
@@ -189,6 +199,14 @@ const EventPage = () => {
               isSaving={isSaving}
               logoSize={logoSize}
               setLogoSize={setLogoSize}
+              videoInputRef={videoInputRef}
+              videoPreview={videoPreview}
+              isUploadingVideo={isUploadingVideo}
+              handleVideoChange={handleVideoChange}
+              handleVideoUpload={handleVideoUpload}
+              handleVideoDelete={handleVideoDelete}
+              clearVideoPreview={clearVideoPreview}
+              handleVideoToggle={handleVideoToggle}
             />
           );
         case 'moderation':
@@ -244,6 +262,14 @@ const EventPage = () => {
               isSaving={isSaving}
               logoSize={logoSize}
               setLogoSize={setLogoSize}
+              videoInputRef={videoInputRef}
+              videoPreview={videoPreview}
+              isUploadingVideo={isUploadingVideo}
+              handleVideoChange={handleVideoChange}
+              handleVideoUpload={handleVideoUpload}
+              handleVideoDelete={handleVideoDelete}
+              clearVideoPreview={clearVideoPreview}
+              handleVideoToggle={handleVideoToggle}
             />
           );
         case 'moderation':

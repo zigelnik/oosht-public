@@ -49,6 +49,8 @@ export interface EventFormData {
   imageTransitionSpeed?: number; // in milliseconds
   profanityFilterEnabled?: boolean;
   galleryUploadDisabled?: boolean; // When true, guests can only use camera (default: true)
+  presentationVideoUrl?: string;
+  presentationVideoEnabled?: boolean;
   designSettings: DesignSettings;
 }
 

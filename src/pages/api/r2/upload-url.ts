@@ -41,15 +41,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   }
 
   try {
-    const { eventId, uploadType } = req.body as { contentType?: string; eventId?: string; uploadType?: string };
+    const { eventId, uploadType, eventDate } = req.body as { 
+      contentType?: string; 
+      eventId?: string; 
+      uploadType?: string;
+      eventDate?: string;
+    };
     
-    // Construct path based on upload type (vendor or general)
+    // Construct path based on upload type
     let folderPath = eventId || 'general';
     if (uploadType === 'vendor' && eventId) {
       folderPath = `${eventId}/vendor`;
+    } else if (uploadType === 'presentation-video' && eventId) {
+      // Use format: oosht/{eventId}/{date}/video/
+      // Date format: YYYY-MM-DD (from event date or current date)
+      const dateStr = eventDate 
+        ? new Date(eventDate).toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+      // Check if publicBaseUrl already includes 'oosht' to avoid duplication
+      const baseIncludesOosht = publicBaseUrl?.includes('/oosht');
+      folderPath = baseIncludesOosht 
+        ? `${eventId}/${dateStr}/video`
+        : `${eventId}/${dateStr}/video`;
     }
     
-    const key = `${folderPath}/${new Date().toISOString().slice(0, 10)}/${uuidv4()}`;
+    const key = `${folderPath}/${uuidv4()}.mp4`;
 
     const putCommand = new PutObjectCommand({ Bucket: bucket, Key: key });
 
