@@ -24,6 +24,8 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
     type: '',
     location: '',
     moderationEnabled: false,
+    presentationVideoUrl: undefined,
+    presentationVideoEnabled: false,
     designSettings: {
       theme: 'Default',
       primaryColor: '#4CAF50',
@@ -94,6 +96,9 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
         imageTransitionSpeed: eventData.imageTransitionSpeed ?? 2000,
         profanityFilterEnabled: eventData.profanityFilterEnabled !== undefined ? eventData.profanityFilterEnabled : true,
         galleryUploadDisabled: eventData.galleryUploadDisabled !== undefined ? eventData.galleryUploadDisabled : true,
+        presentationVideoUrl: eventData.presentationVideoUrl,
+        presentationVideoEnabled: eventData.presentationVideoEnabled || false,
+        presentationVideoState: eventData.presentationVideoState || 'idle',
         designSettings: eventData.designSettings || {
           theme: 'Default',
           primaryColor: '#4CAF50',
@@ -120,6 +125,8 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
         imageTransitionSpeed: fullEventData.imageTransitionSpeed ?? 2000,
         profanityFilterEnabled: fullEventData.profanityFilterEnabled !== undefined ? fullEventData.profanityFilterEnabled : true,
         galleryUploadDisabled: fullEventData.galleryUploadDisabled !== undefined ? fullEventData.galleryUploadDisabled : true,
+        presentationVideoUrl: fullEventData.presentationVideoUrl,
+        presentationVideoEnabled: fullEventData.presentationVideoEnabled || false,
         designSettings: fullEventData.designSettings || {
           theme: 'Default',
           primaryColor: '#4CAF50',

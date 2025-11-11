@@ -14,7 +14,8 @@ import {
   orderBy, 
   limit,
   onSnapshot, 
-  serverTimestamp 
+  serverTimestamp,
+  updateDoc
 } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
 import { moderateContent, containsProfanity } from '@/utils/profanityFilter';
@@ -51,6 +52,8 @@ import PostCreationModal from '@/components/liveFeed/PostCreationModal';
 import NameSetupForm from '@/components/liveFeed/NameSetupForm';
 import FloatingActionButton from '@/components/liveFeed/FloatingActionButton';
 import GuestOnboarding from '@/components/liveFeed/GuestOnboarding';
+import VideoPlayer from '@/components/liveFeed/VideoPlayer';
+import VideoReadyState from '@/components/liveFeed/VideoReadyState';
 import styles from './[eventId].module.css';
 import LoadingState from '@/components/LoadingState';
 
@@ -103,6 +106,9 @@ const LiveFeedPage = () => {
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [retryAttempt, setRetryAttempt] = useState(0);
   const uploadQueueInitialized = useRef(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [showVideoReady, setShowVideoReady] = useState(false);
+  const [presentationMode, setPresentationMode] = useState(false);
 
   // Check if user is event manager/owner
   useEffect(() => {
@@ -113,6 +119,134 @@ const LiveFeedPage = () => {
       setIsEventManager(false);
     }
   }, [event, user]);
+
+  // Handle video state changes
+  useEffect(() => {
+    if (!event || !isEventManager) {
+      setShowVideoReady(false);
+      setIsVideoPlaying(false);
+      setPresentationMode(false);
+      return;
+    }
+
+    const videoState = event.presentationVideoState || 'idle';
+    const videoEnabled = event.presentationVideoEnabled || false;
+    const hasVideoUrl = !!event.presentationVideoUrl;
+
+    // Presentation mode is active when video is enabled and not idle
+    if (hasVideoUrl && videoEnabled) {
+      setPresentationMode(true);
+      if (videoState === 'ready') {
+        setShowVideoReady(true);
+        setIsVideoPlaying(false);
+      } else if (videoState === 'playing') {
+        setShowVideoReady(false);
+        setIsVideoPlaying(true);
+      } else if (videoState === 'paused') {
+        setShowVideoReady(true); // Show ready state when paused so user can resume
+        setIsVideoPlaying(false);
+      } else {
+        // idle state
+        setShowVideoReady(false);
+        setIsVideoPlaying(false);
+        setPresentationMode(false);
+      }
+    } else {
+      setShowVideoReady(false);
+      setIsVideoPlaying(false);
+      setPresentationMode(false);
+    }
+  }, [event, isEventManager]);
+
+  // Video control handlers
+  const handleVideoPlay = async () => {
+    if (!eventId || !event) return;
+    
+    try {
+      const eventDocRef = doc(db, 'events', eventId as string);
+      await updateDoc(eventDocRef, {
+        presentationVideoState: 'playing'
+      });
+    } catch (err) {
+      console.error('Error starting video:', err);
+    }
+  };
+
+  const handleVideoEnd = async () => {
+    if (!eventId || !event) return;
+    
+    try {
+      const eventDocRef = doc(db, 'events', eventId as string);
+      // If video is still enabled, set back to 'ready' so it can be played again
+      // Otherwise set to 'idle'
+      const newState = event.presentationVideoEnabled ? 'ready' : 'idle';
+      await updateDoc(eventDocRef, {
+        presentationVideoState: newState
+      });
+      setIsVideoPlaying(false);
+    } catch (err) {
+      console.error('Error ending video:', err);
+    }
+  };
+
+  const handleVideoPause = async () => {
+    if (!eventId || !event) return;
+    
+    try {
+      const eventDocRef = doc(db, 'events', eventId as string);
+      await updateDoc(eventDocRef, {
+        presentationVideoState: 'paused'
+      });
+      setIsVideoPlaying(false);
+    } catch (err) {
+      console.error('Error pausing video:', err);
+    }
+  };
+
+  const handleVideoToggle = async (enabled: boolean) => {
+    if (!eventId || !event) return;
+    
+    try {
+      const eventDocRef = doc(db, 'events', eventId as string);
+      await updateDoc(eventDocRef, {
+        presentationVideoEnabled: enabled,
+        presentationVideoState: enabled ? 'ready' : 'idle'
+      });
+    } catch (err) {
+      console.error('Error toggling video:', err);
+    }
+  };
+
+  const handlePresentationModeToggle = async () => {
+    if (!eventId || !event || !event.presentationVideoUrl) return;
+    
+    const newMode = !presentationMode;
+    
+    try {
+      const eventDocRef = doc(db, 'events', eventId as string);
+      if (newMode) {
+        // Enable presentation mode - set to ready state to show video
+        await updateDoc(eventDocRef, {
+          presentationVideoEnabled: true,
+          presentationVideoState: 'ready'
+        });
+        setPresentationMode(true);
+        setShowVideoReady(true);
+        setIsVideoPlaying(false);
+      } else {
+        // Disable presentation mode - set to idle, show normal feed
+        await updateDoc(eventDocRef, {
+          presentationVideoEnabled: false,
+          presentationVideoState: 'idle'
+        });
+        setPresentationMode(false);
+        setShowVideoReady(false);
+        setIsVideoPlaying(false);
+      }
+    } catch (err) {
+      console.error('Error toggling presentation mode:', err);
+    }
+  };
 
   // Check authentication status and handle guest flow
   useEffect(() => {
@@ -493,6 +627,9 @@ const LiveFeedPage = () => {
           imageTransitionSpeed: eventData.imageTransitionSpeed ?? 2000,
           profanityFilterEnabled: eventData.profanityFilterEnabled !== undefined ? eventData.profanityFilterEnabled : true,
           galleryUploadDisabled: eventData.galleryUploadDisabled !== undefined ? eventData.galleryUploadDisabled : true, // Default to true
+          presentationVideoUrl: eventData.presentationVideoUrl,
+          presentationVideoEnabled: eventData.presentationVideoEnabled || false,
+          presentationVideoState: eventData.presentationVideoState || 'idle',
           designSettings: eventData.designSettings || {
             theme: 'Default',
             primaryColor: '#4CAF50',
@@ -1454,9 +1591,44 @@ const LiveFeedPage = () => {
               <img src="/assets/right_arrow_pink.svg" alt="Hide Chat" style={{ width: '24px', height: '24px', marginLeft: '50px' }} />
             )}
           </button>
+
+          {/* Presentation Mode Toggle Button - Only for event managers */}
+          {isEventManager && event?.presentationVideoUrl && (
+            <button 
+              className={styles.presentationModeButton}
+              onClick={handlePresentationModeToggle}
+              style={{
+                backgroundColor: presentationMode ? '#4CAF50' : 'rgba(49, 31, 97, 0.9)',
+                color: 'white',
+                border: presentationMode ? '2px solid #4CAF50' : 'none'
+              }}
+              title={presentationMode ? 'מצגת פעילה - לחץ להצגת פיד רגיל' : 'לחץ להצגת מצגת'}
+            >
+              {presentationMode ? '📺' : '🖼️'}
+            </button>
+          )}
         </>
       )}
 
+      {/* Video Ready State - Show when presentation mode is enabled and video is ready (not playing) */}
+      {presentationMode && !isVideoPlaying && isEventManager && event?.presentationVideoUrl && (
+        <VideoReadyState
+          videoUrl={event.presentationVideoUrl}
+          onPlay={handleVideoPlay}
+        />
+      )}
+
+      {/* Video Player - Show when video is playing */}
+      {presentationMode && isVideoPlaying && isEventManager && event?.presentationVideoUrl && (
+        <VideoPlayer
+          videoUrl={event.presentationVideoUrl}
+          onVideoEnd={handleVideoEnd}
+          onPause={handleVideoPause}
+          isPlaying={isVideoPlaying}
+        />
+      )}
+
+      {/* Normal Feed - Hide when presentation mode is active for event managers */}
       <div style={{
         position: 'fixed',
         top: 0,
@@ -1464,7 +1636,9 @@ const LiveFeedPage = () => {
         right: 0,
         bottom: 0,
         overflow: 'hidden',
-        display: 'flex'
+        display: 'flex',
+        visibility: (presentationMode && isEventManager) ? 'hidden' : 'visible',
+        zIndex: (presentationMode && isEventManager) ? 1 : 10
       }}>
         {/* Image Carousel for photos */}
         <ImageCarousel 
