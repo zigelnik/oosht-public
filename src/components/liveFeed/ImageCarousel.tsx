@@ -2,41 +2,94 @@
  * Image Carousel component for displaying images posted to the live feed.
  * Features an automatic slideshow with play/pause controls, image counter,
  * and captions showing the poster's name and timestamp.
+ * Optimized with Page Visibility API and debounced updates.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ImageCarouselProps } from './types';
 import styles from './ImageCarousel.module.css';
 
 const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, isChatHidden, imageTransitionSpeed = 2000 }: ImageCarouselProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isSlideShowPaused, setIsSlideShowPaused] = useState(false);
+  const [isTabVisible, setIsTabVisible] = useState(true);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Filter out hidden posts - only show approved posts
-  const visibleImagePosts = imagePosts.filter(post => post.status === 'approved');
+  // Memoize visible posts to avoid recalculating filter on every render
+  const visibleImagePosts = useMemo(() => {
+    return imagePosts.filter(post => post.status === 'approved');
+  }, [imagePosts]);
 
-  // Reset index when visible posts change
+  // Memoize current image calculation
+  const currentImage = useMemo(() => {
+    return visibleImagePosts.length > 0 ? visibleImagePosts[currentImageIndex] : null;
+  }, [visibleImagePosts, currentImageIndex]);
+
+  // Page Visibility API - pause slideshow when tab is hidden
   useEffect(() => {
-    setCurrentImageIndex(prevIndex => {
-      if (visibleImagePosts.length > 0 && prevIndex >= visibleImagePosts.length) {
-        return 0;
+    const handleVisibilityChange = () => {
+      const isVisible = !document.hidden;
+      setIsTabVisible(isVisible);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    setIsTabVisible(!document.hidden);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
+
+  // Reset index when visible posts change (debounced to prevent rapid updates)
+  useEffect(() => {
+    // Clear any pending debounced update
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Debounce the index update
+    debounceTimerRef.current = setTimeout(() => {
+      setCurrentImageIndex(prevIndex => {
+        if (visibleImagePosts.length > 0 && prevIndex >= visibleImagePosts.length) {
+          return 0;
+        }
+        return prevIndex;
+      });
+    }, 100); // 100ms debounce
+
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
       }
-      return prevIndex;
-    });
+    };
   }, [visibleImagePosts.length]);
 
-  // Set up slideshow for images
+  // Set up slideshow for images (paused when tab is hidden or manually paused)
   useEffect(() => {
-    // Don't set up slideshow if no images or if paused
-    if (visibleImagePosts.length === 0 || isSlideShowPaused) return;
+    // Don't set up slideshow if no images, if paused, or if tab is hidden
+    if (visibleImagePosts.length === 0 || isSlideShowPaused || !isTabVisible) return;
     
-    // Create interval to advance images using the configured transition speed
-    const slideshowInterval = setInterval(() => {
-      setCurrentImageIndex(prevIndex => (prevIndex + 1) % visibleImagePosts.length);
-    }, imageTransitionSpeed);
+    // Use requestAnimationFrame for smoother transitions
+    let animationFrameId: number;
+    let lastUpdateTime = Date.now();
+
+    const updateSlide = () => {
+      const now = Date.now();
+      if (now - lastUpdateTime >= imageTransitionSpeed) {
+        setCurrentImageIndex(prevIndex => (prevIndex + 1) % visibleImagePosts.length);
+        lastUpdateTime = now;
+      }
+      animationFrameId = requestAnimationFrame(updateSlide);
+    };
+
+    animationFrameId = requestAnimationFrame(updateSlide);
     
-    // Cleanup interval on unmount or when dependencies change
-    return () => clearInterval(slideshowInterval);
-  }, [visibleImagePosts.length, isSlideShowPaused, imageTransitionSpeed]);
+    // Cleanup on unmount or when dependencies change
+    return () => {
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+      }
+    };
+  }, [visibleImagePosts.length, isSlideShowPaused, imageTransitionSpeed, isTabVisible]);
 
   // Toggle slideshow play/pause
   const toggleSlideshow = () => {
@@ -52,8 +105,6 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, i
       </div>
     );
   }
-
-  const currentImage = visibleImagePosts[currentImageIndex];
 
   // Styles
   const carouselContainerStyle: React.CSSProperties = {
@@ -144,12 +195,14 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, i
   return (
     <div className={`${styles.carouselContainer} ${isChatHidden ? styles.fullWidth : ''}`}>
       <div className={styles.imageContainer}>
-        <img
-          src={currentImage?.imageUrl}
-          alt={`Photo by ${currentImage?.guestName}`}
-          className={styles.carouselImage}
-        />
-
+        {currentImage && (
+          <img
+            src={currentImage.imageUrl}
+            alt={`Photo by ${currentImage.guestName}`}
+            className={styles.carouselImage}
+            loading="lazy"
+          />
+        )}
       </div>
     </div>
   );

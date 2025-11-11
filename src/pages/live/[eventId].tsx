@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, startTransition } from 'react';
 import { useRouter } from 'next/router';
 import { db } from '@/lib/firebaseConfig';
 import { auth } from '@/lib/firebaseConfig';
@@ -9,15 +9,16 @@ import {
   doc, 
   getDoc, 
   collection, 
-  addDoc, 
   query, 
   where,
   orderBy, 
+  limit,
   onSnapshot, 
   serverTimestamp 
 } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
 import { moderateContent, containsProfanity } from '@/utils/profanityFilter';
+import { nsfwWorker } from '@/utils/nsfwWorker';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
   checkFileForNSFW, 
@@ -27,6 +28,9 @@ import {
   checkNsfwModelFiles,
   getNsfwModelInstallInstructions
 } from '@/utils/nsfwCheck';
+import { retryWithBackoff } from '@/utils/retry';
+import { performMultipartUpload } from '@/utils/multipartUpload';
+import { initializeUploadQueue } from '@/utils/uploadQueue';
 
 // Import types and utilities
 import { EventData, Post } from '@/components/liveFeed/types';
@@ -95,6 +99,10 @@ const LiveFeedPage = () => {
   const [isChatHidden, setIsChatHidden] = useState(false);
   const [profanityWarning, setProfanityWarning] = useState<string | null>(null);
   const [isEventManager, setIsEventManager] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [retryAttempt, setRetryAttempt] = useState(0);
+  const uploadQueueInitialized = useRef(false);
 
   // Check if user is event manager/owner
   useEffect(() => {
@@ -207,8 +215,101 @@ const LiveFeedPage = () => {
     };
   }, []);
 
-  // Initialize NSFW detection model
+  // Initialize upload queue
   useEffect(() => {
+    if (!uploadQueueInitialized.current && eventId) {
+      // Initialize upload queue with upload function
+      const uploadFunction = async (
+        file: File,
+        eventId: string,
+        contentType: string,
+        onProgress?: (progress: number) => void,
+        abortSignal?: AbortSignal
+      ): Promise<string> => {
+        const MULTIPART_THRESHOLD = 5 * 1024 * 1024; // 5MB
+        
+        // Use multipart for files > 5MB
+        if (file.size > MULTIPART_THRESHOLD) {
+          return await performMultipartUpload(file, eventId, contentType, onProgress);
+        } else {
+          // Use single PUT for smaller files
+          return await retryWithBackoff(async () => {
+            // Request presigned URL with retry
+            const presignRes = await fetch('/api/r2/upload-url', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contentType, eventId }),
+              signal: abortSignal,
+            });
+            
+            if (!presignRes.ok) {
+              const msg = await presignRes.text().catch(() => '');
+              throw new Error(`Failed to get R2 upload URL: ${presignRes.status} ${msg}`);
+            }
+            
+            const { uploadUrl, publicUrl } = await presignRes.json();
+            
+            // Upload with progress tracking using XMLHttpRequest
+            return new Promise<string>((resolve, reject) => {
+              const xhr = new XMLHttpRequest();
+              
+              if (abortSignal) {
+                abortSignal.addEventListener('abort', () => {
+                  xhr.abort();
+                  reject(new Error('Upload aborted'));
+                });
+              }
+              
+              xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable && onProgress) {
+                  onProgress((e.loaded / e.total) * 100);
+                }
+              });
+              
+              xhr.addEventListener('load', () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                  resolve(publicUrl);
+                } else {
+                  reject(new Error(`Upload failed with status ${xhr.status}`));
+                }
+              });
+              
+              xhr.addEventListener('error', () => {
+                reject(new Error('Network error during upload'));
+              });
+              
+              xhr.open('PUT', uploadUrl);
+              xhr.setRequestHeader('Content-Type', contentType);
+              xhr.send(file);
+            });
+          }, {
+            maxRetries: 3,
+            initialDelay: 1000,
+            retryable: (error) => {
+              // Retry on network errors and 5xx errors
+              if (error.message?.includes('Network') || error.message?.includes('Failed to fetch')) {
+                return true;
+              }
+              if (error.status >= 500) {
+                return true;
+              }
+              return false;
+            },
+          });
+        }
+      };
+      
+      initializeUploadQueue(uploadFunction, 2); // Max 2 concurrent uploads
+      uploadQueueInitialized.current = true;
+    }
+  }, [eventId]);
+
+  // Initialize NSFW detection model during idle time
+  useEffect(() => {
+    // Preload model during idle periods to avoid blocking initial render
+    nsfwWorker.preloadModel();
+    
+    // Also try immediate load (non-blocking)
     const loadNsfwModel = async () => {
       try {
         // Add a global error handler for TensorFlow errors during page load
@@ -233,34 +334,32 @@ const LiveFeedPage = () => {
             return;
           }
           
-        // Pass through other errors normally
-        originalConsoleError.apply(console, args);
-      };
-      
-      // console.log('Starting NSFW model initialization...');
-      
-      // Attempt to load the model with the enhanced error suppression
-      const modelInitialized = await initNsfwModel();
-      
-      // Restore original error handler
-      console.error = originalConsoleError;
-      
-      if (modelInitialized) {
-        // console.log('NSFW model initialized successfully');
-        setNsfwModelReady(true);
-      } else {
-        // console.warn('NSFW model failed to initialize, content filtering will be disabled');
-      }
-    } catch (err) {
-      // console.error('Failed to initialize NSFW model:', err);
+          // Pass through other errors normally
+          originalConsoleError.apply(console, args);
+        };
+        
+        // Attempt to load the model with the enhanced error suppression
+        const modelInitialized = await initNsfwModel();
+        
+        // Restore original error handler
+        console.error = originalConsoleError;
+        
+        if (modelInitialized) {
+          setNsfwModelReady(true);
+        }
+      } catch (err) {
+        // Silently fail - model will load on first use
       }
     };
     
-    loadNsfwModel();
+    // Load model asynchronously without blocking
+    loadNsfwModel().catch(() => {
+      // Silently fail - model will load on first use
+    });
 
     // Cleanup function that runs when component unmounts
     return () => {
-      // If there's any cleanup needed for the NSFW model
+      nsfwWorker.terminate();
       setNsfwModelReady(false);
     };
   }, []);
@@ -320,7 +419,7 @@ const LiveFeedPage = () => {
     }
   }, [isAuthenticated, eventId, isEventManager, user]);
 
-  // Track remaining posts for guests (text and photo posts separately) - skip for event managers
+  // Track remaining posts for guests using aggregated counters - skip for event managers
   useEffect(() => {
     if (isEventManager) {
       // Event managers have unlimited posts
@@ -334,39 +433,34 @@ const LiveFeedPage = () => {
       const MAX_POSTS_PER_GUEST = event.maxTextPostsPerGuest ?? 5;
       const MAX_PHOTO_POSTS_PER_GUEST = event.maxPhotoPostsPerGuest ?? 5;
       
-      // Count the number of text posts this guest has made for this event
-      const postsRef = collection(db, 'posts');
-      const guestTextPostsQuery = query(
-        postsRef,
-        where('eventId', '==', eventId),
-        where('guestId', '==', guestId),
-        where('type', '==', 'text')
-      );
+      // Single listener on eventGuests document instead of two separate queries
+      const guestDocId = `${eventId}_${guestId}`;
+      const guestRef = doc(db, 'eventGuests', guestDocId);
       
-      const textPostsUnsubscribe = onSnapshot(guestTextPostsQuery, (snapshot) => {
-        const textPostCount = snapshot.size;
-        const remainingText = Math.max(0, MAX_POSTS_PER_GUEST - textPostCount);
-        setRemainingPosts(remainingText);
+      const unsubscribe = onSnapshot(guestRef, (guestDoc) => {
+        if (guestDoc.exists()) {
+          const guestData = guestDoc.data();
+          const textPostCount = guestData?.textPostCount ?? 0;
+          const photoPostCount = guestData?.photoPostCount ?? 0;
+          
+          const remainingText = Math.max(0, MAX_POSTS_PER_GUEST - textPostCount);
+          const remainingPhotos = Math.max(0, MAX_PHOTO_POSTS_PER_GUEST - photoPostCount);
+          
+          setRemainingPosts(remainingText);
+          setRemainingPhotoPosts(remainingPhotos);
+        } else {
+          // Guest document doesn't exist yet (will be created on first post)
+          setRemainingPosts(MAX_POSTS_PER_GUEST);
+          setRemainingPhotoPosts(MAX_PHOTO_POSTS_PER_GUEST);
+        }
+      }, (err) => {
+        // If document doesn't exist, that's okay - guest hasn't posted yet
+        // Set to max limits
+        setRemainingPosts(MAX_POSTS_PER_GUEST);
+        setRemainingPhotoPosts(MAX_PHOTO_POSTS_PER_GUEST);
       });
       
-      // Count the number of photo posts this guest has made for this event
-      const guestPhotoPostsQuery = query(
-        postsRef,
-        where('eventId', '==', eventId),
-        where('guestId', '==', guestId),
-        where('type', '==', 'image')
-      );
-      
-      const photoPostsUnsubscribe = onSnapshot(guestPhotoPostsQuery, (snapshot) => {
-        const photoPostCount = snapshot.size;
-        const remainingPhotos = Math.max(0, MAX_PHOTO_POSTS_PER_GUEST - photoPostCount);
-        setRemainingPhotoPosts(remainingPhotos);
-      });
-      
-      return () => {
-        textPostsUnsubscribe();
-        photoPostsUnsubscribe();
-      };
+      return () => unsubscribe();
     }
   }, [guestId, eventId, isEventManager, event]);
 
@@ -425,45 +519,185 @@ const LiveFeedPage = () => {
     }
   }, [eventId]);
 
-  // Fetch posts from Firestore
+  // Fetch posts from Firestore with incremental updates and pagination
   useEffect(() => {
     if (!eventId) return;
 
     try {
       // Create a query for posts sorted by createdAt timestamp in descending order
+      // Limit to 50 most recent posts to keep snapshots lightweight
       const postsRef = collection(db, 'posts');
       const postsQuery = query(
         postsRef,
         where('eventId', '==', eventId),
         where('status', '==', 'approved'), // Only show approved posts
-        orderBy('createdAt', 'desc')
+        orderBy('createdAt', 'desc'),
+        limit(50)
       );
 
-      // Set up real-time listener
-      const unsubscribe = onSnapshot(postsQuery, (snapshot) => {
-        const fetchedPosts: Post[] = [];
-        snapshot.forEach((doc) => {
-          const data = doc.data();
-          fetchedPosts.push({
-            id: doc.id,
-            ...data
-          } as Post);
-        });
+      // Set up real-time listener with incremental updates using docChanges()
+      let isInitialLoad = true;
+      
+      const unsubscribe = onSnapshot(
+        postsQuery,
+        { includeMetadataChanges: false },
+        (snapshot) => {
+          // Process changes incrementally instead of rebuilding entire array
+          const changes = snapshot.docChanges();
+          
+          // On initial load, build from all documents; on subsequent updates, process changes incrementally
+          if (isInitialLoad) {
+            // Initial load: build arrays from all documents
+            const fetchedPosts: Post[] = [];
+            snapshot.forEach((doc) => {
+              const data = doc.data();
+              fetchedPosts.push({
+                id: doc.id,
+                ...data
+              } as Post);
+            });
 
-        // Separate posts by type
-        const textPosts = fetchedPosts.filter(post => post.type === 'text');
-        const imagePosts = fetchedPosts.filter(post => post.type === 'image');
+            // Separate posts by type
+            const textPosts = fetchedPosts.filter(post => post.type === 'text');
+            const imagePosts = fetchedPosts.filter(post => post.type === 'image');
 
-        // Update state
-        setPosts(fetchedPosts);
-        setTextPosts(textPosts);
-        setImagePosts(imagePosts);
-        setIsPostsLoading(false);
-      }, (error) => {
-        console.error("Error fetching posts:", error);
-        setError('Failed to load posts');
-        setIsPostsLoading(false);
-      });
+            // Sort by createdAt descending
+            fetchedPosts.sort((a, b) => {
+              const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+              const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+              return bTime - aTime;
+            });
+            
+            textPosts.sort((a, b) => {
+              const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+              const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+              return bTime - aTime;
+            });
+            
+            imagePosts.sort((a, b) => {
+              const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+              const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+              return bTime - aTime;
+            });
+
+            setPosts(fetchedPosts);
+            // Use startTransition for non-critical UI updates
+            startTransition(() => {
+              setTextPosts(textPosts);
+              setImagePosts(imagePosts);
+            });
+            setIsPostsLoading(false);
+            isInitialLoad = false;
+          } else {
+            // Incremental updates: process only changed documents
+            setPosts(prevPosts => {
+              const postsMap = new Map(prevPosts.map(post => [post.id, post]));
+              
+              changes.forEach(change => {
+                if (change.type === 'added') {
+                  const data = change.doc.data();
+                  postsMap.set(change.doc.id, {
+                    id: change.doc.id,
+                    ...data
+                  } as Post);
+                } else if (change.type === 'removed') {
+                  postsMap.delete(change.doc.id);
+                } else if (change.type === 'modified') {
+                  const data = change.doc.data();
+                  postsMap.set(change.doc.id, {
+                    id: change.doc.id,
+                    ...data
+                  } as Post);
+                }
+              });
+              
+              // Convert back to array and sort by createdAt descending
+              const updatedPosts = Array.from(postsMap.values());
+              updatedPosts.sort((a, b) => {
+                const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+                const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+                return bTime - aTime;
+              });
+              
+              return updatedPosts;
+            });
+
+            // Update separate arrays for text and image posts
+            startTransition(() => {
+              setTextPosts(prevTextPosts => {
+                const textPostsMap = new Map(prevTextPosts.map(post => [post.id, post]));
+                
+                changes.forEach(change => {
+                  const data = change.doc.data();
+                  const post = {
+                    id: change.doc.id,
+                    ...data
+                  } as Post;
+                  
+                  if (post.type === 'text') {
+                    if (change.type === 'added' || change.type === 'modified') {
+                      textPostsMap.set(change.doc.id, post);
+                    } else if (change.type === 'removed') {
+                      textPostsMap.delete(change.doc.id);
+                    }
+                  } else {
+                    // Remove from text posts if it's not a text post
+                    textPostsMap.delete(change.doc.id);
+                  }
+                });
+                
+                const updatedTextPosts = Array.from(textPostsMap.values());
+                updatedTextPosts.sort((a, b) => {
+                  const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+                  const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+                  return bTime - aTime;
+                });
+                
+                return updatedTextPosts;
+              });
+            });
+
+            startTransition(() => {
+              setImagePosts(prevImagePosts => {
+                const imagePostsMap = new Map(prevImagePosts.map(post => [post.id, post]));
+                
+                changes.forEach(change => {
+                  const data = change.doc.data();
+                  const post = {
+                    id: change.doc.id,
+                    ...data
+                  } as Post;
+                  
+                  if (post.type === 'image') {
+                    if (change.type === 'added' || change.type === 'modified') {
+                      imagePostsMap.set(change.doc.id, post);
+                    } else if (change.type === 'removed') {
+                      imagePostsMap.delete(change.doc.id);
+                    }
+                  } else {
+                    // Remove from image posts if it's not an image post
+                    imagePostsMap.delete(change.doc.id);
+                  }
+                });
+                
+                const updatedImagePosts = Array.from(imagePostsMap.values());
+                updatedImagePosts.sort((a, b) => {
+                  const aTime = a.createdAt?.toMillis?.() || (a.createdAt as any)?.seconds * 1000 || 0;
+                  const bTime = b.createdAt?.toMillis?.() || (b.createdAt as any)?.seconds * 1000 || 0;
+                  return bTime - aTime;
+                });
+                
+                return updatedImagePosts;
+              });
+            });
+          }
+        },
+        (error) => {
+          console.error("Error fetching posts:", error);
+          setError('Failed to load posts');
+          setIsPostsLoading(false);
+        }
+      );
 
       // Cleanup subscription on unmount
       return () => unsubscribe();
@@ -556,8 +790,8 @@ const LiveFeedPage = () => {
       // Ensure NSFW model is ready before checking
       try {
         if (nsfwModelReady) {
-          // console.log('Performing NSFW check on selected image...');
-          const nsfwCheckResult = await checkFileForNSFW(file);
+          // Use worker-based check (falls back to main thread if needed)
+          const nsfwCheckResult = await nsfwWorker.checkImage(file);
           
           if (nsfwCheckResult.isNSFW) {
             setImageError('נראה שהתמונה הזו מכילה תוכן לא הולם ולא ניתן להעלות אותה.');
@@ -567,15 +801,11 @@ const LiveFeedPage = () => {
               fileInputRef.current.value = '';
             }
           } else if (nsfwCheckResult.error) {
-            // console.warn('NSFW check completed with warning:', nsfwCheckResult.error);
-          } else {
-            // console.log('NSFW check passed - image is appropriate');
+            // Silently continue if check fails - don't block upload
           }
-        } else {
-          // console.warn('NSFW model not ready, skipping content check');
         }
       } catch (err) {
-        // console.error('Error during NSFW image check:', err);
+        // Silently continue if check fails - don't block upload
       } finally {
         setIsSending(false);
       }
@@ -621,13 +851,13 @@ const LiveFeedPage = () => {
       return;
     }
     
-    // Check if guest has reached post limit (text posts) - for guests only
+    // Client-side quota check for UX (server will enforce)
     if (!isEventManager && !selectedImage && remainingPosts <= 0) {
       setModerationError('You have reached the maximum number of text posts allowed.');
       return;
     }
     
-    // Check if guest has reached photo post limit - for guests only
+    // Client-side quota check for UX (server will enforce)
     if (!isEventManager && selectedImage && remainingPhotoPosts <= 0) {
       setModerationError('You have reached the maximum number of photo posts allowed.');
       return;
@@ -651,56 +881,173 @@ const LiveFeedPage = () => {
     }
     
     setIsSending(true);
+    setUploadProgress(0);
+    setUploadStatus(null);
+    setRetryAttempt(0);
     
     try {
       let postType = 'text';
       let imageUrl: string | null = null;
       
-      // If we have an image, upload via Cloudflare Images Direct Upload
+      // If we have an image, upload via Cloudflare R2
       if (selectedImage) {
         try {
           postType = 'image';
-          // Request an R2 presigned PUT URL
-          const presignRes = await fetch('/api/r2/upload-url', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contentType: selectedImage.type, eventId })
-          });
-          if (!presignRes.ok) {
-            const msg = await presignRes.text().catch(() => '');
-            console.error('R2 presign failed:', presignRes.status, msg);
-            throw new Error('Failed to get R2 upload URL');
+          
+          // Determine if we should use multipart upload (>5MB)
+          const MULTIPART_THRESHOLD = 5 * 1024 * 1024; // 5MB
+          const useMultipart = selectedImage.size > MULTIPART_THRESHOLD;
+          
+          if (useMultipart) {
+            // Use multipart upload for large files
+            setUploadStatus('מתחיל העלאה...');
+            imageUrl = await retryWithBackoff(
+              async () => {
+                setRetryAttempt(0); // Reset on new attempt
+                return await performMultipartUpload(
+                  selectedImage,
+                  eventId as string,
+                  selectedImage.type,
+                  (progress) => {
+                    setUploadProgress(progress);
+                    if (progress < 10) {
+                      setUploadStatus('מתחיל העלאה...');
+                    } else if (progress < 90) {
+                      setUploadStatus(`מעלה... ${Math.round(progress)}%`);
+                    } else {
+                      setUploadStatus('מסיים העלאה...');
+                    }
+                  }
+                );
+              },
+              {
+                maxRetries: 3,
+                initialDelay: 1000,
+                retryable: (error, attempt = 0) => {
+                  const isRetryable = error.message?.includes('Network') || 
+                                     error.message?.includes('timeout') ||
+                                     error.message?.includes('Failed to');
+                  if (isRetryable) {
+                    setRetryAttempt(attempt);
+                    setUploadStatus(`מנסה שוב... (ניסיון ${attempt + 1}/3)`);
+                  }
+                  return isRetryable;
+                },
+              }
+            );
+          } else {
+            // Use single PUT for smaller files with retry and progress
+            setUploadStatus('מתחיל העלאה...');
+            imageUrl = await retryWithBackoff(
+              async () => {
+                setRetryAttempt(0); // Reset on new attempt
+                
+                // Request presigned URL with retry
+                const presignRes = await retryWithBackoff(
+                  async () => {
+                    const res = await fetch('/api/r2/upload-url', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ contentType: selectedImage.type, eventId }),
+                    });
+                    
+                    if (!res.ok) {
+                      const msg = await res.text().catch(() => '');
+                      throw new Error(`Failed to get upload URL: ${res.status} ${msg}`);
+                    }
+                    
+                    return res.json();
+                  },
+                  {
+                    maxRetries: 3,
+                    initialDelay: 1000,
+                  }
+                );
+                
+                const { uploadUrl, publicUrl } = presignRes;
+                
+                // Upload with progress tracking using XMLHttpRequest
+                return new Promise<string>((resolve, reject) => {
+                  const xhr = new XMLHttpRequest();
+                  
+                  xhr.upload.addEventListener('progress', (e) => {
+                    if (e.lengthComputable) {
+                      const progress = (e.loaded / e.total) * 100;
+                      setUploadProgress(progress);
+                      if (progress < 90) {
+                        setUploadStatus(`מעלה... ${Math.round(progress)}%`);
+                      } else {
+                        setUploadStatus('מסיים העלאה...');
+                      }
+                    }
+                  });
+                  
+                  xhr.addEventListener('load', () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                      setUploadProgress(100);
+                      setUploadStatus('העלאה הושלמה');
+                      resolve(publicUrl);
+                    } else {
+                      reject(new Error(`Upload failed with status ${xhr.status}`));
+                    }
+                  });
+                  
+                  xhr.addEventListener('error', () => {
+                    reject(new Error('Network error during upload'));
+                  });
+                  
+                  xhr.addEventListener('abort', () => {
+                    reject(new Error('Upload aborted'));
+                  });
+                  
+                  xhr.open('PUT', uploadUrl);
+                  xhr.setRequestHeader('Content-Type', selectedImage.type);
+                  xhr.send(selectedImage);
+                });
+              },
+              {
+                maxRetries: 3,
+                initialDelay: 1000,
+                retryable: (error, attempt = 0) => {
+                  const isRetryable = error.message?.includes('Network') || 
+                                     error.message?.includes('timeout') ||
+                                     error.message?.includes('Failed to') ||
+                                     error.message?.includes('status 5');
+                  if (isRetryable) {
+                    setRetryAttempt(attempt);
+                    setUploadStatus(`מנסה שוב... (ניסיון ${attempt + 1}/3)`);
+                    setUploadProgress(0);
+                  }
+                  return isRetryable;
+                },
+              }
+            );
           }
-          const { uploadUrl, publicUrl } = await presignRes.json();
-
-          // Upload file via PUT to R2
-          let putRes: Response;
-          try {
-            putRes = await fetch(uploadUrl, { method: 'PUT', body: selectedImage });
-          } catch (networkErr) {
-            console.error('R2 PUT network error. Likely CORS/preflight or blocked endpoint.', networkErr);
-            setImageError('Upload failed to reach storage. Check CORS: allow PUT/GET/HEAD and your origin.');
-            setIsSending(false);
-            return;
-          }
-          if (!putRes.ok) throw new Error('R2 upload failed');
-          imageUrl = publicUrl;
-        } catch (err) {
+          
+          setUploadProgress(100);
+          setUploadStatus(null);
+        } catch (err: any) {
           console.error('Error uploading image:', err);
-          setImageError('Failed to upload the image. Please try again.');
+          
+          // Categorize errors for user-friendly messages
+          let errorMessage = 'נכשל בהעלאת התמונה. אנא נסה שוב.';
+          if (err.message?.includes('Network') || err.message?.includes('timeout')) {
+            errorMessage = 'שגיאת רשת. אנא בדוק את החיבור ונסה שוב.';
+          } else if (err.message?.includes('status 4')) {
+            errorMessage = 'שגיאה בהעלאה. אנא נסה שוב.';
+          } else if (err.message?.includes('status 5')) {
+            errorMessage = 'שגיאת שרת. אנא נסה שוב בעוד כמה רגעים.';
+          }
+          
+          startTransition(() => {
+            setImageError(errorMessage);
+          });
+          setUploadProgress(0);
+          setUploadStatus(null);
           setIsSending(false);
           return;
         }
       }
-      
-      // Check if moderation is enabled for this event
-      // For text posts, use moderationEnabled; for image posts, use imageModerationEnabled
-      const isModerated = postType === 'image' 
-        ? (event?.imageModerationEnabled === true)
-        : (event?.moderationEnabled === true);
-      
-      // Set the appropriate status based on moderation setting
-      const postStatus = isModerated ? 'pending' : 'approved';
       
       // Determine uploader type and ID
       // TODO: In future, check eventMemberships to determine if user is a VENDOR_UPLOADER
@@ -708,40 +1055,120 @@ const LiveFeedPage = () => {
       const uploaderType = isAuthenticated ? 'GUEST' : 'GUEST'; // Will be 'VENDOR_UPLOADER' if user has VENDOR_UPLOADER role
       const uploaderId = isAuthenticated ? user?.uid || null : null;
       
-      // Add new post to the posts collection
-      await addDoc(collection(db, 'posts'), {
-        content: newMessage.trim(),
-        guestName: senderName.trim(),
-        guestId: senderId,
-        eventId: eventId,
-        createdAt: serverTimestamp(),
-        type: postType,
-        imageUrl: imageUrl,
-        status: postStatus,
-        isAuthenticated: isAuthenticated,
-        userId: isAuthenticated ? user?.uid : null,
-        uploaderId: uploaderId,
-        uploaderType: uploaderType
-      });
+      // Create post via API route with server-side quota validation and batch writes
+      const createPostResponse = await retryWithBackoff(
+        async () => {
+          const res = await fetch('/api/posts/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              eventId: eventId,
+              guestId: senderId,
+              content: newMessage.trim(),
+              imageUrl: imageUrl,
+              type: postType,
+              guestName: senderName.trim(),
+              isAuthenticated: isAuthenticated,
+              userId: isAuthenticated ? user?.uid : null,
+              uploaderType: uploaderType,
+              uploaderId: uploaderId
+            })
+          });
+          
+          if (!res.ok) {
+            const errorData = await res.json().catch(() => ({ error: 'Unknown error' }));
+            const error = new Error(errorData.error || 'Failed to create post');
+            (error as any).status = res.status;
+            throw error;
+          }
+          
+          return res;
+        },
+        {
+          maxRetries: 2, // Fewer retries for post creation
+          initialDelay: 1000,
+          retryable: (error: any) => {
+            // Only retry on 5xx errors or network errors
+            return error.status >= 500 || error.message?.includes('Network') || error.message?.includes('Failed to fetch');
+          },
+        }
+      );
+
+      if (!createPostResponse.ok) {
+        const errorData = await createPostResponse.json().catch(() => ({ error: 'Unknown error' }));
+        
+        // Error messages are non-critical updates
+        startTransition(() => {
+          if (createPostResponse.status === 429) {
+            // Quota exceeded
+            setModerationError(errorData.error || 'You have reached the maximum number of posts allowed.');
+          } else if (createPostResponse.status === 400) {
+            // Validation error
+            setModerationError(errorData.error || 'Invalid post data. Please check your input.');
+          } else {
+            // Server error
+            setModerationError('Failed to send message. Please try again.');
+            console.error('Error creating post:', errorData);
+          }
+        });
+        setIsSending(false);
+        return;
+      }
+
+      const result = await createPostResponse.json();
+      const createdPost = result.post;
       
-      // Show notification if post is pending approval
-      if (isModerated) {
+      // Show notification if post is pending approval (non-critical update)
+      if (createdPost.status === 'pending') {
         const moderationMessage = postType === 'image' 
           ? "התמונה נשלחה וממתינה לאישור מהמנהל."
           : "ההודעה נשלחה וממתינה לאישור מהמנהל.";
-        setModerationError(moderationMessage);
-        // Wait 3 seconds before clearing the moderation message to ensure it's seen
-        setTimeout(() => setModerationError(null), 3000);
+        startTransition(() => {
+          setModerationError(moderationMessage);
+          // Wait 3 seconds before clearing the moderation message to ensure it's seen
+          setTimeout(() => {
+            startTransition(() => setModerationError(null));
+          }, 3000);
+        });
       }
       
-      // Clear input fields
-      setNewMessage('');
-      setProfanityWarning(null);
-      clearSelectedImage(); // This will also clear imageError
+      // Clear input fields (non-critical update)
+      startTransition(() => {
+        setNewMessage('');
+        setProfanityWarning(null);
+        clearSelectedImage(); // This will also clear imageError
+        setUploadProgress(0);
+        setUploadStatus(null);
+        setRetryAttempt(0);
+      });
       
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error sending message:', err);
-      setError('Failed to send message');
+      
+      // Enhanced error handling
+      if (err.status === 429) {
+        startTransition(() => {
+          setModerationError('הגעת למגבלת ההודעות המותרות.');
+        });
+      } else if (err.status === 400) {
+        startTransition(() => {
+          setModerationError('נתונים לא תקינים. אנא בדוק את הקלט ונסה שוב.');
+        });
+      } else if (err.status >= 500) {
+        startTransition(() => {
+          setModerationError('שגיאת שרת. אנא נסה שוב בעוד כמה רגעים.');
+        });
+      } else {
+        startTransition(() => {
+          setError('נכשל בשליחת ההודעה. אנא נסה שוב.');
+        });
+      }
+      
+      startTransition(() => {
+        setUploadProgress(0);
+        setUploadStatus(null);
+        setRetryAttempt(0);
+      });
     } finally {
       setIsSending(false);
     }
@@ -1093,6 +1520,8 @@ const LiveFeedPage = () => {
           remainingPosts={remainingPosts}
           remainingPhotoPosts={remainingPhotoPosts}
           isAuthenticated={isAuthenticated}
+          uploadProgress={uploadProgress}
+          uploadStatus={uploadStatus}
         />
         
         {/* Name input form (only for guests who haven't completed onboarding) */}

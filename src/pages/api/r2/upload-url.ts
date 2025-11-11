@@ -3,6 +3,10 @@ import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { v4 as uuidv4 } from 'uuid';
 
+// Note: Edge runtime is not compatible with AWS SDK (requires Node.js APIs)
+// Keeping Node.js runtime for compatibility with S3Client
+// export const config = { runtime: 'edge' }; // Cannot use - AWS SDK requires Node.js
+
 type Data =
   | { error: string }
   | {
