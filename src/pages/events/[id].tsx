@@ -21,7 +21,7 @@ import { useEventForm } from '@/hooks/useEventForm';
 // Components
 import { styles } from '@/components/events/styles';
 import TabsContainer from '@/components/events/TabsContainer';
-import { GeneralTab, AppearanceTab, PlaceholderTab, VendorTab, ModerateTab, GalleryTab } from '@/components/events/tabs';
+import { GeneralTab, AppearanceTab, PlaceholderTab, VendorTab, ModerateTab, GalleryTab, MessagesTab } from '@/components/events/tabs';
 
 // Types
 import { TabType } from '@/components/events/types';
@@ -110,6 +110,7 @@ const EventPage = () => {
         maxPhotoPostsPerGuest: event.maxPhotoPostsPerGuest ?? 5,
         imageTransitionSpeed: event.imageTransitionSpeed ?? 2000,
         profanityFilterEnabled: event.profanityFilterEnabled !== undefined ? event.profanityFilterEnabled : true,
+        galleryUploadDisabled: event.galleryUploadDisabled !== undefined ? event.galleryUploadDisabled : true,
         designSettings: event.designSettings || defaultDesign
       });
       
@@ -203,6 +204,8 @@ const EventPage = () => {
           return <VendorTab eventId={id as string} />;
         case 'gallery':
           return <GalleryTab eventId={id as string} />;
+        case 'messages':
+          return <MessagesTab eventId={id as string} />;
         default:
           return null;
       }
@@ -256,6 +259,8 @@ const EventPage = () => {
           return <VendorTab eventId={id as string} />;
         case 'gallery':
           return <GalleryTab eventId={id as string} />;
+        case 'messages':
+          return <MessagesTab eventId={id as string} />;
         default:
           return null;
       }

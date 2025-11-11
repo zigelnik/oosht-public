@@ -138,7 +138,7 @@ const PublicGalleryPage = () => {
     if (!timestamp) return '';
     
     const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
   };
 
   // Format date in DD/MM/YYYY format
@@ -149,6 +149,13 @@ const PublicGalleryPage = () => {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const year = date.getFullYear();
     return `${day}/${month}/${year}`;
+  };
+
+  // Format event title: "ה{eventType} של {eventName}"
+  const formatEventTitle = (eventType: string, eventName: string) => {
+    if (!eventType || !eventName) return eventName || 'הגלריה';
+    // Add "ה" prefix to event type and "של" before event name
+    return `ה${eventType} של ${eventName}`;
   };
 
 
@@ -316,18 +323,18 @@ const PublicGalleryPage = () => {
   return (
     <>
       <Head>
-        <title>הגלריה של {event.name}</title>
-        <meta name="description" content={`הגלריה של ${event.name}`} />
-        <meta property="og:title" content={`הגלריה של ${event.name}`} />
-        <meta property="og:description" content={`הגלריה של ${event.name}`} />
+        <title>{formatEventTitle(event.type, event.name)}</title>
+        <meta name="description" content={formatEventTitle(event.type, event.name)} />
+        <meta property="og:title" content={formatEventTitle(event.type, event.name)} />
+        <meta property="og:description" content={formatEventTitle(event.type, event.name)} />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={typeof window !== 'undefined' ? window.location.href : ''} />
         {imagePosts.length > 0 && (
           <meta property="og:image" content={imagePosts[0].imageUrl} />
         )}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`הגלריה של ${event.name}`} />
-        <meta name="twitter:description" content={`הגלריה של ${event.name}`} />
+        <meta name="twitter:title" content={formatEventTitle(event.type, event.name)} />
+        <meta name="twitter:description" content={formatEventTitle(event.type, event.name)} />
         {imagePosts.length > 0 && (
           <meta name="twitter:image" content={imagePosts[0].imageUrl} />
         )}
@@ -396,7 +403,7 @@ const PublicGalleryPage = () => {
                 )}
                 
                 {/* Event Name */}
-                <h1 className={getViewportClass('eventName')}>{event.name}</h1>
+                <h1 className={getViewportClass('eventName')}>{formatEventTitle(event.type, event.name)}</h1>
               </div>
 
               {/* Event Info Layout */}

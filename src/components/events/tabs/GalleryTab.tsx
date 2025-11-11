@@ -93,10 +93,14 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
   const endIndex = startIndex + PHOTOS_PER_PAGE;
   const currentPhotos = imagePosts.slice(startIndex, endIndex);
 
-  // Reset to first page when photos change
+  // Only reset to first page when photos are added (length increases), not when deleted
   useEffect(() => {
-    setCurrentPage(1);
-  }, [imagePosts.length]);
+    // Only reset if we're on page 1 and photos were added, or if current page is invalid
+    const newTotalPages = Math.ceil(imagePosts.length / PHOTOS_PER_PAGE);
+    if (currentPage > newTotalPages && newTotalPages > 0) {
+      setCurrentPage(newTotalPages);
+    }
+  }, [imagePosts.length, currentPage]);
 
   // Pagination handlers
   const goToPage = (page: number) => {

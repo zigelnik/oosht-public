@@ -22,6 +22,7 @@ export interface EventData {
   maxPhotoPostsPerGuest?: number;
   imageTransitionSpeed?: number; // in milliseconds
   profanityFilterEnabled?: boolean;
+  galleryUploadDisabled?: boolean; // When true, guests can only use camera (default: true)
   designSettings?: {
     theme: string;
     primaryColor: string;
