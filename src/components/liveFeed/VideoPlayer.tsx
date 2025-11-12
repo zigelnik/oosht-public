@@ -9,6 +9,7 @@ interface VideoPlayerProps {
   videoUrl: string;
   onVideoEnd: () => void;
   onPause?: () => void;
+  onPlay?: () => void;
   isPlaying: boolean;
 }
 
@@ -16,6 +17,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   videoUrl,
   onVideoEnd,
   onPause,
+  onPlay,
   isPlaying
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -58,6 +60,11 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
     const handlePlay = () => {
       clearPauseTimeout();
+      
+      // Call onPlay callback if video was manually resumed
+      if (onPlay && !isSeekingRef.current) {
+        onPlay();
+      }
     };
 
     const handleSeeking = () => {
@@ -108,7 +115,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
       video.removeEventListener('seeking', handleSeeking);
       video.removeEventListener('seeked', handleSeeked);
     };
-  }, [onVideoEnd, onPause]);
+  }, [onVideoEnd, onPause, onPlay]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -121,10 +128,16 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
   }, [isPlaying]);
 
-  const handlePauseClick = () => {
+  const handlePlayPauseClick = () => {
     const video = videoRef.current;
-    if (video && !video.paused) {
-      video.pause();
+    if (video) {
+      if (video.paused) {
+        video.play().catch(err => {
+          console.error('Play failed:', err);
+        });
+      } else {
+        video.pause();
+      }
     }
   };
 
@@ -144,10 +157,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         {onPause && (
           <button
             className={styles.pauseButton}
-            onClick={handlePauseClick}
-            aria-label="Pause video"
+            onClick={handlePlayPauseClick}
+            aria-label={isPlaying ? "Pause video" : "Play video"}
           >
-            ⏸
+            {isPlaying ? '⏸' : '▶'}
           </button>
         )}
       </div>
