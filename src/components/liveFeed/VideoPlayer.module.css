@@ -9,6 +9,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
+  pointer-events: auto;
 }
 
 .videoContainer {
@@ -20,12 +21,14 @@
   display: flex;
   justify-content: center;
   align-items: center;
+  pointer-events: none;
 }
 
 .video {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  pointer-events: auto;
 }
 
 .pauseButton {
@@ -42,6 +45,7 @@
   cursor: pointer;
   transition: background-color 0.2s;
   z-index: 1001;
+  pointer-events: auto;
 }
 
 .pauseButton:hover {

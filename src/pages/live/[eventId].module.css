@@ -259,7 +259,7 @@
   left: 20px;
   top: 20px;
   background-color: rgba(49, 31, 97, 0.9);
-  color: #FF066C;
+  color: #FFFFFF;
   border: none;
   border-radius: 50%;
   width: 45px;
@@ -456,5 +456,41 @@
 @media only screen and (max-width: 767px) {
   .fabContainer {
     bottom: 70px; /* Position above the mobile input bar (input bar height + padding) */
+  }
+}
+
+/* Presentation Mode Toggle Button - Desktop Only */
+.presentationModeButton {
+  position: fixed;
+  right: 0px;
+  bottom: 0px;
+  background-color: rgba(49, 31, 97, 0.9);
+  color: white;
+  border: none;
+  width: 40px;
+  height: 40px;
+  display: none; /* Hidden by default (mobile) */
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  z-index: 1005;
+  font-size: 18px;
+  transition: all 0.3s ease;
+}
+
+.presentationModeButton:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.presentationModeButton:active {
+  transform: scale(0.95);
+}
+
+/* Show presentation mode button on desktop only */
+@media only screen and (min-width: 768px) {
+  .presentationModeButton {
+    display: flex;
   }
 } 

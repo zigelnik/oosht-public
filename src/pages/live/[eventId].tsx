@@ -143,7 +143,8 @@ const LiveFeedPage = () => {
         setShowVideoReady(false);
         setIsVideoPlaying(true);
       } else if (videoState === 'paused') {
-        setShowVideoReady(true); // Show ready state when paused so user can resume
+        // Keep video player visible when paused, don't show ready state
+        setShowVideoReady(false);
         setIsVideoPlaying(false);
       } else {
         // idle state
@@ -197,7 +198,8 @@ const LiveFeedPage = () => {
       await updateDoc(eventDocRef, {
         presentationVideoState: 'paused'
       });
-      setIsVideoPlaying(false);
+      // Don't set isVideoPlaying to false here - let the useEffect handle it
+      // This keeps the VideoPlayer mounted when paused
     } catch (err) {
       console.error('Error pausing video:', err);
     }
@@ -1592,38 +1594,24 @@ const LiveFeedPage = () => {
             )}
           </button>
 
-          {/* Presentation Mode Toggle Button - Only for event managers */}
-          {isEventManager && event?.presentationVideoUrl && (
-            <button 
-              className={styles.presentationModeButton}
-              onClick={handlePresentationModeToggle}
-              style={{
-                backgroundColor: presentationMode ? '#4CAF50' : 'rgba(49, 31, 97, 0.9)',
-                color: 'white',
-                border: presentationMode ? '2px solid #4CAF50' : 'none'
-              }}
-              title={presentationMode ? 'מצגת פעילה - לחץ להצגת פיד רגיל' : 'לחץ להצגת מצגת'}
-            >
-              {presentationMode ? '📺' : '🖼️'}
-            </button>
-          )}
         </>
       )}
 
-      {/* Video Ready State - Show when presentation mode is enabled and video is ready (not playing) */}
-      {presentationMode && !isVideoPlaying && isEventManager && event?.presentationVideoUrl && (
+      {/* Video Ready State - Show when presentation mode is enabled and video is in ready state (hasn't started yet) */}
+      {presentationMode && showVideoReady && isEventManager && event?.presentationVideoUrl && (
         <VideoReadyState
           videoUrl={event.presentationVideoUrl}
           onPlay={handleVideoPlay}
         />
       )}
 
-      {/* Video Player - Show when video is playing */}
-      {presentationMode && isVideoPlaying && isEventManager && event?.presentationVideoUrl && (
+      {/* Video Player - Show when video is playing or paused (already started) */}
+      {presentationMode && !showVideoReady && isEventManager && event?.presentationVideoUrl && (
         <VideoPlayer
           videoUrl={event.presentationVideoUrl}
           onVideoEnd={handleVideoEnd}
           onPause={handleVideoPause}
+          onPlay={handleVideoPlay}
           isPlaying={isVideoPlaying}
         />
       )}
@@ -1792,6 +1780,31 @@ const LiveFeedPage = () => {
           </div>
         )}
     </div>
+
+    {/* Presentation Mode Toggle Button - Only for event managers on desktop - Always visible */}
+    {isEventManager && event?.presentationVideoUrl && isAuthenticated && (
+      <button 
+        className={styles.presentationModeButton}
+        onClick={handlePresentationModeToggle}
+        style={{
+          backgroundColor: presentationMode ? '#4CAF50' : 'rgba(49, 31, 97, 0.9)',
+          color: 'white',
+          border: presentationMode ? '2px solid #4CAF50' : 'none'
+        }}
+        title={presentationMode ? 'מצגת פעילה - לחץ להצגת פיד רגיל' : 'לחץ להצגת מצגת'}
+        aria-label={presentationMode ? 'Exit presentation mode' : 'Enter presentation mode'}
+      >
+        <img 
+          src="/assets/live_video.png" 
+          alt={presentationMode ? 'Exit presentation mode' : 'Enter presentation mode'}
+          style={{
+            width: '24px',
+            height: '24px',
+            objectFit: 'contain'
+          }}
+        />
+      </button>
+    )}
     </>
   );
 };

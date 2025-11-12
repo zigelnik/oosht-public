@@ -171,6 +171,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
   const [backgroundFileName, setBackgroundFileName] = React.useState('');
   const [logoFileName, setLogoFileName] = React.useState('');
   const [internalLogoSize, setInternalLogoSize] = React.useState(100);
+  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
   
   // Use prop values if provided, otherwise use internal state
   const logoSize = propLogoSize !== undefined ? propLogoSize : internalLogoSize;
@@ -650,18 +651,20 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
         }}>
           <label style={labelStyle}>סרטון מצגת</label>
           
+          {/* Hidden file input - always rendered so it can be triggered */}
+          <input
+            type="file"
+            id="presentationVideo"
+            name="presentationVideo"
+            ref={videoInputRef}
+            onChange={handleVideoChange}
+            accept="video/mp4"
+            style={{ display: 'none' }}
+          />
+          
           {/* Video Upload */}
           {!formData.presentationVideoUrl && !videoPreview && (
             <div style={fieldWrapperStyle}>
-              <input
-                type="file"
-                id="presentationVideo"
-                name="presentationVideo"
-                ref={videoInputRef}
-                onChange={handleVideoChange}
-                accept="video/mp4"
-                style={{ display: 'none' }}
-              />
               <div style={fieldContainerStyle}>
                 <button
                   type="button"
@@ -686,8 +689,29 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
           )}
 
           {/* Video Preview with Upload Button */}
-          {videoPreview && !formData.presentationVideoUrl && (
+          {videoPreview && (
             <div style={fieldWrapperStyle}>
+              {formData.presentationVideoUrl && (
+                <div style={{
+                  backgroundColor: '#fff3cd',
+                  border: '1px solid #ffc107',
+                  borderRadius: '6px',
+                  padding: '12px',
+                  marginBottom: '12px',
+                  textAlign: 'right',
+                  direction: 'rtl'
+                }}>
+                  <strong style={{ color: '#856404' }}>⚠️ החלפת סרטון:</strong>
+                  <p style={{ 
+                    color: '#856404', 
+                    fontSize: '14px', 
+                    margin: '4px 0 0 0',
+                    lineHeight: '1.4'
+                  }}>
+                    העלאת הסרטון החדש תחליף את הסרטון הקיים
+                  </p>
+                </div>
+              )}
               <div style={{
                 position: 'relative',
                 width: '100%',
@@ -714,6 +738,10 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                   type="button"
                   onClick={() => {
                     clearVideoPreview?.();
+                    // Reset file input so user can select the same file again if needed
+                    if (videoInputRef?.current) {
+                      videoInputRef.current.value = '';
+                    }
                   }}
                   style={{
                     padding: '10px 20px',
@@ -745,7 +773,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                     minWidth: '120px'
                   }}
                 >
-                  {isUploadingVideo ? 'מעלה...' : '✓ העלה סרטון'}
+                  {isUploadingVideo ? 'מעלה...' : (formData.presentationVideoUrl ? '✓ החלף סרטון' : '✓ העלה סרטון')}
                 </button>
               </div>
               {isUploadingVideo && (
@@ -781,6 +809,94 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                   }}
                 />
               </div>
+              
+              {/* Delete Confirmation Dialog */}
+              {showDeleteConfirm && (
+                <div style={{
+                  position: 'fixed',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  zIndex: 1000
+                }}>
+                  <div style={{
+                    backgroundColor: 'white',
+                    padding: '30px',
+                    borderRadius: '12px',
+                    maxWidth: '400px',
+                    direction: 'rtl',
+                    textAlign: 'center',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)'
+                  }}>
+                    <h3 style={{
+                      fontSize: '20px',
+                      fontWeight: '700',
+                      color: '#333',
+                      marginBottom: '15px'
+                    }}>
+                      מחיקת סרטון מצגת
+                    </h3>
+                    <p style={{
+                      fontSize: '16px',
+                      color: '#666',
+                      marginBottom: '25px',
+                      lineHeight: '1.5'
+                    }}>
+                      האם אתה בטוח שברצונך למחוק את הסרטון?<br />
+                      פעולה זו אינה ניתנת לביטול.
+                    </p>
+                    <div style={{
+                      display: 'flex',
+                      gap: '12px',
+                      justifyContent: 'center'
+                    }}>
+                      <button
+                        type="button"
+                        onClick={() => setShowDeleteConfirm(false)}
+                        style={{
+                          padding: '10px 24px',
+                          backgroundColor: '#f5f5f5',
+                          color: '#333',
+                          border: '1px solid #d9d9d9',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          fontSize: '15px',
+                          fontWeight: '600',
+                          fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                        }}
+                      >
+                        ביטול
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowDeleteConfirm(false);
+                          handleVideoDelete?.();
+                        }}
+                        style={{
+                          padding: '10px 24px',
+                          backgroundColor: '#f44336',
+                          color: 'white',
+                          border: 'none',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          fontSize: '15px',
+                          fontWeight: '600',
+                          fontFamily: 'var(--font-assistant), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                        }}
+                      >
+                        מחק
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
               <div style={{
                 display: 'flex',
                 gap: '10px',
@@ -788,7 +904,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
               }}>
                 <button
                   type="button"
-                  onClick={handleVideoDelete}
+                  onClick={() => setShowDeleteConfirm(true)}
                   style={{
                     padding: '8px 16px',
                     backgroundColor: '#f44336',
@@ -804,10 +920,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    handleVideoDelete?.();
-                    setTimeout(() => videoInputRef?.current?.click(), 100);
-                  }}
+                  onClick={() => videoInputRef?.current?.click()}
                   style={{
                     padding: '8px 16px',
                     backgroundColor: '#666',
