@@ -1789,12 +1789,20 @@ const LiveFeedPage = () => {
         style={{
           backgroundColor: presentationMode ? '#4CAF50' : 'rgba(49, 31, 97, 0.9)',
           color: 'white',
-          border: presentationMode ? '1px solid #4CAF50' : 'none'
+          border: presentationMode ? '2px solid #4CAF50' : 'none'
         }}
         title={presentationMode ? 'מצגת פעילה - לחץ להצגת פיד רגיל' : 'לחץ להצגת מצגת'}
         aria-label={presentationMode ? 'Exit presentation mode' : 'Enter presentation mode'}
       >
-        {presentationMode ? '📺' : '🖼️'}
+        <img 
+          src="/assets/live_video.png" 
+          alt={presentationMode ? 'Exit presentation mode' : 'Enter presentation mode'}
+          style={{
+            width: '24px',
+            height: '24px',
+            objectFit: 'contain'
+          }}
+        />
       </button>
     )}
     </>
