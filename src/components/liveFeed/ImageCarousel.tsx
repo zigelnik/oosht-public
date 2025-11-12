@@ -12,12 +12,20 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, i
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isSlideShowPaused, setIsSlideShowPaused] = useState(false);
   const [isTabVisible, setIsTabVisible] = useState(true);
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Refs to avoid effect restarts
+  const visiblePostsRef = useRef<any[]>([]);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Memoize visible posts to avoid recalculating filter on every render
   const visibleImagePosts = useMemo(() => {
     return imagePosts.filter(post => post.status === 'approved');
   }, [imagePosts]);
+
+  // Update ref whenever visible posts change
+  useEffect(() => {
+    visiblePostsRef.current = visibleImagePosts;
+  }, [visibleImagePosts]);
 
   // Memoize current image calculation
   const currentImage = useMemo(() => {
@@ -39,57 +47,50 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, i
     };
   }, []);
 
-  // Reset index when visible posts change (debounced to prevent rapid updates)
+  // Validate and adjust index when visible posts change
   useEffect(() => {
-    // Clear any pending debounced update
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    // Debounce the index update
-    debounceTimerRef.current = setTimeout(() => {
-      setCurrentImageIndex(prevIndex => {
-        if (visibleImagePosts.length > 0 && prevIndex >= visibleImagePosts.length) {
-          return 0;
-        }
-        return prevIndex;
-      });
-    }, 100); // 100ms debounce
-
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
+    setCurrentImageIndex(prevIndex => {
+      const postsLength = visibleImagePosts.length;
+      if (postsLength === 0) return 0;
+      
+      // If current index is out of bounds (array shrunk), adjust to last valid index
+      if (prevIndex >= postsLength) {
+        return postsLength - 1;
       }
-    };
+      
+      // Otherwise keep current index - don't reset when new images are added
+      return prevIndex;
+    });
   }, [visibleImagePosts.length]);
 
   // Set up slideshow for images (paused when tab is hidden or manually paused)
   useEffect(() => {
+    // Clear any existing interval
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+
     // Don't set up slideshow if no images, if paused, or if tab is hidden
     if (visibleImagePosts.length === 0 || isSlideShowPaused || !isTabVisible) return;
     
-    // Use requestAnimationFrame for smoother transitions
-    let animationFrameId: number;
-    let lastUpdateTime = Date.now();
-
-    const updateSlide = () => {
-      const now = Date.now();
-      if (now - lastUpdateTime >= imageTransitionSpeed) {
-        setCurrentImageIndex(prevIndex => (prevIndex + 1) % visibleImagePosts.length);
-        lastUpdateTime = now;
-      }
-      animationFrameId = requestAnimationFrame(updateSlide);
-    };
-
-    animationFrameId = requestAnimationFrame(updateSlide);
+    // Use setInterval for consistent timing that doesn't reset when posts are added
+    intervalRef.current = setInterval(() => {
+      setCurrentImageIndex(prevIndex => {
+        const postsLength = visiblePostsRef.current.length;
+        if (postsLength === 0) return 0;
+        return (prevIndex + 1) % postsLength;
+      });
+    }, imageTransitionSpeed);
     
-    // Cleanup on unmount or when dependencies change
+    // Cleanup on unmount or when pause/visibility/speed changes
     return () => {
-      if (animationFrameId) {
-        cancelAnimationFrame(animationFrameId);
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
     };
-  }, [visibleImagePosts.length, isSlideShowPaused, imageTransitionSpeed, isTabVisible]);
+  }, [isSlideShowPaused, imageTransitionSpeed, isTabVisible]);
 
   // Toggle slideshow play/pause
   const toggleSlideshow = () => {
