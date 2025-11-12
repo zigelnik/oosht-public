@@ -74,16 +74,20 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, i
     // Don't set up slideshow if no images, if paused, or if tab is hidden
     if (visibleImagePosts.length === 0 || isSlideShowPaused || !isTabVisible) return;
     
-    // Use setInterval for consistent timing that doesn't reset when posts are added
+    // Use setInterval for consistent timing - only restarts on pause/speed/visibility changes
     intervalRef.current = setInterval(() => {
       setCurrentImageIndex(prevIndex => {
         const postsLength = visiblePostsRef.current.length;
         if (postsLength === 0) return 0;
-        return (prevIndex + 1) % postsLength;
+        if (postsLength === 1) return 0; // Only one image, stay on it
+        
+        // Move to next image, loop back to start after last image
+        const nextIndex = (prevIndex + 1) % postsLength;
+        return nextIndex;
       });
     }, imageTransitionSpeed);
     
-    // Cleanup on unmount or when pause/visibility/speed changes
+    // Cleanup on unmount or when dependencies change
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
