@@ -1787,15 +1787,15 @@ const LiveFeedPage = () => {
         className={styles.presentationModeButton}
         onClick={handlePresentationModeToggle}
         style={{
-          backgroundColor: presentationMode ? '#4CAF50' : 'rgba(49, 31, 97, 0.9)',
+          backgroundColor: presentationMode ? '#000000' : 'rgba(49, 31, 97, 0.9)',
           color: 'white',
-          border: presentationMode ? '2px solid #4CAF50' : 'none'
+          border: presentationMode ? '1px solid #FF066C' : 'none'
         }}
         title={presentationMode ? 'מצגת פעילה - לחץ להצגת פיד רגיל' : 'לחץ להצגת מצגת'}
         aria-label={presentationMode ? 'Exit presentation mode' : 'Enter presentation mode'}
       >
         <img 
-          src="/assets/live_video.png" 
+          src="/assets/live_video.svg" 
           alt={presentationMode ? 'Exit presentation mode' : 'Enter presentation mode'}
           style={{
             width: '24px',
