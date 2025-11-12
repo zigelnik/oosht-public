@@ -104,8 +104,6 @@ export const useEventForm = (
     setError(null);
     
     try {
-      console.log('Starting video upload...', { eventId: id, eventDate: formData.date || event?.date });
-      
       // Get presigned URL for video upload
       const response = await fetch('/api/r2/upload-url', {
         method: 'POST',
@@ -119,12 +117,10 @@ export const useEventForm = (
       
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        console.error('Failed to get upload URL:', errorData);
         throw new Error(errorData.error || `Failed to get upload URL: ${response.status}`);
       }
       
       const { uploadUrl, publicUrl, objectKey } = await response.json();
-      console.log('Got upload URL:', { uploadUrl: uploadUrl.substring(0, 50) + '...', publicUrl, objectKey });
       
       // Upload the file to R2
       const uploadResponse = await fetch(uploadUrl, {
@@ -137,11 +133,8 @@ export const useEventForm = (
       
       if (!uploadResponse.ok) {
         const errorText = await uploadResponse.text().catch(() => 'Unknown error');
-        console.error('Failed to upload video to R2:', { status: uploadResponse.status, error: errorText });
         throw new Error(`Failed to upload video to R2: ${uploadResponse.status} ${errorText}`);
       }
-      
-      console.log('Video uploaded successfully:', publicUrl);
       
       // Update form data with video URL
       setFormData({
@@ -169,10 +162,7 @@ export const useEventForm = (
         URL.revokeObjectURL(videoPreview);
         setVideoPreview(null);
       }
-      
-      console.log('Video upload completed successfully');
     } catch (err: any) {
-      console.error('Error uploading video:', err);
       setError(err.message || 'נכשל בהעלאת הסרטון. אנא נסה שוב.');
     } finally {
       setIsUploadingVideo(false);
