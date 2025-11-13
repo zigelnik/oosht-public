@@ -367,6 +367,9 @@
 @media (max-width: 768px) {
   .section {
     padding: 16px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .inputGroup {
@@ -375,6 +378,22 @@
 
   .primaryButton {
     width: 100%;
+  }
+
+  .listItem {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .actionButtons {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .tabContent {
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
   }
 }
 

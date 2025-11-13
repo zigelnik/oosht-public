@@ -1,0 +1,351 @@
+/* Mobile Styles for Event Settings Page */
+@media (max-width: 768px) {
+  .eventSettingsPageContainer {
+    width: 100vw !important;
+    margin-left: calc(-270px - 1rem) !important;
+    margin-right: calc(-1rem) !important;
+    padding: 0 0.5rem 0 1.5rem !important;
+    box-sizing: border-box;
+    position: relative;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+
+  /* Container override */
+  .eventSettingsPageContainer > div {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    overflow-x: visible !important;
+  }
+
+  /* Back Button Container Mobile */
+  .eventSettingsPageContainer > div > div:first-child {
+    width: 100% !important;
+    margin-bottom: 1rem !important;
+    padding: 0 !important;
+  }
+
+  /* Event Header Mobile */
+  .eventHeader {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 1rem !important;
+    margin-bottom: 1rem !important;
+    flex-direction: column !important;
+    min-height: auto !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .eventSettingsPageContainer > div > div:nth-of-type(2) {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 1rem !important;
+    margin-bottom: 1rem !important;
+    flex-direction: column !important;
+    min-height: auto !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .eventSettingsPageContainer img[alt="Event illustration"] {
+    width: 120px !important;
+    height: auto !important;
+    margin-left: 0 !important;
+    margin-top: 0 !important;
+    align-self: center !important;
+    margin-bottom: 0.5rem !important;
+  }
+
+  .eventSettingsPageContainer h1 {
+    font-size: 20px !important;
+    text-align: center !important;
+    margin-bottom: 0.5rem !important;
+    word-wrap: break-word !important;
+  }
+
+  .eventSettingsPageContainer p {
+    font-size: 13px !important;
+    text-align: center !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    line-height: 1.4 !important;
+    word-wrap: break-word !important;
+  }
+
+  /* Card Container Mobile */
+  .eventCard {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0.75rem !important;
+    margin-top: 0.5rem !important;
+    border-radius: 12px !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .eventSettingsPageContainer > div > div:nth-of-type(3) {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0.75rem !important;
+    margin-top: 0.5rem !important;
+    border-radius: 12px !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  /* Tabs Container Mobile - make scrollable and visible */
+  .tabsContainerMobile {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    -ms-overflow-style: -ms-autohiding-scrollbar;
+    padding: 8px 0 12px 0 !important;
+    margin-bottom: 1rem !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    position: relative !important;
+    z-index: 10 !important;
+    background-color: transparent !important;
+    min-height: 50px !important;
+  }
+
+  .tabsContainerMobile::-webkit-scrollbar {
+    height: 4px !important;
+    display: block !important;
+  }
+
+  .tabsContainerMobile::-webkit-scrollbar-track {
+    background: #f1f1f1 !important;
+    border-radius: 2px !important;
+  }
+
+  .tabsContainerMobile::-webkit-scrollbar-thumb {
+    background: #888 !important;
+    border-radius: 2px !important;
+  }
+
+  .tabsContainerMobile > div {
+    padding: 10px 14px !important;
+    font-size: 15px !important;
+    margin-right: 8px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    min-width: fit-content !important;
+    cursor: pointer !important;
+    border-radius: 8px 8px 0 0 !important;
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+
+  /* Active tab styling mobile */
+  .tabsContainerMobile > div[style*="borderBottom: '4px solid #FF066C'"],
+  .tabsContainerMobile > div[style*="borderBottom: 4px solid #FF066C"] {
+    border-bottom: 4px solid #FF066C !important;
+    font-weight: 700 !important;
+    color: #FF066C !important;
+    z-index: 2 !important;
+  }
+
+  /* Ensure tabs are visible in card */
+  .eventCard > div:first-child,
+  .eventSettingsPageContainer > div > div:nth-of-type(3) > div:first-child {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    -ms-overflow-style: -ms-autohiding-scrollbar;
+    padding: 8px 0 12px 0 !important;
+    margin-bottom: 1rem !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    position: relative !important;
+    z-index: 10 !important;
+    background-color: transparent !important;
+    min-height: 50px !important;
+  }
+
+  .eventCard > div:first-child::-webkit-scrollbar,
+  .eventSettingsPageContainer > div > div:nth-of-type(3) > div:first-child::-webkit-scrollbar {
+    height: 4px !important;
+    display: block !important;
+  }
+
+  .eventCard > div:first-child::-webkit-scrollbar-track,
+  .eventSettingsPageContainer > div > div:nth-of-type(3) > div:first-child::-webkit-scrollbar-track {
+    background: #f1f1f1 !important;
+    border-radius: 2px !important;
+  }
+
+  .eventCard > div:first-child::-webkit-scrollbar-thumb,
+  .eventSettingsPageContainer > div > div:nth-of-type(3) > div:first-child::-webkit-scrollbar-thumb {
+    background: #888 !important;
+    border-radius: 2px !important;
+  }
+
+  .eventCard > div:first-child > div,
+  .eventSettingsPageContainer > div > div:nth-of-type(3) > div:first-child > div {
+    padding: 10px 14px !important;
+    font-size: 15px !important;
+    margin-right: 8px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    min-width: fit-content !important;
+    cursor: pointer !important;
+    border-radius: 8px 8px 0 0 !important;
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+
+  /* Active tab styling mobile */
+  .eventCard > div:first-child > div[style*="borderBottom: '4px solid #FF066C'"],
+  .eventCard > div:first-child > div[style*="borderBottom: 4px solid #FF066C"],
+  .eventSettingsPageContainer > div > div:nth-of-type(3) > div:first-child > div[style*="borderBottom: '4px solid #FF066C'"],
+  .eventSettingsPageContainer > div > div:nth-of-type(3) > div:first-child > div[style*="borderBottom: 4px solid #FF066C"] {
+    border-bottom: 4px solid #FF066C !important;
+    font-weight: 700 !important;
+    color: #FF066C !important;
+    z-index: 2 !important;
+  }
+
+  /* Back Button Mobile */
+  .eventSettingsPageContainer button {
+    width: 100% !important;
+    padding: 10px 16px !important;
+    font-size: 14px !important;
+    margin-bottom: 1rem !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Form panels mobile */
+  .eventSettingsPageContainer div[data-panel] {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 1rem !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  /* Tab content area - ensure visible */
+  .eventCard > form,
+  .eventCard > div:not(:first-child),
+  .eventSettingsPageContainer > div > div:nth-of-type(3) > form,
+  .eventSettingsPageContainer > div > div:nth-of-type(3) > div:not(:first-child) {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    box-sizing: border-box !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+
+  /* Ensure card doesn't clip content */
+  .eventCard {
+    overflow: visible !important;
+  }
+
+  /* Layout containers mobile */
+  .eventSettingsPageContainer > div > div > form > div,
+  .eventSettingsPageContainer > div > div > div > form > div {
+    flex-direction: column !important;
+    gap: 1rem !important;
+    align-items: stretch !important;
+    width: 100% !important;
+  }
+
+  /* Fixed width containers mobile */
+  .eventSettingsPageContainer div[style*="width: 420px"],
+  .eventSettingsPageContainer div[style*="width: '420px'"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .eventSettingsPageContainer div[style*="width: 280px"],
+  .eventSettingsPageContainer div[style*="width: '280px'"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Buttons mobile */
+  .eventSettingsPageContainer button[type="submit"],
+  .eventSettingsPageContainer button[type="button"]:not([style*="position"]) {
+    width: 100% !important;
+    padding: 12px 20px !important;
+    font-size: 16px !important;
+    min-width: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Button groups mobile */
+  .eventSettingsPageContainer > div > div > form > div > div:last-child,
+  .eventSettingsPageContainer > div > div > div > form > div > div:last-child {
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  /* QR Code and button containers mobile */
+  .eventSettingsPageContainer > div > div > form > div > div:last-child > div,
+  .eventSettingsPageContainer > div > div > div > form > div > div:last-child > div {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Gallery and Messages tabs mobile */
+  .eventSettingsPageContainer > div > div > div > div[style*="padding: '20px'"],
+  .eventSettingsPageContainer > div > div > div > div[style*="padding: 20px"] {
+    padding: 1rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Moderation tab mobile */
+  .eventSettingsPageContainer > div > div > div > div[style*="padding: '20px 0'"],
+  .eventSettingsPageContainer > div > div > div > div[style*="padding: 20px 0"] {
+    padding: 1rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Grid layouts mobile */
+  .eventSettingsPageContainer div[style*="gridTemplateColumns"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  /* Card styles in tabs mobile */
+  .eventSettingsPageContainer div[style*="backgroundColor: '#fff'"] {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Info boxes mobile */
+  .eventSettingsPageContainer div[style*="backgroundColor: 'white'"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 1rem !important;
+    box-sizing: border-box !important;
+  }
+}
+

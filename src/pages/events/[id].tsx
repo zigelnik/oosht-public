@@ -22,6 +22,7 @@ import { useEventForm } from '@/hooks/useEventForm';
 import { styles } from '@/components/events/styles';
 import TabsContainer from '@/components/events/TabsContainer';
 import { GeneralTab, AppearanceTab, PlaceholderTab, VendorTab, ModerateTab, GalleryTab, MessagesTab } from '@/components/events/tabs';
+import eventSettingsStyles from '@/styles/EventSettings.module.css';
 
 // Types
 import { TabType } from '@/components/events/types';
@@ -295,7 +296,7 @@ const EventPage = () => {
 
   return (
     <AppLayout>
-      <div style={styles.container}>
+      <div className={eventSettingsStyles.eventSettingsPageContainer} style={styles.container}>
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '20px' }}>
           <Link href="/events">
             <button style={styles.backButton}>
@@ -316,7 +317,7 @@ const EventPage = () => {
           <div>Event not found</div>
         ) : (
           <>
-            <div style={styles.eventHeader}>
+            <div className={eventSettingsStyles.eventHeader} style={styles.eventHeader}>
               <div style={styles.eventHeaderContent}>
                 <img 
                   src="/assets/event_header_lady.svg" 
@@ -331,7 +332,7 @@ const EventPage = () => {
               </div>
             </div>
 
-            <div style={styles.card}>
+            <div className={eventSettingsStyles.eventCard} style={styles.card}>
             <TabsContainer activeTab={activeTab} setActiveTab={setActiveTab} />
             
             {activeTab === 'general' || activeTab === 'appearance' ? (
