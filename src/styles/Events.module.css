@@ -103,6 +103,7 @@
 
 /* Event Title */
 .eventTitle {
+
   display: flex;
   width: 13.5285rem;
   height: 1.60081rem;
@@ -117,6 +118,7 @@
   font-weight: 600;
   line-height: 1.23044rem;
   margin-bottom: 1rem;
+  
 }
 
 .eventTitlePast {
@@ -316,6 +318,13 @@
 
 /* Mobile Styles */
 @media (max-width: 768px) {
+  .eventTitle {
+    align-items: center; 
+
+  }
+  .eventTitlePast {
+    align-items: center; 
+  }
   .eventsPageContainer {
     width: 100vw;
     margin-left: calc(-270px - 1rem);

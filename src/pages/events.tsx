@@ -20,6 +20,10 @@ interface Event {
   location: string;
   userId: string;
   createdAt: any; // Using any for Firestore timestamp
+  designSettings?: {
+    bgImgUrl?: string;
+    [key: string]: any;
+  };
 }
 
 const EventsPage: NextPage = () => {
@@ -61,7 +65,8 @@ const EventsPage: NextPage = () => {
           type: data.type,
           location: data.location,
           userId: data.userId,
-          createdAt: data.createdAt
+          createdAt: data.createdAt,
+          designSettings: data.designSettings || {}
         });
       });
 
@@ -93,10 +98,15 @@ const EventsPage: NextPage = () => {
   }
 
   // Helper function to check if event date has passed
+  // Returns true only if event date is before today (not including today)
   const isEventPast = (eventDate: string) => {
     const today = new Date();
+    today.setHours(0, 0, 0, 0); // Reset time to start of day
+    
     const event = new Date(eventDate);
-    return event < today;
+    event.setHours(0, 0, 0, 0); // Reset time to start of day
+    
+    return event < today; // Only true if event date is before today
   };
 
   // Display date as DD/MM/YYYY regardless of browser defaults
@@ -184,10 +194,22 @@ const EventsPage: NextPage = () => {
                     </div>
                     <div className={styles.verticalDivider}></div>
                     <div className={styles.thumbnail}>
-                      {/* Thumbnail placeholder */}
-                      <div className={isPast ? styles.thumbnailPlaceholderPast : styles.thumbnailPlaceholder}>
-                        תמונה ממוזערת
-                      </div>
+                      {event.designSettings?.bgImgUrl ? (
+                        <img
+                          src={event.designSettings.bgImgUrl}
+                          alt={event.name}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            borderRadius: '0.41244rem'
+                          }}
+                        />
+                      ) : (
+                        <div className={isPast ? styles.thumbnailPlaceholderPast : styles.thumbnailPlaceholder}>
+                          תמונה ממוזערת
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
