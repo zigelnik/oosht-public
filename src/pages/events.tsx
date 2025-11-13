@@ -118,7 +118,7 @@ const EventsPage: NextPage = () => {
     // Wrap with AuthenticatedLayout if desired
     // <AuthenticatedLayout>
     <AppLayout>
-      <div>
+      <div className={styles.eventsPageContainer}>
         {/* Styled Header */}
         <div className={styles.headerContainer}>
           <div className={styles.title}>
