@@ -81,7 +81,7 @@ export const useEventForm = (
       }
       
       // Check file size (max 200MB)
-      const maxSize = 200 * 1024 * 1024; // 200MB
+      const maxSize = 1000 * 1024 * 1024; // 200MB
       if (file.size > maxSize) {
         setError('קובץ הוידאו גדול מדי. מקסימום 200MB');
         return;

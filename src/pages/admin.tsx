@@ -436,8 +436,23 @@ const AdminPanelPage: NextPage = () => {
         setUsers(prev => prev.filter(item => item.id !== id));
         
       } else if (type === 'posts') {
-        // Simple post deletion
+        // Get the post data before deletion to access eventId and guestId
+        const postToDelete = posts.find(p => p.id === id);
+        
+        // Delete the post
         await deleteDoc(doc(db, 'posts', id));
+        
+        // Delete associated eventGuests entry if it exists
+        if (postToDelete && postToDelete.eventId && postToDelete.guestId) {
+          try {
+            const eventGuestDocId = `${postToDelete.eventId}_${postToDelete.guestId}`;
+            await deleteDoc(doc(db, 'eventGuests', eventGuestDocId));
+          } catch (eventGuestError) {
+            // console.warn('Error deleting eventGuests entry:', eventGuestError);
+            // Continue even if eventGuests deletion fails (document might not exist)
+          }
+        }
+        
         setPosts(prev => prev.filter(item => item.id !== id));
       }
 
@@ -917,6 +932,9 @@ const AdminPanelPage: NextPage = () => {
     setError(null);
     
     try {
+      // Get the posts to be deleted to access their eventId and guestId
+      const postsToDelete = posts.filter(post => selectedPosts.has(post.id));
+      
       // Create an array of promises to delete all selected posts
       const deletePromises = Array.from(selectedPosts).map(postId => 
         deleteDoc(doc(db, 'posts', postId))
@@ -924,6 +942,19 @@ const AdminPanelPage: NextPage = () => {
       
       // Execute all deletion operations in parallel
       await Promise.all(deletePromises);
+      
+      // Delete associated eventGuests entries
+      const eventGuestDeletePromises = postsToDelete
+        .filter(post => post.eventId && post.guestId)
+        .map(post => {
+          const eventGuestDocId = `${post.eventId}_${post.guestId}`;
+          return deleteDoc(doc(db, 'eventGuests', eventGuestDocId)).catch(err => {
+            // console.warn('Error deleting eventGuests entry:', err);
+            // Continue even if eventGuests deletion fails
+          });
+        });
+      
+      await Promise.all(eventGuestDeletePromises);
       
       // Update local state to remove deleted posts
       setPosts(prev => prev.filter(post => !selectedPosts.has(post.id)));

@@ -11,6 +11,7 @@
 import React from 'react';
 import { styles } from './styles';
 import { TabType } from './types';
+import tabStyles from '@/styles/EventSettings.module.css';
 
 interface TabsContainerProps {
   activeTab: TabType;
@@ -25,7 +26,7 @@ const TabsContainer: React.FC<TabsContainerProps> = ({ activeTab, setActiveTab }
   };
 
   return (
-    <div style={styles.tabsContainer}>
+    <div className={tabStyles.tabsContainerMobile} style={styles.tabsContainer}>
       <div 
         style={getTabStyle('general')}
         onClick={() => setActiveTab('general')}

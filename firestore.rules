@@ -151,7 +151,14 @@ service cloud.firestore {
       
       // Writes are only allowed server-side (via Admin SDK) to prevent manipulation
       // Client-side writes are blocked - all updates happen through API routes
-      allow write: if false; // Block all client writes - server-side only
+      allow create, update: if false; // Block client create/update - server-side only
+      
+      // Allow delete by global admins or event owners/admins
+      allow delete: if isGlobalAdmin() ||
+                      (request.auth != null && 
+                       exists(/databases/$(database)/documents/events/$(guestDocId.split('_')[0])) &&
+                       (get(/databases/$(database)/documents/events/$(guestDocId.split('_')[0])).data.userId == request.auth.uid ||
+                        hasEventRole(guestDocId.split('_')[0], ['OWNER','ADMIN'])));
     }
 
     // Remove the legacy messages subcollection rule if no longer needed
