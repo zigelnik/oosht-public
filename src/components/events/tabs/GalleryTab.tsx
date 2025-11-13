@@ -140,6 +140,17 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ eventId }) => {
       // Delete from Firestore
       await deleteDoc(doc(db, 'posts', photo.id));
       
+      // Delete associated eventGuests entry if it exists
+      if (photo.eventId && photo.guestId) {
+        try {
+          const eventGuestDocId = `${photo.eventId}_${photo.guestId}`;
+          await deleteDoc(doc(db, 'eventGuests', eventGuestDocId));
+        } catch (eventGuestError) {
+          // console.warn('Error deleting eventGuests entry:', eventGuestError);
+          // Continue even if eventGuests deletion fails (document might not exist)
+        }
+      }
+      
       // Remove from local state
       setImagePosts(prev => {
         const updatedPosts = prev.filter(p => p.id !== photo.id);
