@@ -131,18 +131,13 @@ const EventsPage: NextPage = () => {
       <div className={styles.eventsPageContainer}>
         {/* Styled Header */}
         <div className={styles.headerContainer}>
-          <div className={styles.title}>
-            ניהול אירועים
-          </div>
-          <div className={styles.svgContainer}>
-            <Image 
-              src="/assets/events_head.svg" 
-              alt="Events Header"
-              width={312}
-              height={227}
-              style={{ maxWidth: '100%', height: 'auto' }}
-            />
-          </div>
+          <Image 
+            src="/assets/illustrations/events_page_header.svg" 
+            alt="Events Header"
+            width={800}
+            height={200}
+            style={{ maxWidth: '100%', height: 'auto' }}
+          />
         </div>
         
         {isLoading ? (
