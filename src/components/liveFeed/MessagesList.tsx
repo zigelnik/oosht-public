@@ -6,21 +6,34 @@
  * Uses react-window for virtualization to handle large message lists efficiently.
  */
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
-import { FixedSizeList } from 'react-window';
+import { VariableSizeList } from 'react-window';
 import { MessagesListProps } from './types';
+import EmojiText from './EmojiText';
 import styles from './MessagesList.module.css';
 
 // Memoized message row component to prevent unnecessary re-renders
 const MessageRow = React.memo(({ index, style, data }: { index: number; style: React.CSSProperties; data: { posts: any[]; guestId: string; formatPostTime: (timestamp: any) => string } }) => {
   const post = data.posts[index];
+  const rowRef = useRef<HTMLDivElement>(null);
+  
   if (!post) return null;
 
+  // Measure actual height after render for accurate sizing
+  useEffect(() => {
+    if (rowRef.current) {
+      const height = rowRef.current.getBoundingClientRect().height;
+      // Store height for future use (could be used to update item size cache)
+    }
+  }, [post.content]);
+
   return (
-    <div style={style}>
+    <div style={{ ...style, marginBottom: 0, paddingBottom: 0 }}>
       <div 
+        ref={rowRef}
         className={`${styles.messageWrapper} ${
           post.guestId === data.guestId ? styles.messageWrapperSent : styles.messageWrapperReceived
         }`}
+        style={{ marginBottom: 0 }}
       >
         <div className={`${styles.message} ${
           post.guestId === data.guestId ? styles.messageSent : styles.messageReceived
@@ -29,7 +42,7 @@ const MessageRow = React.memo(({ index, style, data }: { index: number; style: R
             {post.guestName}
           </div>
           <div className={styles.messageContent}>
-            {post.content}
+            <EmojiText text={post.content} />
           </div>
           <div className={styles.messageTime}>
             {data.formatPostTime(post.createdAt)}
@@ -43,11 +56,14 @@ const MessageRow = React.memo(({ index, style, data }: { index: number; style: R
 MessageRow.displayName = 'MessageRow';
 
 const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime, isChatHidden }: MessagesListProps) => {
-  const listRef = useRef<FixedSizeList>(null);
+  const listRef = useRef<VariableSizeList>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerHeight, setContainerHeight] = useState(600);
+  
+  // Fixed spacing constant between messages (in pixels) - ensures consistent gaps
+  const MESSAGE_SPACING = 12;
 
   // Memoize sorted posts to avoid recalculating on every render
   const sortedPosts = useMemo(() => {
@@ -58,14 +74,62 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime, isChatH
     });
   }, [textPosts]);
 
+  // Calculate estimated height for a message based on content length
+  const estimateMessageHeight = useCallback((content: string): number => {
+    if (!content) return 100;
+    
+    // Base height for author, padding, and timestamp
+    const baseHeight = 80;
+    // Estimate line height (approximately 24px per line including line-height)
+    const lineHeight = 24;
+    // Estimate characters per line (approximately 30-35 for Hebrew/RTL)
+    const charsPerLine = 32;
+    // Count emojis (they take less space) - broader emoji range
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+    const emojiCount = (content.match(emojiRegex) || []).length;
+    const textLength = content.length - emojiCount;
+    
+    // Calculate number of lines needed
+    const lines = Math.max(1, Math.ceil(textLength / charsPerLine));
+    // Add extra height for emojis (they can wrap)
+    const emojiLines = Math.ceil(emojiCount / 8); // Roughly 8 emojis per line
+    
+    return baseHeight + (lines * lineHeight) + (emojiLines * lineHeight * 0.5);
+  }, []);
+
+  // Get item size function for VariableSizeList
+  // Always returns message height + fixed spacing for consistent gaps
+  const getItemSize = useCallback((index: number): number => {
+    const post = sortedPosts[index];
+    if (!post) return 100 + MESSAGE_SPACING;
+    
+    // Calculate estimated height
+    const estimatedHeight = estimateMessageHeight(post.content || '');
+    // Always add the same fixed spacing to every message for consistency
+    const totalHeight = estimatedHeight + MESSAGE_SPACING;
+    
+    return totalHeight;
+  }, [sortedPosts, estimateMessageHeight]);
+
+  // Reset item heights when posts change to recalculate spacing
+  useEffect(() => {
+    if (listRef.current) {
+      listRef.current.resetAfterIndex(0, true);
+    }
+  }, [sortedPosts.length]);
+
   // Check if user is at the bottom of the chat
   const checkIfAtBottom = useCallback(({ scrollOffset }: { scrollOffset: number }) => {
-    const scrollHeight = sortedPosts.length * 120; // Approximate item height
+    // Calculate total scroll height using getItemSize which includes spacing
+    let totalHeight = 0;
+    for (let i = 0; i < sortedPosts.length; i++) {
+      totalHeight += getItemSize(i);
+    }
     const clientHeight = containerHeight;
-    const atBottom = scrollHeight - scrollOffset - clientHeight < 100; // 100px threshold
+    const atBottom = totalHeight - scrollOffset - clientHeight < 100; // 100px threshold
     setIsAtBottom(atBottom);
     setShowScrollButton(!atBottom);
-  }, [sortedPosts.length, containerHeight]);
+  }, [sortedPosts.length, containerHeight, getItemSize]);
 
   // Scroll to bottom function
   const scrollToBottom = useCallback(() => {
@@ -93,9 +157,6 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime, isChatH
     guestId,
     formatPostTime
   }), [sortedPosts, guestId, formatPostTime]);
-
-  // Estimate item height (average message height)
-  const itemHeight = 120;
 
   // Update container height when it changes
   useEffect(() => {
@@ -140,17 +201,18 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime, isChatH
             !אין הודעות עדיין. היה הראשון לכתוב
           </div>
         ) : (
-          <FixedSizeList
+          <VariableSizeList
             ref={listRef}
             height={containerHeight}
             itemCount={sortedPosts.length}
-            itemSize={itemHeight}
+            itemSize={getItemSize}
             width="100%"
             onScroll={checkIfAtBottom}
             itemData={listData}
+            estimatedItemSize={150}
           >
             {MessageRow}
-          </FixedSizeList>
+          </VariableSizeList>
         )}
       </div>
 
