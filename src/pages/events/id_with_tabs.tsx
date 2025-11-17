@@ -259,7 +259,7 @@ const EventPage = () => {
             <div style={styles.eventHeader}>
               <div style={styles.eventHeaderContent}>
                 <img 
-                  src="/assets/event_header_lady.svg" 
+                  src="/assets/illustrations/event/event_header_lady.svg" 
                   alt="Event illustration"
                   style={styles.eventHeaderIllustration}
                 />

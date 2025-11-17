@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { EventData, Post } from './types';
-import ImageCard from './ImageCard';
+import { EventData, Post } from '../../../types';
+import ImageCard from '../ImageCard';
 import styles from './LiveSocialFeed.module.css';
 import { Timestamp } from 'firebase/firestore';
 
@@ -78,7 +78,7 @@ const LiveSocialFeed = ({
         {/* Logo */}
         <div className={getViewportClass('logoContainer')}>
           <img 
-            src="/assets/oosht_logo.svg" 
+            src="/assets/icons/oosht_logo.svg" 
             alt="Oosht" 
             className={getViewportClass('logo')}
           />

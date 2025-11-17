@@ -154,7 +154,7 @@ const LoginForm = () => {
       <div className={styles.loginCard}>
         <div className={styles.logoContainer}>
           <img 
-            src="/assets/oosht_logo.svg" 
+            src="/assets/icons/oosht_logo.svg" 
             alt="Oosht logo" 
             width={208} 
             height={79}
@@ -192,7 +192,7 @@ const LoginForm = () => {
                 aria-label={showPassword ? "הסתר סיסמא" : "הראה סיסמא"}
               >
                 <img 
-                  src={showPassword ?  "/assets/show.svg" : "/assets/hide.svg"} 
+                  src={showPassword ?  "/assets/icons/show.svg" : "/assets/icons/hide.svg"} 
                   alt={showPassword ? "הסתר סיסמא" : "הראה סיסמא"}
                   width={22}
                   height={20}
@@ -219,7 +219,7 @@ const LoginForm = () => {
         <button className={styles.googleBtn} onClick={handleGoogleLogin} disabled={loading}>
           <div className={styles.googleIcon}>
             <img 
-              src="/assets/google.png" 
+              src="/assets/icons/google.png" 
               alt=" "
               width={18}
               height={18}

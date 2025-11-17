@@ -17,13 +17,9 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { db, auth } from '@/lib/firebaseConfig';
 import { useAuth } from '@/hooks/useAuth';
-import { EventData, Post } from '@/components/liveFeed/types';
-import { formatPostTime } from '@/components/liveFeed/utils';
-import GuestOnboarding from '@/components/liveFeed/GuestOnboarding';
-import FloatingActionButton from '@/components/liveFeed/FloatingActionButton';
-import PostCreationModal from '@/components/liveFeed/PostCreationModal';
-import LiveSocialFeed from '@/components/liveFeed/LiveSocialFeed';
-import ImageCarousel from '@/components/liveFeed/ImageCarousel';
+import { EventData, Post, formatPostTime } from '@/features/live-feed';
+import { LiveSocialFeed, GuestOnboarding, FloatingActionButton, PostCreationModal } from '@/features/live-feed/components/mobile';
+import { ImageCarousel } from '@/features/live-feed/components/desktop';
 import LoadingState from '@/components/LoadingState';
 import {
   MAX_IMAGE_SIZE,

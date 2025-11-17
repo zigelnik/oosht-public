@@ -159,7 +159,7 @@ const FloatingActionButton = ({
           aria-label="Upload from gallery"
           title="Upload from gallery"
         >
-          <img src="/assets/gallery.svg" alt="Gallery" />
+          <img src="/assets/icons/live-feed/gallery.svg" alt="Gallery" />
         </button>
       )}
 
@@ -170,7 +170,7 @@ const FloatingActionButton = ({
         aria-label="Take photo with camera"
         title="Take photo with camera"
       >
-        <img src="/assets/camera.svg" alt="Camera" />
+        <img src="/assets/icons/live-feed/camera.svg" alt="Camera" />
         
       </button>
 
@@ -181,7 +181,7 @@ const FloatingActionButton = ({
         aria-label={isExpanded ? "Close menu" : "Open menu"}
       >
         <img 
-          src="/assets/livechat_add_photo2.svg" 
+          src="/assets/icons/live-feed/livechat_add_photo2.svg" 
           alt="Add" 
           style={{ 
             marginBottom: '11px',
@@ -213,4 +213,5 @@ const FloatingActionButton = ({
   );
 };
 
-export default FloatingActionButton; 
+export default FloatingActionButton;
+

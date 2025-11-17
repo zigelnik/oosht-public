@@ -11,7 +11,7 @@ import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { collection, query, where, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
-import { Post, EventData } from '@/components/liveFeed/types';
+import { Post, EventData } from '@/features/live-feed';
 import LoadingState from '@/components/LoadingState';
 import styles from './[galleryId].module.css';
 
@@ -346,7 +346,7 @@ const PublicGalleryPage = () => {
           {/* Logo */}
           <div className={getViewportClass('logoContainer')}>
             <img 
-              src="/assets/oosht_logo.svg" 
+              src="/assets/icons/oosht_logo.svg" 
               alt="Oosht" 
               className={getViewportClass('logo')}
             />
@@ -364,7 +364,7 @@ const PublicGalleryPage = () => {
                   aria-label="Grid view"
                 >
                   <img 
-                    src="/assets/gallery_grid.svg" 
+                    src="/assets/icons/gallery_grid.svg" 
                     alt="Grid view" 
                     className={styles.toggleIcon}
                   />
@@ -377,7 +377,7 @@ const PublicGalleryPage = () => {
                   aria-label="Single view"
                 >
                   <img 
-                    src="/assets/gallery_onephoto.svg" 
+                    src="/assets/icons/gallery_onephoto.svg" 
                     alt="Single view" 
                     className={styles.toggleIcon}
                   />
@@ -455,7 +455,7 @@ const PublicGalleryPage = () => {
                 aria-label="Grid view"
               >
                 <img 
-                  src="/assets/gallery_grid.svg" 
+                  src="/assets/icons/gallery_grid.svg" 
                   alt="Grid view" 
                   className={styles.toggleIcon}
                 />
@@ -468,7 +468,7 @@ const PublicGalleryPage = () => {
                 aria-label="Single view"
               >
                 <img 
-                  src="/assets/gallery_onephoto.svg" 
+                  src="/assets/icons/gallery_onephoto.svg" 
                   alt="Single view" 
                   className={styles.toggleIcon}
                 />
@@ -570,7 +570,7 @@ const PublicGalleryPage = () => {
                     type="button"
                   >
                     <img 
-                      src="/assets/download.png" 
+                      src="/assets/icons/live-feed/download.png" 
                       alt="Download" 
                       className={styles.downloadIcon}
                       draggable="false"

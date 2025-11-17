@@ -128,4 +128,5 @@ export interface NameSetupFormProps {
 export interface EventHeaderProps {
   event: EventData | null;
   combinedStyles: Record<string, CSSProperties>;
-} 
+}
+

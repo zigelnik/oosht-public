@@ -4,7 +4,7 @@
  * with input validation and styled input fields.
  */
 import React from 'react';
-import { NameSetupFormProps } from './types';
+import { NameSetupFormProps } from '../../../types';
 
 const NameSetupForm = ({ 
   tempName, 
@@ -44,4 +44,5 @@ const NameSetupForm = ({
   );
 };
 
-export default NameSetupForm; 
+export default NameSetupForm;
+

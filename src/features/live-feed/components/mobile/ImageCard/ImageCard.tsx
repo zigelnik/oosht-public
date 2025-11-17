@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Post, EventData } from './types';
+import { Post, EventData } from '../../../types';
 import { Timestamp } from 'firebase/firestore';
-import LikeButton from './LikeButton';
+import LikeButton from '../LikeButton';
 import ImagePostMessages from './ImagePostMessages';
 import ShareImageCard from './ShareImageCard';
 import styles from './ImageCard.module.css';
@@ -52,6 +52,7 @@ const ImageCard: React.FC<ImageCardProps> = ({
     setIsDownloading(true);
     
     try {
+      // Get signed download URL from API
       const response = await fetch('/api/r2/download-url', {
         method: 'POST',
         headers: {
@@ -61,29 +62,98 @@ const ImageCard: React.FC<ImageCardProps> = ({
       });
       
       if (!response.ok) {
-        throw new Error('Failed to generate download URL');
+        const errorData = await response.json().catch(() => ({ error: 'Failed to generate download URL' }));
+        throw new Error(errorData.error || 'Failed to generate download URL');
       }
       
       const { downloadUrl } = await response.json();
       
-      // Fetch the image as a blob
-      const imageResponse = await fetch(downloadUrl);
-      if (!imageResponse.ok) {
-        throw new Error('Failed to fetch image');
+      if (!downloadUrl) {
+        throw new Error('No download URL received');
       }
       
+      // Extract filename from original URL
+      const urlParts = post.imageUrl.split('/');
+      let originalFilename = urlParts[urlParts.length - 1];
+      
+      // Remove query parameters if present
+      if (originalFilename.includes('?')) {
+        originalFilename = originalFilename.split('?')[0];
+      }
+      
+      // Determine file extension from filename
+      let extension = 'jpg';
+      if (originalFilename.includes('.')) {
+        const ext = originalFilename.split('.').pop()?.toLowerCase();
+        if (ext && ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].includes(ext)) {
+          extension = ext;
+        }
+      }
+      
+      // Use original filename if it has extension, otherwise construct one
+      const filename = originalFilename.includes('.') 
+        ? originalFilename 
+        : `${post.guestName || 'image'}.${extension}`;
+      
+      // Try direct download first (works better for cross-origin)
+      try {
+        // Create a temporary link and trigger download
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = filename;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.style.display = 'none';
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        // If direct download doesn't work, fall back to blob method
+        setTimeout(() => {
+          setIsDownloading(false);
+        }, 1000);
+        return;
+      } catch (directError) {
+        console.warn('Direct download failed, trying blob method:', directError);
+      }
+      
+      // Fallback: Fetch as blob (for browsers that need it)
+      const imageResponse = await fetch(downloadUrl, {
+        mode: 'cors',
+        credentials: 'omit',
+      });
+      
+      if (!imageResponse.ok) {
+        throw new Error(`Failed to fetch image: ${imageResponse.status} ${imageResponse.statusText}`);
+      }
+      
+      // Get Content-Type from response headers
+      const contentType = imageResponse.headers.get('Content-Type') || 'image/jpeg';
+      
+      // Get the blob
       const blob = await imageResponse.blob();
       
-      // Extract filename from URL or use guest name
-      const urlParts = post.imageUrl.split('/');
-      const originalFilename = urlParts[urlParts.length - 1];
-      const filename = originalFilename || `${post.guestName || 'image'}.jpg`;
+      // Update extension based on Content-Type if filename doesn't have one
+      if (!originalFilename.includes('.')) {
+        if (contentType.includes('png')) extension = 'png';
+        else if (contentType.includes('webp')) extension = 'webp';
+        else if (contentType.includes('gif')) extension = 'gif';
+        else if (contentType.includes('bmp')) extension = 'bmp';
+      }
+      
+      const finalFilename = originalFilename.includes('.') 
+        ? originalFilename 
+        : `${post.guestName || 'image'}.${extension}`;
+      
+      // Create a new blob with the correct MIME type
+      const typedBlob = new Blob([blob], { type: contentType });
       
       // Create blob URL and download link
-      const blobUrl = URL.createObjectURL(blob);
+      const blobUrl = URL.createObjectURL(typedBlob);
       const link = document.createElement('a');
       link.href = blobUrl;
-      link.download = filename;
+      link.download = finalFilename;
       link.style.display = 'none';
       
       document.body.appendChild(link);
@@ -96,6 +166,7 @@ const ImageCard: React.FC<ImageCardProps> = ({
       
     } catch (error) {
       console.error('Error downloading image:', error);
+      alert('שגיאה בהורדת התמונה. אנא נסו שוב.');
     } finally {
       setIsDownloading(false);
     }
@@ -143,7 +214,7 @@ const ImageCard: React.FC<ImageCardProps> = ({
           type="button"
           aria-label="Download image"
         >
-          <img src="/assets/download.png" alt="Download" className={styles.actionIcon} />
+          <img src="/assets/icons/live-feed/download.png" alt="Download" className={styles.actionIcon} />
         </button>
         <button
           className={styles.actionButton}
@@ -151,7 +222,7 @@ const ImageCard: React.FC<ImageCardProps> = ({
           type="button"
           aria-label="Share image"
         >
-          <img src="/assets/share.png" alt="Share" className={styles.actionIcon} />
+          <img src="/assets/icons/live-feed/share.png" alt="Share" className={styles.actionIcon} />
         </button>
       </div>
 

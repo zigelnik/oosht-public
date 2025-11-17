@@ -134,7 +134,7 @@ const Dashboard: NextPage = () => {
             <p>בואו נריץ את האירוע כמו שצריך - מכאן תוכלו להגדיר, לעצב ולשלוט באירוע שלכם.</p>
           </div>
           <div className={styles.welcomeIllustration}>
-            <img src="/assets/party.svg" alt="Party illustration" />
+            <img src="/assets/illustrations/event/party.svg" alt="Party illustration" />
           </div>
         </div>
         

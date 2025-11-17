@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PostComment } from './types';
+import { PostComment } from '../../../types';
 import { Timestamp } from 'firebase/firestore';
 import styles from './ImagePostMessages.module.css';
 

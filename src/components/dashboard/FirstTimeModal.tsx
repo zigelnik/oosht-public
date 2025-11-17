@@ -15,17 +15,17 @@ const FirstTimeModal: React.FC<FirstTimeModalProps> = ({ onClose, firstEventId }
     {
       title: 'ברוכים הבאים ל- Oosht',
       subtitle: 'פלטפורמת אלבום דיגיטלי ולייב צ׳אט הראשונה מסוגה',
-      imageSrc: '/assets/phones_banner.svg',
+      imageSrc: '/assets/illustrations/onboarding/phones_banner.svg',
     },
     {
       title: 'איך זה עובד?',
       subtitle: '',
-      imageSrc: '/assets/rollup_banner.svg',
+      imageSrc: '/assets/illustrations/onboarding/rollup_banner.svg',
     },
     {
       title: 'לפני שהאירוע מתחיל',
       subtitle: 'השתמשו במערכת החכמה שלנו, עיצבו והגדירו את מסך הכניסה ללייב צ׳אט שלכם',
-      imageSrc: '/assets/last_banner.svg',
+      imageSrc: '/assets/illustrations/onboarding/last_banner.svg',
     },
   ];
 
@@ -47,7 +47,7 @@ const FirstTimeModal: React.FC<FirstTimeModalProps> = ({ onClose, firstEventId }
         {step === 0 ? (
           <div className={styles.firstSlide}>
             <div className={styles.imageSection}>
-              <img src="/assets/phones_banner.svg" alt="Phones banner" className={styles.phonesImage} />
+              <img src="/assets/illustrations/onboarding/phones_banner.svg" alt="Phones banner" className={styles.phonesImage} />
             </div>
             <div className={styles.textSection}>
               <h2 className={styles.welcomeTitle}>
@@ -71,7 +71,7 @@ const FirstTimeModal: React.FC<FirstTimeModalProps> = ({ onClose, firstEventId }
         ) : step === 1 ? (
           <div className={styles.secondSlide}>
             <div className={styles.imageSection}>
-              <img src="/assets/rollup_banner.svg" alt="Rollup banner" className={styles.bannerImage} />
+              <img src="/assets/illustrations/onboarding/rollup_banner.svg" alt="Rollup banner" className={styles.bannerImage} />
             </div>
             <div className={styles.textSection}>
               <h2 className={styles.welcomeTitle} style={{ fontSize: '60px' }}>
@@ -104,12 +104,12 @@ const FirstTimeModal: React.FC<FirstTimeModalProps> = ({ onClose, firstEventId }
             </p>
             <div className={styles.secondSlide} style={{ maxWidth: '100%' }}>
               <div className={styles.imageSection}>
-                <img src="/assets/last_banner.svg" alt="last banner" className={styles.thirdBanner} />
+                <img src="/assets/illustrations/onboarding/last_banner.svg" alt="last banner" className={styles.thirdBanner} />
               </div>
               <div className={styles.thirdList}>
                 {['תמונת רקע', 'גופנים', 'תבניות', 'צבעים'].map((text) => (
                   <div key={text} className={styles.thirdItem}>
-                    <img src="/assets/leftarrow.svg" alt="arrow" className={styles.arrowIcon} />
+                    <img src="/assets/icons/leftarrow.svg" alt="arrow" className={styles.arrowIcon} />
                     {text}
                   </div>
                 ))}

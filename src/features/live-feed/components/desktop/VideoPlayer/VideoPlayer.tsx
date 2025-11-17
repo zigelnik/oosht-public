@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import styles from './VideoPlayer.module.css';
+import VideoReadyState from './VideoReadyState';
 
 interface VideoPlayerProps {
   videoUrl: string;

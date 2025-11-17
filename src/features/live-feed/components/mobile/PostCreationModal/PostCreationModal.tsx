@@ -4,7 +4,7 @@
  * with image preview, validation, and dynamic styling based on event theme.
  */
 import React from 'react';
-import { PostCreationModalProps } from './types';
+import { PostCreationModalProps } from '../../../types';
 
 const PostCreationModal = ({
   isOpen,
@@ -240,17 +240,6 @@ const PostCreationModal = ({
                     בחר תמונה
                   </label>
                 )}
-                
-                {/* <span style={{ 
-                  marginRight: '15px', 
-                  fontSize: '13px', 
-                  color: '#666',
-                  display: 'block',
-                  marginTop: '8px',
-                  textAlign: 'right'
-                }}>
-                  ללא הגבלת גודל – נטען לאחסון ענן
-                </span> */}
               </div>
               
               {imagePreview && (
@@ -448,3 +437,4 @@ const PostCreationModal = ({
 };
 
 export default PostCreationModal;
+

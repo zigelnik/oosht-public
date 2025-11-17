@@ -207,13 +207,13 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
   const getThemePreviewImage = () => {
     switch (formData.designSettings.theme) {
       case 'אנרגטית':
-        return '/assets/theme_energetic.svg';
+        return '/assets/themes/theme_energetic.svg';
       case 'קלאסית':
-        return '/assets/theme_classic.svg';
+        return '/assets/themes/theme_classic.svg';
       case 'אלגנטית':
-        return '/assets/theme_elegant.svg';
+        return '/assets/themes/theme_elegant.svg';
       default:
-        return '/assets/theme_classic.svg';
+        return '/assets/themes/theme_classic.svg';
     }
   };
 

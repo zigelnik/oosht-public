@@ -34,8 +34,7 @@ import { performMultipartUpload } from '@/utils/multipartUpload';
 import { initializeUploadQueue } from '@/utils/uploadQueue';
 
 // Import types and utilities
-import { EventData, Post } from '@/components/liveFeed/types';
-import { formatPostTime } from '@/components/liveFeed/utils';
+import { EventData, Post, formatPostTime } from '@/features/live-feed';
 import { 
   MAX_IMAGE_SIZE, 
   getThemeStyles, 
@@ -45,15 +44,9 @@ import {
 } from '@/styles/liveFeed';
 
 // Import components
-import EventHeader from '@/components/liveFeed/EventHeader';
-import ImageCarousel from '@/components/liveFeed/ImageCarousel';
-import MessagesList from '@/components/liveFeed/MessagesList';
-import PostCreationModal from '@/components/liveFeed/PostCreationModal';
-import NameSetupForm from '@/components/liveFeed/NameSetupForm';
-import FloatingActionButton from '@/components/liveFeed/FloatingActionButton';
-import GuestOnboarding from '@/components/liveFeed/GuestOnboarding';
-import VideoPlayer from '@/components/liveFeed/VideoPlayer';
-import VideoReadyState from '@/components/liveFeed/VideoReadyState';
+import { ImageCarousel, MessagesList, VideoPlayer, VideoReadyState } from '@/features/live-feed/components/desktop';
+import { PostCreationModal, FloatingActionButton, GuestOnboarding } from '@/features/live-feed/components/mobile';
+import NameSetupForm from '@/features/live-feed/components/mobile/GuestOnboarding/NameSetupForm';
 import styles from './[eventId].module.css';
 import LoadingState from '@/components/LoadingState';
 
@@ -1589,9 +1582,9 @@ const LiveFeedPage = () => {
          //   title={isChatHidden ? "Show Chat" : "Hide Chat"}
           >
             {isChatHidden ? (
-              <img src="/assets/right_arrow_pink.svg" alt="Show Chat" style={{ width: '24px', height: '24px', transform: 'scaleX(-1)' }} />
+              <img src="/assets/icons/right_arrow_pink.svg" alt="Show Chat" style={{ width: '24px', height: '24px', transform: 'scaleX(-1)' }} />
             ) : (
-              <img src="/assets/right_arrow_pink.svg" alt="Hide Chat" style={{ width: '24px', height: '24px', marginLeft: '50px' }} />
+              <img src="/assets/icons/right_arrow_pink.svg" alt="Hide Chat" style={{ width: '24px', height: '24px', marginLeft: '50px' }} />
             )}
           </button>
 
@@ -1709,7 +1702,7 @@ const LiveFeedPage = () => {
                aria-label="Send message"
              >
               <img 
-                src="/assets/sendmessage.svg" 
+                src="/assets/icons/live-feed/sendmessage.svg" 
                 alt="Send" 
                 style={{ 
                   width: '40px', 
@@ -1796,7 +1789,7 @@ const LiveFeedPage = () => {
         aria-label={presentationMode ? 'Exit presentation mode' : 'Enter presentation mode'}
       >
         <img 
-          src="/assets/live_video.svg" 
+          src="/assets/icons/live-feed/live_video.svg" 
           alt={presentationMode ? 'Exit presentation mode' : 'Enter presentation mode'}
           style={{
             width: '24px',

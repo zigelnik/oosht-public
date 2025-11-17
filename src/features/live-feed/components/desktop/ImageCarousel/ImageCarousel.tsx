@@ -5,7 +5,7 @@
  * Optimized with Page Visibility API and debounced updates.
  */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { ImageCarouselProps } from './types';
+import { ImageCarouselProps } from '../../../types';
 import styles from './ImageCarousel.module.css';
 
 const ImageCarousel = ({ 
@@ -246,4 +246,5 @@ const ImageCarousel = ({
   );
 };
 
-export default ImageCarousel; 
+export default ImageCarousel;
+

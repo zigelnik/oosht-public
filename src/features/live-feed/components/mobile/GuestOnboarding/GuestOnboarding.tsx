@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import styles from './GuestOnboarding.module.css';
+import NameSetupForm from './NameSetupForm';
 
 interface GuestOnboardingProps {
   eventName: string;
@@ -80,7 +81,7 @@ const GuestOnboarding = ({ eventName, eventType, onComplete, eventStyles, combin
           </p>
         </div>
         <div className={styles.logoContainer}>
-          <img src="/assets/oosht_logo.svg" alt="Oosht" className={styles.logo} />
+          <img src="/assets/icons/oosht_logo.svg" alt="Oosht" className={styles.logo} />
         </div>
       </div>
     );
@@ -137,7 +138,7 @@ const GuestOnboarding = ({ eventName, eventType, onComplete, eventStyles, combin
         <div className={styles.backgroundBlur}></div>
         <div className={styles.explanationCard}>
           <img 
-            src="/assets/guest_explanation_mockup.svg" 
+            src="/assets/illustrations/guest/guest_explanation_mockup.svg" 
             alt="Guest interface mockup" 
             className={styles.mockupImage}
             onLoad={() => setImageLoaded(true)}
@@ -218,4 +219,5 @@ const GuestOnboarding = ({ eventName, eventType, onComplete, eventStyles, combin
   return null;
 };
 
-export default GuestOnboarding; 
+export default GuestOnboarding;
+

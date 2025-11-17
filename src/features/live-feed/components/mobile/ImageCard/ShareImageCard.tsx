@@ -1,5 +1,5 @@
 import React from 'react';
-import { Post, EventData } from './types';
+import { Post, EventData } from '../../../types';
 import styles from './ShareImageCard.module.css';
 
 interface ShareImageCardProps {

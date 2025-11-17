@@ -7,8 +7,8 @@
  */
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { VariableSizeList } from 'react-window';
-import { MessagesListProps } from './types';
-import EmojiText from './EmojiText';
+import { MessagesListProps } from '../../../types';
+import EmojiText from '../EmojiText';
 import styles from './MessagesList.module.css';
 
 // Memoized message row component to prevent unnecessary re-renders
@@ -186,7 +186,7 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime, isChatH
         }}>
           <h2 className={styles.headerTitle}>
             <img 
-              src="/assets/red_dot.svg" 
+              src="/assets/icons/live-feed/red_dot.svg" 
               alt="Live"
               className={styles.redDot}
             />
@@ -229,7 +229,7 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime, isChatH
 
       <div className={styles.footer}>
         <img 
-          src="/assets/oosht_logo.svg" 
+          src="/assets/icons/oosht_logo.svg" 
           alt="Oosht Logo"
           className={styles.footerLogo}
         />
@@ -238,4 +238,5 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime, isChatH
   );
 };
 
-export default MessagesList; 
+export default MessagesList;
+

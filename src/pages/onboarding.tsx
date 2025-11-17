@@ -14,7 +14,7 @@ import { getPendingUserData, createAccountAfterOnboarding, hasPendingUserData, c
 import { useEffect as useEffectPreload } from 'react';
 
 // Import the background SVG directly to ensure it's available
-import bgHiSvg from '../../public/assets/bg_hi.svg';
+import bgHiSvg from '../../public/assets/backgrounds/bg_hi.svg';
 
 const Onboarding = () => {
   const router = useRouter();
@@ -134,13 +134,13 @@ const Onboarding = () => {
   useEffectPreload(() => {
     // Preload all onboarding background images to avoid white flash between steps
     const imagesToPreload = [
-      '/assets/bg_hi.svg',
-      '/assets/bg_type.svg',
-      '/assets/bg_eventname.svg',
-      '/assets/bg_bgchoose.svg',
-      '/assets/bg_completed.svg',
-      '/assets/bg_hi_p.svg',
-      '/assets/bg_completed_p.svg',
+      '/assets/backgrounds/bg_hi.svg',
+      '/assets/backgrounds/bg_type.svg',
+      '/assets/backgrounds/bg_eventname.svg',
+      '/assets/backgrounds/bg_bgchoose.svg',
+      '/assets/backgrounds/bg_completed.svg',
+      '/assets/backgrounds/bg_hi_p.svg',
+      '/assets/backgrounds/bg_completed_p.svg',
     ];
 
     imagesToPreload.forEach((src) => {
@@ -281,7 +281,7 @@ const Onboarding = () => {
       <div className={styles.onboardingContainer} data-step={1}>
         <div className={styles.logoContainer}>
           <img 
-            src="/assets/oosht_logo.svg"
+            src="/assets/icons/oosht_logo.svg"
             alt="Oosht Logo"
             width={208}
             height={79}
@@ -315,7 +315,7 @@ const Onboarding = () => {
     <div className={styles.onboardingContainer} data-step={step} data-mobile={isMobile ? "true" : "false"}>
       <div className={styles.logoContainer}>
         <img 
-          src="/assets/oosht_logo.svg"
+          src="/assets/icons/oosht_logo.svg"
           alt="Oosht Logo"
           width={208}
           height={79}

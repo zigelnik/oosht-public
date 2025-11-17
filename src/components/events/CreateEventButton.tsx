@@ -21,7 +21,7 @@ const CreateEventButton: React.FC<CreateEventButtonProps> = ({ onEventCreated })
       >
         <div className={styles.createEventContent}>
           <Image 
-            src="/assets/add_event.svg" 
+            src="/assets/icons/add_event.svg" 
             alt="Add Event"
             width={80}
             height={80}

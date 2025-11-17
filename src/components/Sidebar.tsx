@@ -272,7 +272,7 @@ const Sidebar: React.FC = () => {
             <div style={brandingStyle}>
               <div style={logoContainerStyle}>
                 <img
-                  src="/assets/oosht_logo.svg" 
+                  src="/assets/icons/oosht_logo.svg" 
                   alt="Oosht Logo" 
                   width={120} 
                   height={45}
@@ -291,7 +291,7 @@ const Sidebar: React.FC = () => {
                 }}
               >
                 <img 
-                  src="/assets/logout.svg" 
+                  src="/assets/icons/logout.svg" 
                   alt="Logout" 
                   width={16} 
                   height={16}

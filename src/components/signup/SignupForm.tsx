@@ -148,14 +148,14 @@ const SignupForm: React.FC = () => {
         <div className={styles.background}>
           <div className={styles.blurryGradient}>
             <img 
-              src="/assets/bg_sign.svg"
+              src="/assets/backgrounds/bg_sign.svg"
               alt="Background pattern"
               width={1920}
               height={1024}
               className={styles.backgroundImage}
             />
             <img 
-              src="/assets/bg_sign_p.svg"
+              src="/assets/backgrounds/bg_sign_p.svg"
               alt="Mobile background pattern"
               width={393}
               height={852}
@@ -168,7 +168,7 @@ const SignupForm: React.FC = () => {
     <div className={styles.signupCard}>
       <div className={styles.logoContainer}>
               <img 
-                src="/assets/oosht_logo.svg" 
+                src="/assets/icons/oosht_logo.svg" 
                 alt="Oosht logo" 
                 width={208} 
                 height={220}
@@ -226,7 +226,7 @@ const SignupForm: React.FC = () => {
                       disabled={loading}
                     >
                       <img 
-                        src={showPassword ?  "/assets/show.svg": "/assets/hide.svg"} 
+                        src={showPassword ?  "/assets/icons/show.svg": "/assets/icons/hide.svg"} 
                         alt={showPassword ? "Hide password" : "Show password"}
                         width={22}
                         height={20}
@@ -259,7 +259,7 @@ const SignupForm: React.FC = () => {
 
             <button className={styles.googleBtn} onClick={handleGoogleSignup} disabled={loading || redirecting}>
               <img 
-                src="/assets/google.png" 
+                src="/assets/icons/google.png" 
                 alt="Google icon"
                 width={18}
                 height={18}

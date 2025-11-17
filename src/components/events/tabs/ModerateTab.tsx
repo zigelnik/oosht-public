@@ -14,7 +14,7 @@
 import React, { useState, useEffect } from 'react';
 import { collection, query, where, getDocs, doc, updateDoc, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
-import { EventData, Post } from '@/components/liveFeed/types';
+import { EventData, Post } from '@/features/live-feed';
 import { useAuth } from '@/hooks/useAuth';
 
 interface ModerateTabProps {
