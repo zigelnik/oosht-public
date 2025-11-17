@@ -2,7 +2,7 @@ import type { NextPage } from 'next';
 import { useAuth } from '@/hooks/useAuth'; // Adjust path if necessary
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
-import AppLayout from '@/components/layouts/AppLayout';
+import { AppLayout } from '@/layouts';
 import { CreateEventButton } from '@/features/events';
 import { db } from '@/lib/firebaseConfig';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';

@@ -2,7 +2,7 @@ import type { AppProps } from 'next/app';
 import { Roboto, Assistant } from 'next/font/google';
 import Head from 'next/head';
 import '../styles/globals.css';
-import LoadingBar from '@/components/LoadingBar';
+import { LoadingBar } from '@/features/ui';
 import { AuthProvider } from '@/context/AuthContext';
 
 // Define the fonts

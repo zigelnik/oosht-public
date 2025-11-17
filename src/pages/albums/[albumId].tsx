@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { doc, getDoc, deleteDoc, updateDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { useAuth } from '@/hooks/useAuth';
-import AppLayout from '@/components/layouts/AppLayout';
+import { AppLayout } from '@/layouts';
 import Link from 'next/link';
 import jsPDF from 'jspdf';
 

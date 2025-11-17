@@ -2,8 +2,8 @@
 import type { NextPage } from "next";
 import Head from "next/head";
 import Link from "next/link";
-import LoginForm from "@/components/login/LoginForm";
-import styles from "@/components/login/login.module.css";
+import { LoginForm } from "@/features/auth";
+import styles from "@/features/auth/login/login.module.css";
 
 const Login: NextPage = () => {
   return (

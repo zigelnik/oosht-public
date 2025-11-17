@@ -11,7 +11,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/hooks/useAuth';
-import AppLayout from '@/components/layouts/AppLayout';
+import { AppLayout } from '@/layouts';
 import Link from 'next/link';
 
 // Custom hooks

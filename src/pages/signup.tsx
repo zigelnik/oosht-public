@@ -4,8 +4,8 @@ import Head from "next/head";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/hooks/useAuth";
-import SignupForm from "@/components/signup/SignupForm";
-import styles from "@/components/signup/signup.module.css";
+import { SignupForm } from "@/features/auth";
+import styles from "@/features/auth/signup/signup.module.css";
 import { clearPendingUserData } from "@/utils/authUtils";
 
 const Signup: NextPage = () => {

@@ -2,7 +2,7 @@ import type { NextPage } from 'next';
 import { useAuth } from '@/hooks/useAuth'; // Adjust path if necessary
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
-import AppLayout from '@/components/layouts/AppLayout';
+import { AppLayout } from '@/layouts';
 // Import your Authenticated Layout if you have one
 // import AuthenticatedLayout from '@/components/layouts/AuthenticatedLayout';
 

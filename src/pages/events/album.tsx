@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/hooks/useAuth';
-import AppLayout from '@/components/layouts/AppLayout';
+import { AppLayout } from '@/layouts';
 import Link from 'next/link';
 import { collection, query, where, getDocs, orderBy, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 
 // Components
-import AlbumCreationWizard from '@/components/albums/AlbumCreationWizard';
+import { AlbumCreationWizard } from '@/features/albums';
 
 // Types
 interface Event {

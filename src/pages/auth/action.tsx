@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import PasswordResetForm from '@/components/password-reset/PasswordResetForm';
-import styles from '@/components/password-reset/password-reset.module.css';
+import { PasswordResetForm } from '@/features/auth';
+import styles from '@/features/auth/password-reset/password-reset.module.css';
 
 const AuthAction = () => {
   const router = useRouter();
