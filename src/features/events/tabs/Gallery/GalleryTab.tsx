@@ -10,7 +10,7 @@ import React, { useState, useEffect } from 'react';
 import { collection, query, where, orderBy, onSnapshot, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { Post } from '@/features/live-feed';
-import { styles } from '../styles';
+import { styles } from '../../styles';
 
 interface GalleryTabProps {
   eventId: string;

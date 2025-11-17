@@ -168,7 +168,7 @@ const SignupForm: React.FC = () => {
     <div className={styles.signupCard}>
       <div className={styles.logoContainer}>
               <img 
-                src="/assets/icons/oosht_logo.svg" 
+                src="/assets/icons/logos/oosht_logo.svg" 
                 alt="Oosht logo" 
                 width={208} 
                 height={220}
@@ -259,7 +259,7 @@ const SignupForm: React.FC = () => {
 
             <button className={styles.googleBtn} onClick={handleGoogleSignup} disabled={loading || redirecting}>
               <img 
-                src="/assets/icons/google.png" 
+                src="/assets/icons/logos/google.png" 
                 alt="Google icon"
                 width={18}
                 height={18}

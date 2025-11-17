@@ -19,13 +19,8 @@ import { useEventData } from '@/hooks/useEventData';
 import { useEventForm } from '@/hooks/useEventForm';
 
 // Components
-import { styles } from '@/components/events/styles';
-import TabsContainer from '@/components/events/TabsContainer';
-import { GeneralTab, AppearanceTab, PlaceholderTab, VendorTab, ModerateTab, GalleryTab, MessagesTab } from '@/components/events/tabs';
+import { styles, TabsContainer, GeneralTab, AppearanceTab, PlaceholderTab, VendorTab, ModerateTab, GalleryTab, MessagesTab, TabType } from '@/features/events';
 import eventSettingsStyles from '@/styles/EventSettings.module.css';
-
-// Types
-import { TabType } from '@/components/events/types';
 
 export const dynamic = 'force-dynamic';
 

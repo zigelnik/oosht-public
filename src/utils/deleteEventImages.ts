@@ -10,7 +10,7 @@
  * and doesn't depend on Firestore data.
  */
 
-import { EventData } from '@/components/events/types';
+import { EventData } from '@/features/events';
 
 export interface DeleteEventImagesResult {
   deleted: number;

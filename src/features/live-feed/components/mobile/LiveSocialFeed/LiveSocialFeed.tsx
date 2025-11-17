@@ -78,7 +78,7 @@ const LiveSocialFeed = ({
         {/* Logo */}
         <div className={getViewportClass('logoContainer')}>
           <img 
-            src="/assets/icons/oosht_logo.svg" 
+            src="/assets/icons/logos/oosht_logo.svg" 
             alt="Oosht" 
             className={getViewportClass('logo')}
           />

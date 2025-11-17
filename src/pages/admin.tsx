@@ -22,7 +22,7 @@ import {
   TreeNode, 
   PostItem, 
   AdminSearchFilters 
-} from '@/components/admin';
+} from '@/features/admin';
 import { deleteEventImages } from '@/utils/deleteEventImages';
 
 // Type definitions (keep here or move to a types file)

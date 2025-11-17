@@ -10,8 +10,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
-import { styles } from '../styles';
-import { EventData, EventFormData, eventTypes } from '../types';
+import { styles } from '../../styles';
+import { EventData, EventFormData, eventTypes } from '../../types';
 
 interface GeneralTabProps {
   event: EventData | null;

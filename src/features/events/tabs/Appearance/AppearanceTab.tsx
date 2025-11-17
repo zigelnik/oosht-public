@@ -9,8 +9,8 @@
  */
 
 import React from 'react';
-import { styles } from '../styles';
-import { EventData, EventFormData, fontOptions } from '../types';
+import { styles } from '../../styles';
+import { EventData, EventFormData, fontOptions } from '../../types';
 
 interface AppearanceTabProps {
   event: EventData | null;

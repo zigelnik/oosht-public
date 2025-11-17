@@ -229,7 +229,7 @@ const MessagesList = ({ textPosts, guestId, eventStyles, formatPostTime, isChatH
 
       <div className={styles.footer}>
         <img 
-          src="/assets/icons/oosht_logo.svg" 
+          src="/assets/icons/logos/oosht_logo.svg" 
           alt="Oosht Logo"
           className={styles.footerLogo}
         />

@@ -154,7 +154,7 @@ const LoginForm = () => {
       <div className={styles.loginCard}>
         <div className={styles.logoContainer}>
           <img 
-            src="/assets/icons/oosht_logo.svg" 
+            src="/assets/icons/logos/oosht_logo.svg" 
             alt="Oosht logo" 
             width={208} 
             height={79}
@@ -219,7 +219,7 @@ const LoginForm = () => {
         <button className={styles.googleBtn} onClick={handleGoogleLogin} disabled={loading}>
           <div className={styles.googleIcon}>
             <img 
-              src="/assets/icons/google.png" 
+              src="/assets/icons/logos/google.png" 
               alt=" "
               width={18}
               height={18}

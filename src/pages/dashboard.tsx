@@ -9,7 +9,7 @@ import styles from '@/styles/Dashboard.module.css'; // Import the CSS module
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCog, faBoxOpen, faImages, faCalendarAlt } from '@fortawesome/free-solid-svg-icons';
-import FirstTimeModal from '@/components/dashboard/FirstTimeModal';
+import { FirstTimeModal } from '@/features/dashboard';
 
 // Type definitions
 interface Event {

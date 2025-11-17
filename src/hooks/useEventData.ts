@@ -11,7 +11,7 @@
 import { useState, useEffect } from 'react';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
-import { EventData, EventFormData } from '@/components/events/types';
+import { EventData, EventFormData } from '@/features/events';
 import { User } from 'firebase/auth';
 
 export const useEventData = (id: string | string[] | undefined, user: any) => {

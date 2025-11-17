@@ -1,5 +1,5 @@
 /**
- * Events Components Barrel File
+ * Events Feature Barrel File
  * 
  * This file serves as the main export point for all event-related components.
  * It re-exports components from their individual files, allowing consumers
@@ -7,9 +7,10 @@
  * creates a cleaner public API for the events module.
  */
 
-export { default as CreateEventButton } from './CreateEventButton';
-export { default as EventModal } from './EventModal';
-export { default as TabsContainer } from './TabsContainer';
+export { default as CreateEventButton } from './components/CreateEventButton';
+export { default as EventModal } from './components/EventModal';
 export { default as LiveFeedSection } from './LiveFeedSection';
+export { styles } from './styles';
 export * from './tabs';
-export * from './types'; 
+export * from './types';
+

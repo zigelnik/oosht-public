@@ -22,7 +22,7 @@ const LoadingState = ({
         <div className="logo-wrapper" style={{ width: size, height: size }}>
           <div className="spinner-ring" />
           <img
-            src="/assets/icons/oosht_o.svg"
+            src="/assets/icons/logos/oosht_o.svg"
             alt="Loading"
             className="logo"
             draggable={false}

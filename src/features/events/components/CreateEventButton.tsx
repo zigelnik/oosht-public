@@ -36,4 +36,5 @@ const CreateEventButton: React.FC<CreateEventButtonProps> = ({ onEventCreated })
   );
 };
 
-export default CreateEventButton; 
+export default CreateEventButton;
+

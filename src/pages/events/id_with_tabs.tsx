@@ -18,12 +18,7 @@ import { useEventData } from '@/hooks/useEventData';
 import { useEventForm } from '@/hooks/useEventForm';
 
 // Components
-import { styles } from '@/components/events/styles';
-import TabsContainer from '@/components/events/TabsContainer';
-import { GeneralTab, AppearanceTab, PlaceholderTab } from '@/components/events/tabs';
-
-// Types
-import { TabType } from '@/components/events/types';
+import { styles, TabsContainer, GeneralTab, AppearanceTab, PlaceholderTab, TabType } from '@/features/events';
 
 const EventPage = () => {
   const router = useRouter();

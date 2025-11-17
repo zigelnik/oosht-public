@@ -81,7 +81,7 @@ const GuestOnboarding = ({ eventName, eventType, onComplete, eventStyles, combin
           </p>
         </div>
         <div className={styles.logoContainer}>
-          <img src="/assets/icons/oosht_logo.svg" alt="Oosht" className={styles.logo} />
+          <img src="/assets/icons/logos/oosht_logo.svg" alt="Oosht" className={styles.logo} />
         </div>
       </div>
     );

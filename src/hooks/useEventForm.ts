@@ -12,7 +12,7 @@ import { useState, useRef } from 'react';
 import { doc, updateDoc, deleteDoc, collection, query, where, getDocs, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { useRouter } from 'next/router';
-import { EventData, EventFormData } from '@/components/events/types';
+import { EventData, EventFormData } from '@/features/events';
 import { User } from 'firebase/auth';
 import { deleteEventImages } from '@/utils/deleteEventImages';
 

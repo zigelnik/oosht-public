@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth'; // Adjust path if necessary
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import AppLayout from '@/components/layouts/AppLayout';
-import { CreateEventButton } from '@/components/events'; // Import the CreateEventButton component
+import { CreateEventButton } from '@/features/events';
 import { db } from '@/lib/firebaseConfig';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import Image from 'next/image';
@@ -132,7 +132,7 @@ const EventsPage: NextPage = () => {
         {/* Styled Header */}
         <div className={styles.headerContainer}>
           <Image 
-            src="/assets/illustrations/events_page_header.svg" 
+            src="/assets/illustrations/events/events_page_header.svg" 
             alt="Events Header"
             width={800}
             height={200}

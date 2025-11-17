@@ -9,8 +9,8 @@
  */
 
 import React from 'react';
-import { styles } from './styles';
-import { TabType } from './types';
+import { styles } from '../styles';
+import { TabType } from '../types';
 import tabStyles from '@/styles/EventSettings.module.css';
 
 interface TabsContainerProps {

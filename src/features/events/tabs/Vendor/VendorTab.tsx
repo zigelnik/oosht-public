@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import styles from '../styles.module.css';
+import styles from '../../styles.module.css';
 
 interface VendorInvite {
   id: string;
