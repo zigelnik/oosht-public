@@ -8,7 +8,17 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ImageCarouselProps } from './types';
 import styles from './ImageCarousel.module.css';
 
-const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, isChatHidden, imageTransitionSpeed = 2000 }: ImageCarouselProps) => {
+const ImageCarousel = ({ 
+  imagePosts, 
+  formatPostTime, 
+  eventStyles, 
+  themeStyles, 
+  isChatHidden, 
+  imageTransitionSpeed = 2000,
+  showCaptionOverlay = false,
+  showLikeCount = false,
+  isFullWidth = false
+}: ImageCarouselProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isSlideShowPaused, setIsSlideShowPaused] = useState(false);
   const [isTabVisible, setIsTabVisible] = useState(true);
@@ -198,15 +208,38 @@ const ImageCarousel = ({ imagePosts, formatPostTime, eventStyles, themeStyles, i
   };
 
   return (
-    <div className={`${styles.carouselContainer} ${isChatHidden ? styles.fullWidth : ''}`}>
+    <div className={`${styles.carouselContainer} ${(isChatHidden || isFullWidth) ? styles.fullWidth : ''}`}>
       <div className={styles.imageContainer}>
         {currentImage && (
-          <img
-            src={currentImage.imageUrl}
-            alt={`Photo by ${currentImage.guestName}`}
-            className={styles.carouselImage}
-            loading="lazy"
-          />
+          <>
+            <img
+              src={currentImage.imageUrl}
+              alt={`Photo by ${currentImage.guestName}`}
+              className={styles.carouselImage}
+              loading="lazy"
+            />
+            {showLikeCount && (
+              <div className={styles.likeBadge}>
+                <span className={styles.likeIcon}>❤️</span>
+                <span className={styles.likeCount}>{currentImage.likesCount ?? 0}</span>
+              </div>
+            )}
+          </>
+        )}
+        {currentImage && showCaptionOverlay && (
+          <div className={styles.captionOverlay}>
+            <div className={styles.captionMeta}>
+              <span className={styles.guestName}>{currentImage.guestName}</span>
+              {currentImage.createdAt && (
+                <span className={styles.captionTimestamp}>
+                  {formatPostTime(currentImage.createdAt)}
+                </span>
+              )}
+            </div>
+            {currentImage.content && (
+              <p className={styles.captionText}>{currentImage.content}</p>
+            )}
+          </div>
         )}
       </div>
     </div>

@@ -37,6 +37,15 @@ export interface EventData {
     topText?: string;
     bottomText?: string;
   };
+  useLegacyFeed?: boolean;
+}
+
+export interface PostComment {
+  id: string;
+  guestId: string;
+  guestName: string;
+  text: string;
+  createdAt: Timestamp;
 }
 
 export interface Post {
@@ -51,6 +60,9 @@ export interface Post {
   status: 'pending' | 'approved' | 'rejected' | 'hidden';
   uploaderId?: string | null; // vendor userId or null for guest
   uploaderType?: 'VENDOR_UPLOADER' | 'GUEST'; // vendor or guest
+  likesCount?: number;
+  likedBy?: string[];
+  comments?: PostComment[];
 }
 
 // Props for the ImageCarousel component
@@ -61,6 +73,9 @@ export interface ImageCarouselProps {
   themeStyles: Partial<Record<string, CSSProperties>>;
   isChatHidden?: boolean;
   imageTransitionSpeed?: number; // in milliseconds
+  showCaptionOverlay?: boolean;
+  showLikeCount?: boolean;
+  isFullWidth?: boolean;
 }
 
 // Props for the MessagesList component
@@ -96,6 +111,7 @@ export interface PostCreationModalProps {
   isAuthenticated?: boolean;
   uploadProgress?: number;
   uploadStatus?: string | null;
+  showCaptionInput?: boolean;
 }
 
 // Props for the NameSetupForm component

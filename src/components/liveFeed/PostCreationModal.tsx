@@ -28,7 +28,8 @@ const PostCreationModal = ({
   remainingPhotoPosts = Infinity,
   isAuthenticated = false,
   uploadProgress = 0,
-  uploadStatus = null
+  uploadStatus = null,
+  showCaptionInput = false
 }: PostCreationModalProps & { modalType?: 'gallery' | 'camera' }) => {
 
   if (!isOpen) return null;
@@ -298,6 +299,50 @@ const PostCreationModal = ({
                 </div>
               )}
             </div>
+            
+            {/* Caption input section */}
+            {showCaptionInput && (
+              <div style={{ marginBottom: '20px' }}>
+                <label 
+                  htmlFor="post-caption"
+                  style={{
+                    display: 'block',
+                    marginBottom: '8px',
+                    fontWeight: 600,
+                    color: '#333',
+                    textAlign: 'right'
+                  }}
+                >
+                  מה תרצו שכולם יקראו? <span style={{ color: '#999', fontWeight: 400 }}>(אופציונלי)</span>
+                </label>
+                <textarea
+                  id="post-caption"
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  rows={3}
+                  placeholder="הוסיפו ברכה קצרה (עד 50 תווים)"
+                  style={{
+                    width: '100%',
+                    borderRadius: '12px',
+                    border: '1px solid #dcdcdc',
+                    padding: '12px',
+                    fontSize: '14px',
+                    resize: 'none',
+                    direction: 'rtl',
+                    fontFamily: 'inherit'
+                  }}
+                  maxLength={50}
+                />
+                <div style={{ 
+                  textAlign: 'left',
+                  fontSize: '12px',
+                  color: '#888',
+                  marginTop: '4px'
+                }}>
+                  {newMessage.length}/50
+                </div>
+              </div>
+            )}
             
             {/* Upload progress bar */}
             {(isSending && uploadProgress > 0) && (

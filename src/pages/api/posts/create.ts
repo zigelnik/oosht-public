@@ -52,6 +52,11 @@ export default async function handler(
     return res.status(400).json({ error: 'Image posts must have imageUrl' });
   }
 
+  // Validate caption length (max 50 characters for image posts)
+  if (type === 'image' && content && content.trim().length > 50) {
+    return res.status(400).json({ error: 'Caption must be 50 characters or less' });
+  }
+
   try {
     const db = getAdminDb();
     
@@ -123,6 +128,9 @@ export default async function handler(
       status: postStatus,
       isAuthenticated: isAuthenticated || false,
       uploaderType: uploaderType || 'GUEST',
+      likesCount: 0,
+      likedBy: [],
+      comments: [],
     };
 
     if (imageUrl) {

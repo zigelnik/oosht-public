@@ -632,6 +632,7 @@ const LiveFeedPage = () => {
           presentationVideoUrl: eventData.presentationVideoUrl,
           presentationVideoEnabled: eventData.presentationVideoEnabled || false,
           presentationVideoState: eventData.presentationVideoState || 'idle',
+          useLegacyFeed: eventData.useLegacyFeed ?? false,
           designSettings: eventData.designSettings || {
             theme: 'Default',
             primaryColor: '#4CAF50',
