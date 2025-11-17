@@ -903,24 +903,16 @@ const LiveSocialFeedPage = () => {
           </div>
         </>
       ) : (
-        <div className={styles.socialPage}>
-          <div className={styles.socialInner}>
-            <div className={styles.guestFeedHeader}>
-              <h1>{event?.name}</h1>
-              <p>שדרגו את האירוע עם תמונות וברכות בזמן אמת</p>
-            </div>
-            <LiveSocialFeed
-              posts={posts.filter((post) => post.type === 'image' && post.imageUrl)}
-              guestId={guestId}
-              guestName={guestName}
-              onLike={handleLikeToggle}
-              onAddComment={handleAddComment}
-              likeBusy={likeBusy}
-              commentBusy={commentBusy}
-              formatPostTime={formatPostTime}
-            />
-          </div>
-        </div>
+        <LiveSocialFeed
+          posts={posts.filter((post) => post.type === 'image' && post.imageUrl)}
+          guestId={guestId}
+          onLike={handleLikeToggle}
+          onAddComment={handleAddComment}
+          likeBusy={likeBusy}
+          commentBusy={commentBusy}
+          formatPostTime={formatPostTime}
+          event={event}
+        />
       )}
 
       {showUploadFab && (
