@@ -96,13 +96,12 @@ const FloatingActionButton = ({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    transition: 'all 0.3s ease',
     opacity: isExpanded ? 1 : 0,
     visibility: isExpanded ? 'visible' : 'hidden',
     outline: 'none',
     WebkitTapHighlightColor: 'transparent',
     WebkitTouchCallout: 'none',
-    userSelect: 'none'
+    userSelect: 'none',
   };
 
   // Camera button style - different positioning for mobile vs desktop
@@ -111,11 +110,15 @@ const FloatingActionButton = ({
     ...(isMobile
       ? {
           // Mobile: expand downward from top-right button
-          top: isExpanded ? '90px' : '20px',
-          right: isExpanded ? '16px' : '16px',
+          top: '80px',
+          right: '20px',
           bottom: 'auto',
           left: 'auto',
-          transform: 'none',
+          // Animate from top (main button position) downward with scale
+          transform: isExpanded 
+            ? 'translateY(0) scale(1)' 
+            : 'translateY(-60px) scale(0.5)',
+          transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.3s',
         }
       : {
           // Desktop: expand upward from bottom-center button
@@ -124,6 +127,7 @@ const FloatingActionButton = ({
           top: 'auto',
           right: 'auto',
           transform: 'translateX(-50%)',
+          transition: 'all 0.3s ease',
         }),
   };
 
@@ -133,11 +137,15 @@ const FloatingActionButton = ({
     ...(isMobile
       ? {
           // Mobile: expand to the left of the button
-          top: isExpanded ? '20px' : '20px',
-          right: isExpanded ? '76px' : '16px', // 60px button width + 16px spacing
+          top: '20px',
+          right: '80px',
           bottom: 'auto',
           left: 'auto',
-          transform: 'none',
+          // Animate from right (main button position) to left with scale
+          transform: isExpanded 
+            ? 'translateX(0) scale(1)' 
+            : 'translateX(60px) scale(0.5)',
+          transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.3s',
         }
       : {
           // Desktop: expand to the right, above main button
@@ -146,6 +154,7 @@ const FloatingActionButton = ({
           top: 'auto',
           right: 'auto',
           transform: 'translateX(-50%)',
+          transition: 'all 0.3s ease',
         }),
   };
 
