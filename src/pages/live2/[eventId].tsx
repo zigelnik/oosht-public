@@ -335,8 +335,10 @@ const LiveSocialFeedPage = () => {
     return () => unsubscribe();
   }, [eventId]);
 
+  // Initialize upload queue
   useEffect(() => {
     if (!uploadQueueInitialized.current && eventId) {
+      // Initialize upload queue with upload function
       const uploadFunction = async (
         file: File,
         eventId: string,
@@ -344,159 +346,243 @@ const LiveSocialFeedPage = () => {
         onProgress?: (progress: number) => void,
         abortSignal?: AbortSignal
       ): Promise<string> => {
-        const MULTIPART_THRESHOLD = 5 * 1024 * 1024;
+        const MULTIPART_THRESHOLD = 5 * 1024 * 1024; // 5MB
+        
+        // Use multipart for files > 5MB
         if (file.size > MULTIPART_THRESHOLD) {
           return await performMultipartUpload(file, eventId, contentType, onProgress);
-        }
-
-        return await retryWithBackoff(async () => {
-          const presignRes = await fetch('/api/r2/upload-url', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contentType, eventId }),
-            signal: abortSignal,
-          });
-
-          if (!presignRes.ok) {
-            const msg = await presignRes.text().catch(() => '');
-            throw new Error(`Failed to get R2 upload URL: ${presignRes.status} ${msg}`);
-          }
-
-          const { uploadUrl, publicUrl } = await presignRes.json();
-
-          return new Promise<string>((resolve, reject) => {
-            const xhr = new XMLHttpRequest();
-
-            if (abortSignal) {
-              abortSignal.addEventListener('abort', () => {
-                xhr.abort();
-                reject(new Error('Upload aborted'));
-              });
+        } else {
+          // Use single PUT for smaller files
+          return await retryWithBackoff(async () => {
+            // Request presigned URL with retry
+            const presignRes = await fetch('/api/r2/upload-url', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contentType, eventId }),
+              signal: abortSignal,
+            });
+            
+            if (!presignRes.ok) {
+              const msg = await presignRes.text().catch(() => '');
+              throw new Error(`Failed to get R2 upload URL: ${presignRes.status} ${msg}`);
             }
-
-            xhr.upload.addEventListener('progress', (e) => {
-              if (e.lengthComputable && onProgress) {
-                onProgress((e.loaded / e.total) * 100);
+            
+            const { uploadUrl, publicUrl } = await presignRes.json();
+            
+            // Upload with progress tracking using XMLHttpRequest
+            return new Promise<string>((resolve, reject) => {
+              const xhr = new XMLHttpRequest();
+              
+              if (abortSignal) {
+                abortSignal.addEventListener('abort', () => {
+                  xhr.abort();
+                  reject(new Error('Upload aborted'));
+                });
               }
+              
+              xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable && onProgress) {
+                  onProgress((e.loaded / e.total) * 100);
+                }
+              });
+              
+              xhr.addEventListener('load', () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                  resolve(publicUrl);
+                } else {
+                  reject(new Error(`Upload failed with status ${xhr.status}`));
+                }
+              });
+              
+              xhr.addEventListener('error', () => {
+                reject(new Error('Network error during upload'));
+              });
+              
+              xhr.open('PUT', uploadUrl);
+              xhr.setRequestHeader('Content-Type', contentType);
+              xhr.send(file);
             });
-
-            xhr.addEventListener('load', () => {
-              if (xhr.status >= 200 && xhr.status < 300) {
-                resolve(publicUrl);
-              } else {
-                reject(new Error(`Upload failed with status ${xhr.status}`));
+          }, {
+            maxRetries: 3,
+            initialDelay: 1000,
+            retryable: (error) => {
+              // Retry on network errors and 5xx errors
+              if (error.message?.includes('Network') || error.message?.includes('Failed to fetch')) {
+                return true;
               }
-            });
-
-            xhr.addEventListener('error', () => {
-              reject(new Error('Network error during upload'));
-            });
-
-            xhr.open('PUT', uploadUrl);
-            xhr.setRequestHeader('Content-Type', contentType);
-            xhr.send(file);
+              if (error.status >= 500) {
+                return true;
+              }
+              return false;
+            },
           });
-        }, {
-          maxRetries: 3,
-          initialDelay: 1000,
-        });
+        }
       };
-
-      initializeUploadQueue(uploadFunction, 2);
+      
+      initializeUploadQueue(uploadFunction, 2); // Max 2 concurrent uploads
       uploadQueueInitialized.current = true;
     }
   }, [eventId]);
 
+  // Initialize NSFW detection model during idle time
   useEffect(() => {
+    // Preload model during idle periods to avoid blocking initial render
     nsfwWorker.preloadModel();
-    const loadModel = async () => {
+    
+    // Also try immediate load (non-blocking)
+    const loadNsfwModel = async () => {
       try {
-        const initialized = await initNsfwModel();
-        if (initialized) {
+        // Add a global error handler for TensorFlow errors during page load
+        const originalConsoleError = console.error;
+        const suppressedErrors = [
+          'Cannot read properties of undefined (reading',
+          'producer',
+          'Failed to compile fragment shader',
+          'WebGL warning',
+          'tensorflow',
+          'model loading failed'
+        ];
+        
+        console.error = function(...args) {
+          // Convert args to string for easier matching
+          const errorString = args.join(' ');
+          
+          // Check if this is an error we want to suppress
+          if (suppressedErrors.some(errText => errorString.includes(errText))) {
+            // Just log a simplified version to the console
+            console.warn('Suppressed TensorFlow error');
+            return;
+          }
+          
+          // Pass through other errors normally
+          originalConsoleError.apply(console, args);
+        };
+        
+        // Attempt to load the model with the enhanced error suppression
+        const modelInitialized = await initNsfwModel();
+        
+        // Restore original error handler
+        console.error = originalConsoleError;
+        
+        if (modelInitialized) {
           setNsfwModelReady(true);
         }
       } catch (err) {
-        console.warn('NSFW model load failed', err);
+        // Silently fail - model will load on first use
       }
     };
+    
+    // Load model asynchronously without blocking
+    loadNsfwModel().catch(() => {
+      // Silently fail - model will load on first use
+    });
 
-    loadModel();
-
+    // Cleanup function that runs when component unmounts
     return () => {
       nsfwWorker.terminate();
       setNsfwModelReady(false);
     };
   }, []);
 
+  // Handle file selection
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setImageError(null);
+    
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/bmp'];
+      
+      // Allowed image MIME types (static images only - no GIFs or videos)
+      const allowedTypes = [
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/webp',
+        'image/bmp'
+      ];
+      
+      // Allowed file extensions (static images only)
       const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.bmp'];
       const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
-
+      
+      // Check file type - must be a static image format
       const isValidMimeType = allowedTypes.includes(file.type.toLowerCase());
       const isValidExtension = allowedExtensions.includes(fileExtension);
-
-      if (!isValidMimeType || !isValidExtension || file.type.toLowerCase() === 'image/gif') {
-        setImageError('ניתן להעלות תמונות סטטיות בלבד (JPG, PNG, WEBP, BMP).');
+      
+      // Reject if MIME type is invalid or if it's a GIF/video
+      if (!isValidMimeType || file.type.toLowerCase() === 'image/gif' || file.type.startsWith('video/')) {
+        setImageError('.רק קבצי תמונה סטטיים מותרים (JPG, PNG, WEBP, BMP). קבצי GIF וסרטונים אינם נתמכים.');
         if (fileInputRef.current) {
           fileInputRef.current.value = '';
         }
         return;
       }
-
+      
+      // Additional check: reject files with GIF/video extensions even if MIME type is wrong
+      const rejectedExtensions = ['.gif', '.mp4', '.mov', '.avi', '.webm', '.mkv', '.flv'];
+      if (rejectedExtensions.includes(fileExtension)) {
+        setImageError('Only static image files are allowed (JPG, PNG, WEBP, BMP). GIFs and videos are not supported.');
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        return;
+      }
+      
+      // Cloudflare Images limit: 10 MiB via API
       const maxBytes = 10 * 1024 * 1024;
       if (file.size > maxBytes) {
-        setImageError('קובץ גדול מדי. מקסימום 10MB.');
+        setImageError('Image too large. Max 10 MiB for uploads.');
         if (fileInputRef.current) {
           fileInputRef.current.value = '';
         }
         return;
       }
-
+      
+      // Set loading state first, so the UI is responsive
       setIsSending(true);
+      
+      // Set the image for preview regardless of NSFW status
+      // This provides better UX while checks are happening
       setSelectedImage(file);
-
+      
+      // Create preview & dimension validation (<= 12,000 px per side)
       const reader = new FileReader();
       reader.onloadend = () => {
         const dataUrl = reader.result as string;
         const img = new Image();
         img.onload = () => {
           if (img.width > 12000 || img.height > 12000) {
-            setImageError('תמונה חורגת מהמגבלה (12000px).');
+            setImageError('Image dimensions exceed 12,000px in width or height.');
             setSelectedImage(null);
             setImagePreview(null);
             if (fileInputRef.current) fileInputRef.current.value = '';
-            setIsSending(false);
             return;
           }
           setImagePreview(dataUrl);
-          setIsSending(false);
         };
         img.src = dataUrl;
       };
       reader.readAsDataURL(file);
-
-      if (nsfwModelReady) {
-        try {
+      
+      // Ensure NSFW model is ready before checking
+      try {
+        if (nsfwModelReady) {
+          // Use worker-based check (falls back to main thread if needed)
           const nsfwCheckResult = await nsfwWorker.checkImage(file);
+          
           if (nsfwCheckResult.isNSFW) {
-            setImageError('נראה שהתמונה מכילה תוכן לא הולם.');
+            setImageError('נראה שהתמונה הזו מכילה תוכן לא הולם ולא ניתן להעלות אותה.');
             setSelectedImage(null);
             setImagePreview(null);
             if (fileInputRef.current) {
               fileInputRef.current.value = '';
             }
+          } else if (nsfwCheckResult.error) {
+            // Silently continue if check fails - don't block upload
           }
-        } catch (err) {
-          console.warn('NSFW check failed', err);
-        } finally {
-          setIsSending(false);
         }
-      } else {
+      } catch (err) {
+        // Silently continue if check fails - don't block upload
+      } finally {
         setIsSending(false);
       }
     }
@@ -511,144 +597,344 @@ const LiveSocialFeedPage = () => {
     }
   };
 
+  // Handle sending a new post
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (imageError || !selectedImage || !eventId) {
-      setImageError(prev => prev || 'יש לבחור תמונה לפני השיתוף.');
+    
+    // Prevent upload if there's an image error (NSFW detected or other validation errors)
+    if (imageError) {
       return;
     }
-
-    const senderName = guestName.trim() || profile?.name || '';
-    const senderId = guestId || user?.uid || '';
-
-    if (!senderName || !senderId) {
-      setModerationError('אנא הזינו שם לפני ההעלאה.');
+    
+    // Also prevent upload if selectedImage was cleared due to NSFW detection
+    // Check if fileInputRef has a file but selectedImage is null (indicates NSFW cleared it)
+    if (!selectedImage && fileInputRef.current?.files && fileInputRef.current.files.length > 0) {
+      setImageError('נראה שהתמונה הזו מכילה תוכן לא הולם ולא ניתן להעלות אותה.');
       return;
     }
-
-    if (!isEventManager && remainingPhotoPosts <= 0) {
-      setModerationError('הגעתם למכסת התמונות לאירוע זה.');
+    
+    setModerationError(null);
+    // Don't clear imageError here - we check it above and want to preserve NSFW errors
+    
+    // For guests (both authenticated and non-authenticated), use guestId for tracking
+    // For event managers, this won't be called since they can't post
+    const senderName = isAuthenticated && profile?.name ? profile.name : guestName;
+    const senderId = guestId; // Use guestId for all guests (set to UID for authenticated guests, UUID for non-authenticated)
+    
+    // Validate that we have content (text or image) and sender info
+    if (!eventId || (!newMessage.trim() && !selectedImage) || !senderName.trim() || !senderId) {
       return;
     }
-
+    
+    // Client-side quota check for UX (server will enforce)
+    if (!isEventManager && selectedImage && remainingPhotoPosts <= 0) {
+      setModerationError('You have reached the maximum number of photo posts allowed.');
+      return;
+    }
+    
     // Validate caption length (max 50 characters)
     if (newMessage.trim().length > 50) {
       setModerationError('הברכה חייבת להיות עד 50 תווים.');
       return;
     }
-
+    
+    // Check for profanity in the message and sender name (only if profanity filter is enabled)
     if (event?.profanityFilterEnabled !== false && newMessage.trim()) {
       const messageModeration = moderateContent(newMessage.trim());
       if (!messageModeration.isClean) {
-        setModerationError('הטקסט מכיל מילים לא הולמות.');
+        setModerationError('Your message contains inappropriate content. Please revise and try again.');
         return;
       }
     }
-
+    
+    if (event?.profanityFilterEnabled !== false) {
+      const nameModeration = moderateContent(senderName.trim());
+      if (!nameModeration.isClean) {
+        setModerationError('Your name contains inappropriate content. Please change your name and try again.');
+        return;
+      }
+    }
+    
     setIsSending(true);
     setUploadProgress(0);
     setUploadStatus(null);
-
+    
     try {
-      const MULTIPART_THRESHOLD = 5 * 1024 * 1024;
-      const useMultipart = selectedImage.size > MULTIPART_THRESHOLD;
+      let postType = 'text';
       let imageUrl: string | null = null;
-
-      if (useMultipart) {
-        setUploadStatus('מתחיל העלאה...');
-        imageUrl = await performMultipartUpload(
-          selectedImage,
-          eventId as string,
-          selectedImage.type,
-          (progress) => setUploadProgress(progress)
-        );
-      } else {
-        setUploadStatus('מתחיל העלאה...');
-        imageUrl = await retryWithBackoff(async () => {
-          const presignRes = await fetch('/api/r2/upload-url', {
+      
+      // If we have an image, upload via Cloudflare R2
+      if (selectedImage) {
+        try {
+          postType = 'image';
+          
+          // Determine if we should use multipart upload (>5MB)
+          const MULTIPART_THRESHOLD = 5 * 1024 * 1024; // 5MB
+          const useMultipart = selectedImage.size > MULTIPART_THRESHOLD;
+          
+          if (useMultipart) {
+            // Use multipart upload for large files
+            setUploadStatus('מתחיל העלאה...');
+            imageUrl = await retryWithBackoff(
+              async () => {
+                return await performMultipartUpload(
+                  selectedImage,
+                  eventId as string,
+                  selectedImage.type,
+                  (progress) => {
+                    setUploadProgress(progress);
+                    if (progress < 10) {
+                      setUploadStatus('מתחיל העלאה...');
+                    } else if (progress < 90) {
+                      setUploadStatus(`מעלה... ${Math.round(progress)}%`);
+                    } else {
+                      setUploadStatus('מסיים העלאה...');
+                    }
+                  }
+                );
+              },
+              {
+                maxRetries: 3,
+                initialDelay: 1000,
+                retryable: (error, attempt = 0) => {
+                  const isRetryable = error.message?.includes('Network') || 
+                                     error.message?.includes('timeout') ||
+                                     error.message?.includes('Failed to');
+                  if (isRetryable) {
+                    setUploadStatus(`מנסה שוב... (ניסיון ${attempt + 1}/3)`);
+                  }
+                  return isRetryable;
+                },
+              }
+            );
+          } else {
+            // Use single PUT for smaller files with retry and progress
+            setUploadStatus('מתחיל העלאה...');
+            imageUrl = await retryWithBackoff(
+              async () => {
+                // Request presigned URL with retry
+                const presignRes = await retryWithBackoff(
+                  async () => {
+                    const res = await fetch('/api/r2/upload-url', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ contentType: selectedImage.type, eventId }),
+                    });
+                    
+                    if (!res.ok) {
+                      const msg = await res.text().catch(() => '');
+                      throw new Error(`Failed to get upload URL: ${res.status} ${msg}`);
+                    }
+                    
+                    return res.json();
+                  },
+                  {
+                    maxRetries: 3,
+                    initialDelay: 1000,
+                  }
+                );
+                
+                const { uploadUrl, publicUrl } = presignRes;
+                
+                // Upload with progress tracking using XMLHttpRequest
+                return new Promise<string>((resolve, reject) => {
+                  const xhr = new XMLHttpRequest();
+                  
+                  xhr.upload.addEventListener('progress', (e) => {
+                    if (e.lengthComputable) {
+                      const progress = (e.loaded / e.total) * 100;
+                      setUploadProgress(progress);
+                      if (progress < 90) {
+                        setUploadStatus(`מעלה... ${Math.round(progress)}%`);
+                      } else {
+                        setUploadStatus('מסיים העלאה...');
+                      }
+                    }
+                  });
+                  
+                  xhr.addEventListener('load', () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                      setUploadProgress(100);
+                      setUploadStatus('העלאה הושלמה');
+                      resolve(publicUrl);
+                    } else {
+                      reject(new Error(`Upload failed with status ${xhr.status}`));
+                    }
+                  });
+                  
+                  xhr.addEventListener('error', () => {
+                    reject(new Error('Network error during upload'));
+                  });
+                  
+                  xhr.addEventListener('abort', () => {
+                    reject(new Error('Upload aborted'));
+                  });
+                  
+                  xhr.open('PUT', uploadUrl);
+                  xhr.setRequestHeader('Content-Type', selectedImage.type);
+                  xhr.send(selectedImage);
+                });
+              },
+              {
+                maxRetries: 3,
+                initialDelay: 1000,
+                retryable: (error, attempt = 0) => {
+                  const isRetryable = error.message?.includes('Network') || 
+                                     error.message?.includes('timeout') ||
+                                     error.message?.includes('Failed to') ||
+                                     error.message?.includes('status 5');
+                  if (isRetryable) {
+                    setUploadStatus(`מנסה שוב... (ניסיון ${attempt + 1}/3)`);
+                    setUploadProgress(0);
+                  }
+                  return isRetryable;
+                },
+              }
+            );
+          }
+          
+          setUploadProgress(100);
+          setUploadStatus(null);
+        } catch (err: any) {
+          console.error('Error uploading image:', err);
+          
+          // Categorize errors for user-friendly messages
+          let errorMessage = 'נכשל בהעלאת התמונה. אנא נסה שוב.';
+          if (err.message?.includes('Network') || err.message?.includes('timeout')) {
+            errorMessage = 'שגיאת רשת. אנא בדוק את החיבור ונסה שוב.';
+          } else if (err.message?.includes('status 4')) {
+            errorMessage = 'שגיאה בהעלאה. אנא נסה שוב.';
+          } else if (err.message?.includes('status 5')) {
+            errorMessage = 'שגיאת שרת. אנא נסה שוב בעוד כמה רגעים.';
+          }
+          
+          startTransition(() => {
+            setImageError(errorMessage);
+          });
+          setUploadProgress(0);
+          setUploadStatus(null);
+          setIsSending(false);
+          return;
+        }
+      }
+      
+      // Determine uploader type and ID
+      // TODO: In future, check eventMemberships to determine if user is a VENDOR_UPLOADER
+      // For now, authenticated users are treated as guests unless they're vendors
+      const uploaderType = isAuthenticated ? 'GUEST' : 'GUEST'; // Will be 'VENDOR_UPLOADER' if user has VENDOR_UPLOADER role
+      const uploaderId = isAuthenticated ? user?.uid || null : null;
+      
+      // Create post via API route with server-side quota validation and batch writes
+      const createPostResponse = await retryWithBackoff(
+        async () => {
+          const res = await fetch('/api/posts/create', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contentType: selectedImage.type, eventId }),
+            body: JSON.stringify({
+              eventId: eventId,
+              guestId: senderId,
+              content: newMessage.trim(),
+              imageUrl: imageUrl,
+              type: postType,
+              guestName: senderName.trim(),
+              isAuthenticated: isAuthenticated,
+              userId: isAuthenticated ? user?.uid : null,
+              uploaderType: uploaderType,
+              uploaderId: uploaderId
+            })
           });
-
-          if (!presignRes.ok) {
-            const msg = await presignRes.text().catch(() => '');
-            throw new Error(`Failed to get upload URL: ${presignRes.status} ${msg}`);
+          
+          if (!res.ok) {
+            const errorData = await res.json().catch(() => ({ error: 'Unknown error' }));
+            const error = new Error(errorData.error || 'Failed to create post');
+            (error as any).status = res.status;
+            throw error;
           }
-
-          const { uploadUrl, publicUrl } = await presignRes.json();
-
-          await new Promise<void>((resolve, reject) => {
-            const xhr = new XMLHttpRequest();
-
-            xhr.upload.addEventListener('progress', (e) => {
-              if (e.lengthComputable) {
-                const progress = (e.loaded / e.total) * 100;
-                setUploadProgress(progress);
-                if (progress < 90) {
-                  setUploadStatus(`מעלה... ${Math.round(progress)}%`);
-                } else {
-                  setUploadStatus('מסיים העלאה...');
-                }
-              }
-            });
-
-            xhr.addEventListener('load', () => {
-              if (xhr.status >= 200 && xhr.status < 300) {
-                resolve();
-              } else {
-                reject(new Error(`Upload failed with status ${xhr.status}`));
-              }
-            });
-
-            xhr.addEventListener('error', () => reject(new Error('Network error during upload')));
-            xhr.addEventListener('abort', () => reject(new Error('Upload aborted')));
-
-            xhr.open('PUT', uploadUrl);
-            xhr.setRequestHeader('Content-Type', selectedImage.type);
-            xhr.send(selectedImage);
-          });
-
-          return publicUrl;
-        }, {
-          maxRetries: 3,
+          
+          return res;
+        },
+        {
+          maxRetries: 2, // Fewer retries for post creation
           initialDelay: 1000,
-        });
-      }
-
-      const createPostResponse = await fetch('/api/posts/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          eventId,
-          guestId: senderId,
-          content: newMessage.trim(),
-          imageUrl,
-          type: 'image',
-          guestName: senderName,
-          isAuthenticated,
-          userId: isAuthenticated ? user?.uid : null,
-          uploaderType: 'GUEST',
-          uploaderId: isAuthenticated ? user?.uid : null,
-        }),
-      });
+          retryable: (error: any) => {
+            // Only retry on 5xx errors or network errors
+            return error.status >= 500 || error.message?.includes('Network') || error.message?.includes('Failed to fetch');
+          },
+        }
+      );
 
       if (!createPostResponse.ok) {
-        const errorData = await createPostResponse.json().catch(() => ({ error: 'Failed to create post' }));
-        throw new Error(errorData.error || 'Failed to create post');
+        const errorData = await createPostResponse.json().catch(() => ({ error: 'Unknown error' }));
+        
+        // Error messages are non-critical updates
+        startTransition(() => {
+          if (createPostResponse.status === 429) {
+            // Quota exceeded
+            setModerationError(errorData.error || 'You have reached the maximum number of posts allowed.');
+          } else if (createPostResponse.status === 400) {
+            // Validation error
+            setModerationError(errorData.error || 'Invalid post data. Please check your input.');
+          } else {
+            // Server error
+            setModerationError('Failed to send message. Please try again.');
+            console.error('Error creating post:', errorData);
+          }
+        });
+        setIsSending(false);
+        return;
       }
 
+      const result = await createPostResponse.json();
+      const createdPost = result.post;
+      
+      // Show notification if post is pending approval (non-critical update)
+      if (createdPost.status === 'pending') {
+        const moderationMessage = postType === 'image' 
+          ? "התמונה נשלחה וממתינה לאישור מהמנהל."
+          : "ההודעה נשלחה וממתינה לאישור מהמנהל.";
+        startTransition(() => {
+          setModerationError(moderationMessage);
+          // Wait 3 seconds before clearing the moderation message to ensure it's seen
+          setTimeout(() => {
+            startTransition(() => setModerationError(null));
+          }, 3000);
+        });
+      }
+      
+      // Clear input fields (non-critical update)
       startTransition(() => {
         setNewMessage('');
-        clearSelectedImage();
-        setModerationError(null);
+        clearSelectedImage(); // This will also clear imageError
         setUploadProgress(0);
         setUploadStatus(null);
       });
+      
     } catch (err: any) {
-      console.error('Error sending post:', err);
-      setModerationError(err.message || 'נכשל בשליחת ההודעה.');
+      console.error('Error sending message:', err);
+      
+      // Enhanced error handling
+      if (err.status === 429) {
+        startTransition(() => {
+          setModerationError('הגעת למגבלת ההודעות המותרות.');
+        });
+      } else if (err.status === 400) {
+        startTransition(() => {
+          setModerationError('נתונים לא תקינים. אנא בדוק את הקלט ונסה שוב.');
+        });
+      } else if (err.status >= 500) {
+        startTransition(() => {
+          setModerationError('שגיאת שרת. אנא נסה שוב בעוד כמה רגעים.');
+        });
+      } else {
+        startTransition(() => {
+          setError('נכשל בשליחת ההודעה. אנא נסה שוב.');
+        });
+      }
+      
+      startTransition(() => {
+        setUploadProgress(0);
+        setUploadStatus(null);
+      });
     } finally {
       setIsSending(false);
     }

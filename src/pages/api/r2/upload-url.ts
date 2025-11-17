@@ -41,12 +41,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   }
 
   try {
-    const { eventId, uploadType, eventDate } = req.body as { 
+    const { contentType, eventId, uploadType, eventDate } = req.body as { 
       contentType?: string; 
       eventId?: string; 
       uploadType?: string;
       eventDate?: string;
     };
+    
+    // Determine file extension from content type
+    let extension = 'jpg'; // default
+    if (contentType) {
+      if (contentType.includes('png')) {
+        extension = 'png';
+      } else if (contentType.includes('webp')) {
+        extension = 'webp';
+      } else if (contentType.includes('gif')) {
+        extension = 'gif';
+      } else if (contentType.includes('bmp')) {
+        extension = 'bmp';
+      } else if (contentType.includes('jpeg') || contentType.includes('jpg')) {
+        extension = 'jpg';
+      } else if (contentType.includes('mp4')) {
+        extension = 'mp4';
+      } else if (contentType.includes('mov')) {
+        extension = 'mov';
+      } else if (contentType.includes('webm')) {
+        extension = 'webm';
+      }
+    }
     
     // Construct path based on upload type
     let folderPath = eventId || 'general';
@@ -63,11 +85,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       folderPath = baseIncludesOosht 
         ? `${eventId}/${dateStr}/video`
         : `${eventId}/${dateStr}/video`;
+      // For videos, ensure extension is video format
+      if (!['mp4', 'mov', 'webm'].includes(extension)) {
+        extension = 'mp4'; // default for videos
+      }
     }
     
-    const key = `${folderPath}/${uuidv4()}.mp4`;
+    const key = `${folderPath}/${new Date().toISOString().slice(0, 10)}/${uuidv4()}.${extension}`;
 
-    const putCommand = new PutObjectCommand({ Bucket: bucket, Key: key });
+    const putCommand = new PutObjectCommand({ 
+      Bucket: bucket, 
+      Key: key,
+      ContentType: contentType || 'image/jpeg'
+    });
 
     const uploadUrl = await getSignedUrl(s3Client, putCommand, { expiresIn: 60 * 15 }); // 15 minutes
 

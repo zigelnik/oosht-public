@@ -55,13 +55,35 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(400).json({ error: 'Invalid file size' });
     }
 
+    // Determine file extension from content type
+    let extension = 'jpg'; // default
+    if (contentType) {
+      if (contentType.includes('png')) {
+        extension = 'png';
+      } else if (contentType.includes('webp')) {
+        extension = 'webp';
+      } else if (contentType.includes('gif')) {
+        extension = 'gif';
+      } else if (contentType.includes('bmp')) {
+        extension = 'bmp';
+      } else if (contentType.includes('jpeg') || contentType.includes('jpg')) {
+        extension = 'jpg';
+      } else if (contentType.includes('mp4')) {
+        extension = 'mp4';
+      } else if (contentType.includes('mov')) {
+        extension = 'mov';
+      } else if (contentType.includes('webm')) {
+        extension = 'webm';
+      }
+    }
+
     // Construct path based on upload type (vendor or general)
     let folderPath = eventId || 'general';
     if (uploadType === 'vendor' && eventId) {
       folderPath = `${eventId}/vendor`;
     }
 
-    const objectKey = `${folderPath}/${new Date().toISOString().slice(0, 10)}/${uuidv4()}`;
+    const objectKey = `${folderPath}/${new Date().toISOString().slice(0, 10)}/${uuidv4()}.${extension}`;
 
     // Create multipart upload
     const createMultipartCommand = new CreateMultipartUploadCommand({
