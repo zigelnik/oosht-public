@@ -23,6 +23,7 @@ export interface EventData {
   imageTransitionSpeed?: number; // in milliseconds
   profanityFilterEnabled?: boolean;
   galleryUploadDisabled?: boolean; // When true, guests can only use camera (default: true)
+  imageCommentsDisabled?: boolean; // When true, guests cannot comment on images (default: false)
   presentationVideoUrl?: string; // R2 URL of uploaded video
   presentationVideoEnabled?: boolean; // Toggle to enable/disable video feature
   presentationVideoState?: 'idle' | 'ready' | 'playing' | 'paused'; // Current playback state

@@ -231,6 +231,7 @@ const LiveSocialFeedPage = () => {
           imageTransitionSpeed: eventData.imageTransitionSpeed ?? 2000,
           profanityFilterEnabled: eventData.profanityFilterEnabled !== undefined ? eventData.profanityFilterEnabled : true,
           galleryUploadDisabled: eventData.galleryUploadDisabled !== undefined ? eventData.galleryUploadDisabled : true,
+          imageCommentsDisabled: eventData.imageCommentsDisabled !== undefined ? eventData.imageCommentsDisabled : false,
           presentationVideoUrl: eventData.presentationVideoUrl,
           presentationVideoEnabled: eventData.presentationVideoEnabled || false,
           presentationVideoState: eventData.presentationVideoState || 'idle',
@@ -1019,6 +1020,10 @@ const LiveSocialFeedPage = () => {
   };
 
   const handleAddComment = async (postId: string, text: string) => {
+    // Prevent comments if disabled
+    if (event?.imageCommentsDisabled) {
+      return;
+    }
     if (!guestId || !guestName) {
       setModerationError('אנא הזינו שם לפני כתיבת תגובה.');
       return;

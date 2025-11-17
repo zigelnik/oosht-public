@@ -3,8 +3,8 @@
  * 
  * This component provides functionality for event managers to moderate posts.
  * It includes:
- * - A toggle to enable/disable text post approval requirements
  * - A toggle to enable/disable image upload approval requirements
+ * - A toggle to disable comments on images
  * - A real-time list of ALL pending posts (vendor and guest) awaiting approval
  * - Functions to approve or reject posts with thumbnails
  * 
@@ -33,13 +33,13 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const [postToReject, setPostToReject] = useState<Post | null>(null);
   const [isRejecting, setIsRejecting] = useState(false);
 
-  // Toggle the moderation setting for text posts
-  const handleToggleModeration = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Toggle the image comments disabled setting
+  const handleToggleImageCommentsDisabled = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const { checked } = e.target;
     // Update local form state to reflect immediately in the UI
     handleInputChange({
       target: {
-        name: 'moderationEnabled',
+        name: 'imageCommentsDisabled',
         value: checked,
       },
     } as unknown as React.ChangeEvent<HTMLInputElement>);
@@ -48,10 +48,10 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
     try {
       if (event?.id) {
         const eventRef = doc(db, 'events', event.id);
-        await updateDoc(eventRef, { moderationEnabled: checked });
+        await updateDoc(eventRef, { imageCommentsDisabled: checked });
       }
     } catch (err) {
-      // console.error('Error updating moderation setting:', err);
+      // console.error('Error updating image comments disabled setting:', err);
     }
   };
 
@@ -271,7 +271,6 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   };
 
   // Derived state
-  const moderationEnabled = formData?.moderationEnabled ?? event?.moderationEnabled ?? false;
   const imageModerationEnabled = formData?.imageModerationEnabled ?? event?.imageModerationEnabled ?? false;
   const vendorModerationEnabled = formData?.vendorModerationEnabled ?? event?.vendorModerationEnabled ?? true; // Default to true (require approval)
   const maxTextPostsPerGuest = formData?.maxTextPostsPerGuest ?? event?.maxTextPostsPerGuest ?? 5;
@@ -279,6 +278,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const imageTransitionSpeed = formData?.imageTransitionSpeed ?? event?.imageTransitionSpeed ?? 2000;
   const profanityFilterEnabled = formData?.profanityFilterEnabled ?? event?.profanityFilterEnabled ?? true;
   const galleryUploadDisabled = formData?.galleryUploadDisabled ?? event?.galleryUploadDisabled ?? true; // Default to true (gallery disabled by default)
+  const imageCommentsDisabled = formData?.imageCommentsDisabled ?? event?.imageCommentsDisabled ?? false; // Default to false (comments enabled by default)
 
   // Handle limit changes
   const handleLimitChange = async (field: 'maxTextPostsPerGuest' | 'maxPhotoPostsPerGuest', value: number) => {
@@ -591,42 +591,6 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
 
   return (
     <div style={containerStyle}>
-      {/* Text Posts Moderation Toggle */}
-      <div style={sectionStyle}>
-        <div style={toggleContainerStyle}>
-          <div style={toggleStyle}>
-            <input
-              type="checkbox"
-              style={toggleInputStyle}
-              checked={moderationEnabled}
-              onChange={handleToggleModeration}
-              id="moderationToggle"
-            />
-            <label 
-              htmlFor="moderationToggle" 
-              style={{ 
-                position: 'absolute', 
-                top: 0, 
-                left: 0, 
-                right: 0, 
-                bottom: 0, 
-                cursor: 'pointer' 
-              }}
-            >
-              <span style={toggleSliderStyle(moderationEnabled)}>
-                <span style={sliderBeforeStyle(moderationEnabled)}></span>
-              </span>
-            </label>
-          </div>
-          <div onClick={() => document.getElementById('moderationToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right', flex: 1, fontFamily: 'Assistant, sans-serif' }}>
-            <strong style={{ fontFamily: 'Assistant, sans-serif' }}>הפעל אישור הודעות טקסט</strong>
-            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>
-              לחיצה על כפתור זה תאפשר לאשר הודעות טקסט ידנית לפני שהם עולות לממשק
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Image Uploads Moderation Toggle */}
       <div style={sectionStyle}>
         <div style={toggleContainerStyle}>
@@ -770,6 +734,44 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
               {galleryUploadDisabled 
                 ? 'אורחים יוכלו להעלות תמונות רק באמצעות מצלמה (לא מגלריה)'
                 : 'אורחים יוכלו להעלות תמונות גם מגלריה וגם באמצעות מצלמה'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Image Comments Disabled Toggle */}
+      <div style={sectionStyle}>
+        <div style={toggleContainerStyle}>
+          <div style={toggleStyle}>
+            <input
+              type="checkbox"
+              style={toggleInputStyle}
+              checked={imageCommentsDisabled}
+              onChange={handleToggleImageCommentsDisabled}
+              id="imageCommentsDisabledToggle"
+            />
+            <label 
+              htmlFor="imageCommentsDisabledToggle" 
+              style={{ 
+                position: 'absolute', 
+                top: 0, 
+                left: 0, 
+                right: 0, 
+                bottom: 0, 
+                cursor: 'pointer' 
+              }}
+            >
+              <span style={toggleSliderStyle(imageCommentsDisabled)}>
+                <span style={sliderBeforeStyle(imageCommentsDisabled)}></span>
+              </span>
+            </label>
+          </div>
+          <div onClick={() => document.getElementById('imageCommentsDisabledToggle')?.click()} style={{ cursor: 'pointer', textAlign: 'right', flex: 1, fontFamily: 'Assistant, sans-serif' }}>
+            <strong style={{ fontFamily: 'Assistant, sans-serif' }}>השבת תגובות על תמונות</strong>
+            <p style={{ margin: '5px 0 0', fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>
+              {imageCommentsDisabled 
+                ? 'אורחים לא יוכלו להגיב על תמונות'
+                : 'אורחים יוכלו להגיב על תמונות'}
             </p>
           </div>
         </div>

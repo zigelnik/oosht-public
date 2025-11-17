@@ -159,6 +159,7 @@ const LiveSocialFeed = ({
                   }))
                 }
                 event={event}
+                commentsDisabled={event?.imageCommentsDisabled ?? false}
               />
             );
           })

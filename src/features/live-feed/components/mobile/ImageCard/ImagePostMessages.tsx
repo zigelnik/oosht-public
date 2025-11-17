@@ -11,6 +11,7 @@ interface ImagePostMessagesProps {
   onCommentSubmit: () => void;
   formatPostTime: (timestamp: Timestamp) => string;
   commentBusy: boolean;
+  commentsDisabled?: boolean; // When true, hide comment form
 }
 
 const ImagePostMessages: React.FC<ImagePostMessagesProps> = ({
@@ -21,6 +22,7 @@ const ImagePostMessages: React.FC<ImagePostMessagesProps> = ({
   onCommentSubmit,
   formatPostTime,
   commentBusy,
+  commentsDisabled = false,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const hasComments = comments && comments.length > 0;
@@ -28,6 +30,10 @@ const ImagePostMessages: React.FC<ImagePostMessagesProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Prevent submission if comments are disabled
+    if (commentsDisabled) {
+      return;
+    }
     if (commentInput.trim() && !commentBusy) {
       onCommentSubmit();
     }
@@ -65,30 +71,32 @@ const ImagePostMessages: React.FC<ImagePostMessagesProps> = ({
         </button>
       )}
 
-      {!hasComments && (
+      {!hasComments && !commentsDisabled && (
         <div className={styles.emptyComments}>
           <span>היו הראשונים להגיב</span>
         </div>
       )}
 
-      <form className={styles.commentForm} onSubmit={handleSubmit}>
-        <input
-          className={styles.commentInput}
-          type="text"
-          placeholder="הוסף תגובה..."
-          value={commentInput}
-          onChange={(e) => onCommentInputChange(e.target.value)}
-          maxLength={300}
-          disabled={commentBusy}
-        />
-        <button
-          className={styles.commentSubmit}
-          type="submit"
-          disabled={commentBusy || !commentInput.trim()}
-        >
-          פרסם
-        </button>
-      </form>
+      {!commentsDisabled && (
+        <form className={styles.commentForm} onSubmit={handleSubmit}>
+          <input
+            className={styles.commentInput}
+            type="text"
+            placeholder="הוסף תגובה..."
+            value={commentInput}
+            onChange={(e) => onCommentInputChange(e.target.value)}
+            maxLength={300}
+            disabled={commentBusy}
+          />
+          <button
+            className={styles.commentSubmit}
+            type="submit"
+            disabled={commentBusy || !commentInput.trim()}
+          >
+            פרסם
+          </button>
+        </form>
+      )}
     </div>
   );
 };

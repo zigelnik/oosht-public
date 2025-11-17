@@ -18,6 +18,7 @@ interface ImageCardProps {
   commentInput: string;
   onCommentInputChange: (value: string) => void;
   event?: EventData | null;
+  commentsDisabled?: boolean;
 }
 
 const ImageCard: React.FC<ImageCardProps> = ({
@@ -32,6 +33,7 @@ const ImageCard: React.FC<ImageCardProps> = ({
   commentInput,
   onCommentInputChange,
   event,
+  commentsDisabled = false,
 }) => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -243,6 +245,7 @@ const ImageCard: React.FC<ImageCardProps> = ({
         onCommentSubmit={handleCommentSubmit}
         formatPostTime={formatPostTime}
         commentBusy={commentBusy}
+        commentsDisabled={commentsDisabled}
       />
 
       {/* Share Modal */}
