@@ -5,6 +5,7 @@
  */
 import React from 'react';
 import { PostCreationModalProps } from '../../../types';
+import styles from './PostCreationModal.module.css';
 
 const PostCreationModal = ({
   isOpen,
@@ -29,10 +30,20 @@ const PostCreationModal = ({
   isAuthenticated = false,
   uploadProgress = 0,
   uploadStatus = null,
-  showCaptionInput = false
+  showCaptionInput = false,
+  onCancelUpload
 }: PostCreationModalProps & { modalType?: 'gallery' | 'camera' }) => {
 
   if (!isOpen) return null;
+
+  // Handle modal close with upload cancellation
+  const handleClose = () => {
+    // If upload is in progress, cancel it
+    if (isSending && onCancelUpload) {
+      onCancelUpload();
+    }
+    onClose();
+  };
 
   // Check if guest has reached photo post limit (for photo modals)
   const hasReachedPhotoLimit = !isAuthenticated && remainingPhotoPosts <= 0;
@@ -95,22 +106,15 @@ const PostCreationModal = ({
   };
 
   return (
-    <div style={modalOverlayStyle} onClick={onClose}>
-      <div style={modalContentStyle} onClick={e => e.stopPropagation()}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h3 style={{ margin: 0, fontSize: '20px', fontWeight: '600', color: '#333' }}>
+    <div className={styles.modalOverlay} onClick={handleClose}>
+      <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
+        <div className={styles.modalHeader}>
+          <h3 className={styles.modalTitle}>
             {getModalTitle()}
           </h3>
           <button 
-            onClick={onClose}
-            style={{ 
-              background: 'none', 
-              border: 'none', 
-              fontSize: '24px', 
-              cursor: 'pointer',
-              color: '#666',
-              padding: '4px'
-            }}
+            onClick={handleClose}
+            className={styles.closeButton}
             aria-label="Close modal"
           >
             ×
@@ -118,49 +122,35 @@ const PostCreationModal = ({
         </div>
 
         <div>
-          <p style={{ 
-            margin: '0 0 15px', 
-            fontWeight: '500', 
-            color: '#555',
-            textAlign: 'right',
-            fontSize: '14px'
-          }}>
+          <p className={styles.publisherInfo}>
             מפרסם בתור: {guestName}
           </p>
 
           {/* Show remaining photo posts counter for guests */}
           {!isAuthenticated && (
-            <div style={{
-              margin: '0 0 15px',
-              fontSize: '14px',
-              textAlign: 'right',
-              fontWeight: '500',
-              backgroundColor: '#5a3d99',
-              padding: '10px 15px',
-              borderRadius: '8px'
-            }}>
+            <div className={styles.remainingPostsCounter}>
               {remainingPhotoPosts > 0 ? (
                 <>
-                  <span style={{ color: 'white' }}>נותרו </span>
-                  <span style={{ color: '#f4066b', fontWeight: '700' }}>{remainingPhotoPosts}</span>
-                  <span style={{ color: 'white' }}> תמונות להעלות</span>
+                  <span className={styles.remainingPostsText}>נותרו </span>
+                  <span className={styles.remainingPostsNumber}>{remainingPhotoPosts}</span>
+                  <span className={styles.remainingPostsText}> תמונות להעלות</span>
                 </>
               ) : (
-                <span style={{ color: '#e74c3c', fontWeight: '600' }}>הגעת למגבלת התמונות</span>
+                <span className={styles.remainingPostsLimit}>הגעת למגבלת התמונות</span>
               )}
             </div>
           )}
           
-          <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
+          <form onSubmit={onSubmit} className={styles.form}>
             {/* Image upload section */}
-            <div style={{ marginBottom: '20px' }}>
-              <div style={{ marginBottom: '15px' }}>
+            <div className={styles.imageUploadSection}>
+              <div className={styles.uploadButtonContainer}>
                 <input
                   type="file"
                   onChange={handleImageSelect}
                   accept="image/jpeg,image/jpg,image/png,image/webp,image/bmp"
                   ref={fileInputRef}
-                  style={{ display: 'none' }}
+                  className={styles.fileInput}
                   id="image-upload"
                 />
                 
@@ -170,18 +160,10 @@ const PostCreationModal = ({
                     type="button"
                     onClick={handleCameraCapture}
                     disabled={hasReachedPhotoLimit}
+                    className={styles.uploadButton}
                     style={{
                       ...combinedStyles.buttonStyle,
                       backgroundColor: '#f4066b',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      borderRadius: '12px',
-                      padding: '12px 20px',
-                      fontSize: '16px',
-                      opacity: hasReachedPhotoLimit ? 0.6 : 1,
-                      cursor: hasReachedPhotoLimit ? 'not-allowed' : 'pointer'
                     }}
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -195,18 +177,10 @@ const PostCreationModal = ({
                     type="button"
                     onClick={handleGalleryUpload}
                     disabled={hasReachedPhotoLimit}
+                    className={styles.uploadButton}
                     style={{
                       ...combinedStyles.buttonStyle,
                       backgroundColor: '#f4066b',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      borderRadius: '12px',
-                      padding: '12px 20px',
-                      fontSize: '16px',
-                      opacity: hasReachedPhotoLimit ? 0.6 : 1,
-                      cursor: hasReachedPhotoLimit ? 'not-allowed' : 'pointer'
                     }}
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -219,17 +193,10 @@ const PostCreationModal = ({
                 ) : (
                   <label 
                     htmlFor="image-upload" 
+                    className={styles.uploadButton}
                     style={{
                       ...combinedStyles.buttonStyle,
                       backgroundColor: '#f4066b',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      cursor: 'pointer',
-                      borderRadius: '12px',
-                      padding: '12px 20px',
-                      fontSize: '16px'
                     }}
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -243,44 +210,16 @@ const PostCreationModal = ({
               </div>
               
               {imagePreview && (
-                <div style={{ 
-                  marginTop: '15px', 
-                  position: 'relative',
-                  borderRadius: '12px',
-                  overflow: 'hidden',
-                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
-                }}>
+                <div className={styles.imagePreviewContainer}>
                   <img 
                     src={imagePreview} 
                     alt="Preview" 
-                    style={{ 
-                      maxWidth: '100%', 
-                      maxHeight: '250px', 
-                      width: '100%',
-                      objectFit: 'cover',
-                      display: 'block' 
-                    }} 
+                    className={styles.imagePreview}
                   />
                   <button
                     type="button"
                     onClick={clearSelectedImage}
-                    style={{
-                      position: 'absolute',
-                      top: '10px',
-                      left: '10px',
-                      backgroundColor: 'rgba(0,0,0,0.7)',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '50%',
-                      width: '32px',
-                      height: '32px',
-                      cursor: 'pointer',
-                      fontSize: '18px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      transition: 'all 0.3s ease'
-                    }}
+                    className={styles.removeImageButton}
                     aria-label="Remove image"
                   >
                     ×
@@ -291,18 +230,12 @@ const PostCreationModal = ({
             
             {/* Caption input section */}
             {showCaptionInput && (
-              <div style={{ marginBottom: '20px' }}>
+              <div className={styles.captionSection}>
                 <label 
                   htmlFor="post-caption"
-                  style={{
-                    display: 'block',
-                    marginBottom: '8px',
-                    fontWeight: 600,
-                    color: '#333',
-                    textAlign: 'right'
-                  }}
+                  className={styles.captionLabel}
                 >
-                  מה תרצו שכולם יקראו? <span style={{ color: '#999', fontWeight: 400 }}>(אופציונלי)</span>
+                  מה תרצו לאחל? <span className={styles.captionLabelOptional}>(אופציונלי)</span>
                 </label>
                 <textarea
                   id="post-caption"
@@ -310,24 +243,10 @@ const PostCreationModal = ({
                   onChange={(e) => setNewMessage(e.target.value)}
                   rows={3}
                   placeholder="הוסיפו ברכה קצרה (עד 50 תווים)"
-                  style={{
-                    width: '100%',
-                    borderRadius: '12px',
-                    border: '1px solid #dcdcdc',
-                    padding: '12px',
-                    fontSize: '14px',
-                    resize: 'none',
-                    direction: 'rtl',
-                    fontFamily: 'inherit'
-                  }}
+                  className={styles.captionTextarea}
                   maxLength={50}
                 />
-                <div style={{ 
-                  textAlign: 'left',
-                  fontSize: '12px',
-                  color: '#888',
-                  marginTop: '4px'
-                }}>
+                <div className={styles.captionCharCount}>
                   {newMessage.length}/50
                 </div>
               </div>
@@ -335,96 +254,39 @@ const PostCreationModal = ({
             
             {/* Upload progress bar */}
             {(isSending && uploadProgress > 0) && (
-              <div style={{ 
-                marginBottom: '20px',
-                backgroundColor: '#f3f4f6',
-                borderRadius: '8px',
-                padding: '12px',
-              }}>
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '8px',
-                  fontSize: '14px',
-                  fontWeight: '500',
-                  color: '#333',
-                }}>
+              <div className={styles.progressContainer}>
+                <div className={styles.progressHeader}>
                   <span>{uploadStatus || `מעלה... ${Math.round(uploadProgress)}%`}</span>
                   <span>{Math.round(uploadProgress)}%</span>
                 </div>
-                <div style={{
-                  width: '100%',
-                  height: '8px',
-                  backgroundColor: '#e5e7eb',
-                  borderRadius: '4px',
-                  overflow: 'hidden',
-                }}>
-                  <div style={{
-                    width: `${uploadProgress}%`,
-                    height: '100%',
-                    backgroundColor: '#f4066b',
-                    transition: 'width 0.3s ease',
-                    borderRadius: '4px',
-                  }} />
+                <div className={styles.progressBarContainer}>
+                  <div 
+                    className={styles.progressBar}
+                    style={{ width: `${uploadProgress}%` }}
+                  />
                 </div>
               </div>
             )}
             
             {/* Error messages */}
             {(moderationError || imageError) && (
-              <div style={{ 
-                color: '#e74c3c', 
-                marginBottom: '20px',
-                backgroundColor: '#fef2f2',
-                padding: '12px',
-                borderRadius: '8px',
-                fontSize: '14px',
-                textAlign: 'right',
-                border: '1px solid #fecaca'
-              }}>
+              <div className={styles.errorMessage}>
                 {moderationError || imageError}
               </div>
             )}
             
-            <div style={{ 
-              display: 'flex', 
-              justifyContent: 'center', 
-              gap: '12px',
-              marginTop: '10px'
-            }}>
+            <div className={styles.buttonContainer}>
               <button 
                 type="submit" 
                 disabled={isSending || !(selectedImage || imagePreview) || hasReachedPhotoLimit || !!imageError}
-                style={{
-                  backgroundColor: '#f4066b',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '12px',
-                  padding: '12px 24px',
-                  fontSize: '16px',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease',
-                  opacity: (isSending || !(selectedImage || imagePreview) || hasReachedPhotoLimit || !!imageError) ? 0.6 : 1
-                }}
+                className={styles.submitButton}
               >
                 {isSending ? 'שולח...' : hasReachedPhotoLimit ? 'הגעת למגבלה' : imageError ? 'תמונה לא תקינה' : 'שלח'}
               </button>
               <button
                 type="button"
-                onClick={onClose}
-                style={{
-                  padding: '12px 24px',
-                  border: '2px solid #e0e0e0',
-                  borderRadius: '12px',
-                  backgroundColor: 'white',
-                  cursor: 'pointer',
-                  fontSize: '16px',
-                  color: '#666',
-                  fontWeight: '500',
-                  transition: 'all 0.3s ease'
-                }}
+                onClick={handleClose}
+                className={styles.cancelButton}
               >
                 ביטול
               </button>

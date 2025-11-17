@@ -113,6 +113,7 @@ export interface PostCreationModalProps {
   uploadProgress?: number;
   uploadStatus?: string | null;
   showCaptionInput?: boolean;
+  onCancelUpload?: () => void;
 }
 
 // Props for the NameSetupForm component

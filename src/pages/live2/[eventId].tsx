@@ -32,7 +32,7 @@ import { moderateContent } from '@/utils/profanityFilter';
 import { nsfwWorker } from '@/utils/nsfwWorker';
 import { initNsfwModel } from '@/utils/nsfwCheck';
 import { retryWithBackoff } from '@/utils/retry';
-import { performMultipartUpload } from '@/utils/multipartUpload';
+import { performMultipartUpload, initiateMultipartUpload, uploadAllParts, completeMultipartUpload, abortMultipartUpload } from '@/utils/multipartUpload';
 import { initializeUploadQueue } from '@/utils/uploadQueue';
 
 import styles from '../live/[eventId].module.css';
@@ -84,6 +84,9 @@ const LiveSocialFeedPage = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadQueueInitialized = useRef(false);
+  const activeUploadXHR = useRef<XMLHttpRequest | null>(null);
+  const activeMultipartAbortController = useRef<AbortController | null>(null);
+  const activeMultipartUploadId = useRef<{ uploadId: string; objectKey: string } | null>(null);
 
   useEffect(() => {
     if (!router.isReady || fallbackTriggered.current) return;
@@ -676,28 +679,97 @@ const LiveSocialFeedPage = () => {
           if (useMultipart) {
             // Use multipart upload for large files
             setUploadStatus('מתחיל העלאה...');
+            // Create abort controller for multipart upload
+            const abortController = new AbortController();
+            activeMultipartAbortController.current = abortController;
+            
             imageUrl = await retryWithBackoff(
               async () => {
-                return await performMultipartUpload(
+                // Check if cancelled before starting
+                if (abortController.signal.aborted) {
+                  throw new Error('Upload aborted');
+                }
+                
+                // Initiate multipart upload and track uploadId/objectKey
+                setUploadProgress(5);
+                const initResponse = await initiateMultipartUpload(
                   selectedImage,
                   eventId as string,
-                  selectedImage.type,
-                  (progress) => {
-                    setUploadProgress(progress);
-                    if (progress < 10) {
-                      setUploadStatus('מתחיל העלאה...');
-                    } else if (progress < 90) {
-                      setUploadStatus(`מעלה... ${Math.round(progress)}%`);
-                    } else {
-                      setUploadStatus('מסיים העלאה...');
-                    }
-                  }
+                  selectedImage.type
                 );
+                
+                // Store upload info for cancellation
+                activeMultipartUploadId.current = {
+                  uploadId: initResponse.uploadId,
+                  objectKey: initResponse.objectKey
+                };
+                
+                // Check if cancelled after initiation
+                if (abortController.signal.aborted) {
+                  await abortMultipartUpload(initResponse.uploadId, initResponse.objectKey);
+                  activeMultipartUploadId.current = null;
+                  throw new Error('Upload aborted');
+                }
+                
+                try {
+                  // Upload all parts
+                  setUploadProgress(10);
+                  const parts = await uploadAllParts(
+                    selectedImage,
+                    initResponse.parts,
+                    (progress) => {
+                      // Check if cancelled during progress
+                      if (abortController.signal.aborted) {
+                        return;
+                      }
+                      // Map 10-90% to part upload progress
+                      const overallProgress = 10 + (progress * 0.8);
+                      setUploadProgress(overallProgress);
+                      if (overallProgress < 10) {
+                        setUploadStatus('מתחיל העלאה...');
+                      } else if (overallProgress < 90) {
+                        setUploadStatus(`מעלה... ${Math.round(overallProgress)}%`);
+                      } else {
+                        setUploadStatus('מסיים העלאה...');
+                      }
+                    }
+                  );
+                  
+                  // Check if cancelled before completion
+                  if (abortController.signal.aborted) {
+                    await abortMultipartUpload(initResponse.uploadId, initResponse.objectKey);
+                    activeMultipartUploadId.current = null;
+                    throw new Error('Upload aborted');
+                  }
+                  
+                  // Complete multipart upload
+                  setUploadProgress(90);
+                  const completeResponse = await completeMultipartUpload(
+                    initResponse.uploadId,
+                    initResponse.objectKey,
+                    parts
+                  );
+                  
+                  setUploadProgress(100);
+                  activeMultipartUploadId.current = null;
+                  return completeResponse.publicUrl;
+                } catch (error: any) {
+                  // Abort on failure (unless already aborted)
+                  if (!abortController.signal.aborted && activeMultipartUploadId.current) {
+                    await abortMultipartUpload(initResponse.uploadId, initResponse.objectKey);
+                  }
+                  activeMultipartUploadId.current = null;
+                  throw error;
+                }
               },
               {
                 maxRetries: 3,
                 initialDelay: 1000,
                 retryable: (error, attempt = 0) => {
+                  // Don't retry if aborted
+                  if (abortController.signal.aborted) {
+                    return false;
+                  }
                   const isRetryable = error.message?.includes('Network') || 
                                      error.message?.includes('timeout') ||
                                      error.message?.includes('Failed to');
@@ -708,6 +780,10 @@ const LiveSocialFeedPage = () => {
                 },
               }
             );
+            
+            // Clear abort controller on success
+            activeMultipartAbortController.current = null;
+            activeMultipartUploadId.current = null;
           } else {
             // Use single PUT for smaller files with retry and progress
             setUploadStatus('מתחיל העלאה...');
@@ -740,6 +816,8 @@ const LiveSocialFeedPage = () => {
                 // Upload with progress tracking using XMLHttpRequest
                 return new Promise<string>((resolve, reject) => {
                   const xhr = new XMLHttpRequest();
+                  // Store XHR instance for cancellation
+                  activeUploadXHR.current = xhr;
                   
                   xhr.upload.addEventListener('progress', (e) => {
                     if (e.lengthComputable) {
@@ -754,6 +832,7 @@ const LiveSocialFeedPage = () => {
                   });
                   
                   xhr.addEventListener('load', () => {
+                    activeUploadXHR.current = null; // Clear on completion
                     if (xhr.status >= 200 && xhr.status < 300) {
                       setUploadProgress(100);
                       setUploadStatus('העלאה הושלמה');
@@ -764,10 +843,12 @@ const LiveSocialFeedPage = () => {
                   });
                   
                   xhr.addEventListener('error', () => {
+                    activeUploadXHR.current = null; // Clear on error
                     reject(new Error('Network error during upload'));
                   });
                   
                   xhr.addEventListener('abort', () => {
+                    activeUploadXHR.current = null; // Clear on abort
                     reject(new Error('Upload aborted'));
                   });
                   
@@ -796,7 +877,17 @@ const LiveSocialFeedPage = () => {
           
           setUploadProgress(100);
           setUploadStatus(null);
+          // Clear upload refs on success
+          activeUploadXHR.current = null;
+          activeMultipartAbortController.current = null;
+          activeMultipartUploadId.current = null;
         } catch (err: any) {
+          // Clear upload refs on error (unless aborted)
+          if (!err.message?.includes('aborted')) {
+            activeUploadXHR.current = null;
+            activeMultipartAbortController.current = null;
+            activeMultipartUploadId.current = null;
+          }
           console.error('Error uploading image:', err);
           
           // Categorize errors for user-friendly messages
@@ -908,6 +999,10 @@ const LiveSocialFeedPage = () => {
         clearSelectedImage(); // This will also clear imageError
         setUploadProgress(0);
         setUploadStatus(null);
+        // Clear upload refs
+        activeUploadXHR.current = null;
+        activeMultipartAbortController.current = null;
+        activeMultipartUploadId.current = null;
       });
       
     } catch (err: any) {
@@ -935,6 +1030,10 @@ const LiveSocialFeedPage = () => {
       startTransition(() => {
         setUploadProgress(0);
         setUploadStatus(null);
+        // Clear upload refs on error
+        activeUploadXHR.current = null;
+        activeMultipartAbortController.current = null;
+        activeMultipartUploadId.current = null;
       });
     } finally {
       setIsSending(false);
@@ -946,6 +1045,42 @@ const LiveSocialFeedPage = () => {
     if (!moderationError && !imageError) {
       setIsModalOpen(false);
     }
+  };
+
+  // Cancel active upload
+  const handleCancelUpload = async () => {
+    // Cancel single PUT upload
+    if (activeUploadXHR.current) {
+      activeUploadXHR.current.abort();
+      activeUploadXHR.current = null;
+    }
+    
+    // Cancel multipart upload
+    if (activeMultipartAbortController.current) {
+      activeMultipartAbortController.current.abort();
+      
+      // Abort multipart upload on server if uploadId exists
+      if (activeMultipartUploadId.current) {
+        try {
+          await abortMultipartUpload(
+            activeMultipartUploadId.current.uploadId,
+            activeMultipartUploadId.current.objectKey
+          );
+        } catch (error) {
+          console.warn('Failed to abort multipart upload on server:', error);
+        }
+        activeMultipartUploadId.current = null;
+      }
+      
+      activeMultipartAbortController.current = null;
+    }
+    
+    // Reset upload state
+    setIsSending(false);
+    setUploadProgress(0);
+    setUploadStatus(null);
+    setImageError(null);
+    setModerationError(null);
   };
 
   const openModal = (type: 'gallery' | 'camera') => {
@@ -1237,6 +1372,7 @@ const LiveSocialFeedPage = () => {
         uploadStatus={uploadStatus}
         modalType={modalType}
         showCaptionInput
+        onCancelUpload={handleCancelUpload}
       />
     </>
   );

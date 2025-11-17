@@ -1,0 +1,289 @@
+/* PostCreationModal Styles */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(5px);
+  font-family: 'Assistant', sans-serif;
+}
+
+.modalContent {
+  background-color: white;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  border-radius: 16px;
+  padding: 24px;
+  width: 90%;
+  max-width: 500px;
+  position: relative;
+  direction: rtl;
+  font-family: 'Assistant', sans-serif;
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.modalTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #333;
+  font-family: 'Assistant', sans-serif;
+}
+
+.closeButton {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #666;
+  padding: 4px;
+  font-family: 'Assistant', sans-serif;
+}
+
+.publisherInfo {
+  margin: 0 0 15px;
+  font-weight: 500;
+  color: #555;
+  text-align: right;
+  font-size: 14px;
+  font-family: 'Assistant', sans-serif;
+}
+
+.remainingPostsCounter {
+  margin: 0 0 15px;
+  font-size: 14px;
+  text-align: right;
+  font-weight: 500;
+  background-color: #5a3d99;
+  padding: 10px 15px;
+  border-radius: 8px;
+  font-family: 'Assistant', sans-serif;
+}
+
+.remainingPostsText {
+  color: white;
+  font-family: 'Assistant', sans-serif;
+}
+
+.remainingPostsNumber {
+  color: #f4066b;
+  font-weight: 700;
+  font-family: 'Assistant', sans-serif;
+}
+
+.remainingPostsLimit {
+  color: #e74c3c;
+  font-weight: 600;
+  font-family: 'Assistant', sans-serif;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  font-family: 'Assistant', sans-serif;
+}
+
+.imageUploadSection {
+  margin-bottom: 20px;
+}
+
+.uploadButtonContainer {
+  margin-bottom: 15px;
+}
+
+.fileInput {
+  display: none;
+}
+
+.uploadButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 16px;
+  font-family: 'Assistant', sans-serif;
+}
+
+.uploadButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.imagePreviewContainer {
+  margin-top: 15px;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.imagePreview {
+  max-width: 100%;
+  max-height: 180px;
+  width: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.removeImageButton {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background-color: rgba(0, 0, 0, 0.7);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  font-family: 'Assistant', sans-serif;
+}
+
+.removeImageButton:hover {
+  background-color: rgba(0, 0, 0, 0.9);
+}
+
+.captionSection {
+  margin-bottom: 20px;
+}
+
+.captionLabel {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #333;
+  text-align: right;
+  font-family: 'Assistant', sans-serif;
+}
+
+.captionLabelOptional {
+  color: #999;
+  font-weight: 400;
+  font-family: 'Assistant', sans-serif;
+}
+
+.captionTextarea {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #dcdcdc;
+  padding: 12px;
+  font-size: 14px;
+  resize: none;
+  direction: rtl;
+  font-family: 'Assistant', sans-serif;
+}
+
+.captionCharCount {
+  text-align: left;
+  font-size: 12px;
+  color: #888;
+  margin-top: 4px;
+  font-family: 'Assistant', sans-serif;
+}
+
+.progressContainer {
+  margin-bottom: 20px;
+  background-color: #f3f4f6;
+  border-radius: 8px;
+  padding: 12px;
+  font-family: 'Assistant', sans-serif;
+}
+
+.progressHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  font-family: 'Assistant', sans-serif;
+}
+
+.progressBarContainer {
+  width: 100%;
+  height: 8px;
+  background-color: #e5e7eb;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  background-color: #f4066b;
+  transition: width 0.3s ease;
+  border-radius: 4px;
+}
+
+.errorMessage {
+  color: #e74c3c;
+  margin-bottom: 20px;
+  background-color: #fef2f2;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: right;
+  border: 1px solid #fecaca;
+  font-family: 'Assistant', sans-serif;
+}
+
+.buttonContainer {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.submitButton {
+  background-color: #f4066b;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 24px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: 'Assistant', sans-serif;
+}
+
+.submitButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cancelButton {
+  padding: 12px 24px;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  background-color: white;
+  cursor: pointer;
+  font-size: 16px;
+  color: #666;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  font-family: 'Assistant', sans-serif;
+}
+
+.cancelButton:hover {
+  background-color: #f5f5f5;
+}
+
