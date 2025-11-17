@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { EventData, Post, PostComment } from './types';
+import { EventData, Post } from './types';
+import ImageCard from './ImageCard';
 import styles from './LiveSocialFeed.module.css';
 import { Timestamp } from 'firebase/firestore';
 
@@ -24,7 +25,6 @@ const LiveSocialFeed = ({
   formatPostTime,
   event
 }: LiveSocialFeedProps) => {
-  const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({});
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [isMobile, setIsMobile] = useState(false);
 
@@ -59,60 +59,10 @@ const LiveSocialFeed = ({
     return `ה${eventType} של ${eventName}`;
   };
 
-  const toggleComments = (postId: string) => {
-    setExpandedComments((prev) => ({
-      ...prev,
-      [postId]: !prev[postId],
-    }));
-  };
-
-  const handleCommentSubmit = async (postId: string) => {
-    const text = commentInputs[postId]?.trim();
-    if (!text) return;
+  const handleCommentSubmit = async (postId: string, text: string) => {
+    if (!text.trim()) return;
     await onAddComment(postId, text);
     setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
-  };
-
-  const renderComments = (comments: PostComment[] = [], postId: string) => {
-    if (!comments.length) {
-      return (
-        <div className={styles.emptyState}>
-          היו הראשונים להגיב
-        </div>
-      );
-    }
-
-    const isExpanded = expandedComments[postId];
-    const commentsToShow = isExpanded ? comments : comments.slice(-2);
-
-    return (
-      <>
-        <div className={styles.commentsList}>
-          {commentsToShow.map((comment) => (
-            <div key={comment.id} className={styles.commentItem}>
-              <div className={styles.commentMeta}>
-                <span>{comment.guestName}</span>
-                {comment.createdAt && (
-                  <span>
-                    {formatPostTime(comment.createdAt)}
-                  </span>
-                )}
-              </div>
-              <div className={styles.commentText}>{comment.text}</div>
-            </div>
-          ))}
-        </div>
-        {comments.length > 2 && (
-          <button
-            className={styles.commentsButton}
-            onClick={() => toggleComments(postId)}
-            type="button"
-          >
-            {isExpanded ? 'הראה פחות' : `ראה את כל ${comments.length} התגובות`}
-          </button>
-        )}
-      </>
-    );
   };
 
   const totalPosts = visiblePosts.length;
@@ -191,72 +141,25 @@ const LiveSocialFeed = ({
           visiblePosts.map((post) => {
             const liked = Boolean(post.likedBy?.includes(guestId));
             return (
-              <article key={post.id} className={styles.postCard}>
-                <div className={styles.cardImageWrapper}>
-                  <img src={post.imageUrl} alt={post.guestName} loading="lazy" />
-                  <div className={styles.cardOverlay}>
-                    <div>
-                      <div className={styles.cardGuest}>{post.guestName}</div>
-                      {post.createdAt && (
-                        <div className={styles.cardTimestamp}>{formatPostTime(post.createdAt)}</div>
-                      )}
-                    </div>
-                    <div className={styles.cardLikeBadge}>❤️ {post.likesCount ?? 0}</div>
-                  </div>
-                </div>
-
-                {post.content && (
-                  <p className={styles.caption}>{post.content}</p>
-                )}
-
-                <div className={styles.actions}>
-                  <button
-                    className={`${styles.likeButton} ${liked ? styles.liked : ''}`}
-                    onClick={() => onLike(post.id)}
-                    disabled={likeBusy[post.id]}
-                    type="button"
-                  >
-                    {liked ? 'נאהב' : 'אהבתי'}
-                    <span>{post.likesCount ?? 0}</span>
-                  </button>
-                  <button
-                    className={styles.commentsButton}
-                    onClick={() => toggleComments(post.id)}
-                    type="button"
-                  >
-                    תגובות ({post.comments?.length ?? 0})
-                  </button>
-                </div>
-
-                <div className={styles.commentsSection}>
-                  {renderComments(post.comments, post.id)}
-                  <div className={styles.commentForm}>
-                    <input
-                      className={styles.commentInput}
-                      placeholder="כתבו תגובה..."
-                      value={commentInputs[post.id] || ''}
-                      onChange={(e) =>
-                        setCommentInputs((prev) => ({
-                          ...prev,
-                          [post.id]: e.target.value,
-                        }))
-                      }
-                      maxLength={300}
-                    />
-                    <button
-                      className={styles.commentSubmit}
-                      onClick={() => handleCommentSubmit(post.id)}
-                      disabled={
-                        commentBusy[post.id] ||
-                        !commentInputs[post.id]?.trim()
-                      }
-                      type="button"
-                    >
-                      שלח
-                    </button>
-                  </div>
-                </div>
-              </article>
+              <ImageCard
+                key={post.id}
+                post={post}
+                guestId={guestId}
+                liked={liked}
+                onLike={() => onLike(post.id)}
+                onAddComment={(text) => handleCommentSubmit(post.id, text)}
+                likeBusy={likeBusy[post.id] || false}
+                commentBusy={commentBusy[post.id] || false}
+                formatPostTime={formatPostTime}
+                commentInput={commentInputs[post.id] || ''}
+                onCommentInputChange={(value) =>
+                  setCommentInputs((prev) => ({
+                    ...prev,
+                    [post.id]: value,
+                  }))
+                }
+                event={event}
+              />
             );
           })
         )}

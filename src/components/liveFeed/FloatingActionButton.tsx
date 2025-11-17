@@ -1,9 +1,9 @@
 /**
  * Floating Action Button component displayed on the live feed page.
- * An expandable circular button fixed at the bottom-center of the screen 
- * that shows gallery and camera options when clicked.
+ * On mobile: positioned at top-right, camera expands downward, gallery expands left.
+ * On desktop: positioned at bottom-center, expands upward.
  */
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 interface FloatingActionButtonProps {
   onGalleryUpload: () => void;
@@ -19,6 +19,18 @@ const FloatingActionButton = ({
   galleryUploadDisabled = true // Default to true (gallery disabled by default)
 }: FloatingActionButtonProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   const toggleExpanded = () => {
     setIsExpanded(!isExpanded);
@@ -32,11 +44,24 @@ const FloatingActionButton = ({
   // Determine if gallery should be shown (when galleryUploadDisabled is false)
   const showGallery = galleryUploadDisabled === false;
 
-  // Main button style
+  // Main button style - different positioning for mobile vs desktop
   const mainButtonStyle: React.CSSProperties = {
     position: 'fixed',
-    bottom: '40px',
-    left: '50%',
+    ...(isMobile
+      ? {
+          top: '20px',
+          right: '16px',
+          bottom: 'auto',
+          left: 'auto',
+          transform: 'none',
+        }
+      : {
+          bottom: '40px',
+          left: '50%',
+          top: 'auto',
+          right: 'auto',
+          transform: 'translateX(-50%)',
+        }),
     width: '60px',
     height: '60px',
     backgroundColor: 'transparent',
@@ -49,7 +74,6 @@ const FloatingActionButton = ({
     alignItems: 'center',
     justifyContent: 'center',
     transition: 'all 0.3s ease',
-    transform: 'translateX(-50%)',
     outline: 'none',
     WebkitTapHighlightColor: 'transparent',
     WebkitTouchCallout: 'none',
@@ -59,7 +83,6 @@ const FloatingActionButton = ({
   // Option button base style
   const optionButtonStyle: React.CSSProperties = {
     position: 'fixed',
-    left: '50%',
     width: '50px',
     height: '50px',
     borderRadius: '50%',
@@ -82,20 +105,48 @@ const FloatingActionButton = ({
     userSelect: 'none'
   };
 
-  // Camera button style (positioned to the left, above main button, or centered if gallery is disabled)
+  // Camera button style - different positioning for mobile vs desktop
   const cameraButtonStyle: React.CSSProperties = {
     ...optionButtonStyle,
-    bottom: isExpanded ? '110px' : '30px',
-    left: isExpanded ? (showGallery ? 'calc(50% - 40px)' : '50%') : '50%',
-    transform: 'translateX(-50%)'
+    ...(isMobile
+      ? {
+          // Mobile: expand downward from top-right button
+          top: isExpanded ? '90px' : '20px',
+          right: isExpanded ? '16px' : '16px',
+          bottom: 'auto',
+          left: 'auto',
+          transform: 'none',
+        }
+      : {
+          // Desktop: expand upward from bottom-center button
+          bottom: isExpanded ? '110px' : '30px',
+          left: isExpanded ? (showGallery ? 'calc(50% - 40px)' : '50%') : '50%',
+          top: 'auto',
+          right: 'auto',
+          transform: 'translateX(-50%)',
+        }),
   };
 
-  // Gallery button style (positioned to the right, above main button)
+  // Gallery button style - different positioning for mobile vs desktop
   const galleryButtonStyle: React.CSSProperties = {
     ...optionButtonStyle,
-    bottom: isExpanded ? '110px' : '30px',
-    left: isExpanded ? 'calc(50% + 40px)' : '50%',
-    transform: 'translateX(-50%)'
+    ...(isMobile
+      ? {
+          // Mobile: expand to the left of the button
+          top: isExpanded ? '20px' : '20px',
+          right: isExpanded ? '76px' : '16px', // 60px button width + 16px spacing
+          bottom: 'auto',
+          left: 'auto',
+          transform: 'none',
+        }
+      : {
+          // Desktop: expand to the right, above main button
+          bottom: isExpanded ? '110px' : '30px',
+          left: isExpanded ? 'calc(50% + 40px)' : '50%',
+          top: 'auto',
+          right: 'auto',
+          transform: 'translateX(-50%)',
+        }),
   };
 
   return (

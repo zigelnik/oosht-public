@@ -1,0 +1,61 @@
+.likeButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 8px;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  color: #262626;
+  outline: none;
+}
+
+.likeButton:hover:not(:disabled) {
+  opacity: 0.7;
+  transform: scale(1.05);
+}
+
+.likeButton:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.likeButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.likeButton.liked {
+  color: #ed4956;
+}
+
+.heartIcon {
+  width: 24px;
+  height: 24px;
+  transition: transform 0.2s ease;
+}
+
+.likeButton.liked .heartIcon {
+  animation: heartBeat 0.3s ease;
+}
+
+@keyframes heartBeat {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.likesCount {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 18px;
+  color: inherit;
+  user-select: none;
+}
+

@@ -1,0 +1,134 @@
+.commentsSection {
+  padding: 0 16px 16px;
+  direction: rtl;
+}
+
+.commentsList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.commentsList::-webkit-scrollbar {
+  width: 4px;
+}
+
+.commentsList::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.commentsList::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 2px;
+}
+
+.commentItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.commentContent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  line-height: 1.4;
+}
+
+.commentAuthor {
+  font-weight: 600;
+  font-size: 14px;
+  color: #262626;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.commentText {
+  font-size: 14px;
+  color: #262626;
+  word-wrap: break-word;
+  flex: 1;
+}
+
+.commentTime {
+  font-size: 12px;
+  color: #8e8e8e;
+  padding-right: 4px;
+  margin-top: 2px;
+}
+
+.viewMoreButton {
+  background: none;
+  border: none;
+  color: #8e8e8e;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 0;
+  margin-bottom: 8px;
+  text-align: right;
+  transition: color 0.2s ease;
+}
+
+.viewMoreButton:hover {
+  color: #262626;
+}
+
+.emptyComments {
+  padding: 16px 0;
+  text-align: center;
+  color: #8e8e8e;
+  font-size: 14px;
+}
+
+.commentForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #efefef;
+  margin-top: 8px;
+}
+
+.commentInput {
+  flex: 1;
+  border: none;
+  background: none;
+  font-size: 14px;
+  color: #262626;
+  padding: 8px 0;
+  outline: none;
+  direction: rtl;
+}
+
+.commentInput::placeholder {
+  color: #8e8e8e;
+}
+
+.commentSubmit {
+  background: none;
+  border: none;
+  color: #0095f6;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 8px;
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
+.commentSubmit:not(:disabled) {
+  opacity: 1;
+}
+
+.commentSubmit:not(:disabled):hover {
+  opacity: 0.7;
+}
+
+.commentSubmit:disabled {
+  cursor: not-allowed;
+}
+
