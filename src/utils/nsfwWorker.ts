@@ -1,78 +1,20 @@
 /**
- * NSFW Worker Manager
+ * NSFW Detection Manager
  * 
- * Singleton that manages Web Worker for NSFW detection.
- * Falls back to main-thread detection if workers are not supported.
+ * Singleton that manages NSFW image detection.
+ * Currently uses main-thread detection due to TensorFlow.js/WebGL limitations
+ * with Web Workers. The manager provides a clean API and handles model preloading
+ * during idle time for better performance.
  */
 
 import { checkFileForNSFW, NSFWCheckResult } from './nsfwCheck';
 
-interface WorkerMessage {
-  type: 'INIT' | 'CLASSIFY' | 'INIT_COMPLETE' | 'INIT_ERROR' | 'CLASSIFY_RESULT' | 'CLASSIFY_ERROR';
-  requestId?: string;
-  data?: any;
-  result?: NSFWCheckResult;
-  error?: string;
-}
-
 class NSFWWorkerManager {
-  private worker: Worker | null = null;
-  private workerReady = false;
-  private workerInitializing = false;
-  private pendingRequests = new Map<string, {
-    resolve: (result: NSFWCheckResult) => void;
-    reject: (error: Error) => void;
-  }>();
-  private useWorker = false;
-  private initPromise: Promise<void> | null = null;
-
-  /**
-   * Initialize the worker (called during idle time)
-   */
-  async init(): Promise<void> {
-    if (this.initPromise) {
-      return this.initPromise;
-    }
-
-    this.initPromise = new Promise(async (resolve, reject) => {
-      // Check if Web Workers are supported
-      if (typeof Worker === 'undefined') {
-        this.useWorker = false;
-        resolve();
-        return;
-      }
-
-      try {
-        // Try to create worker
-        // Note: In Next.js, workers need to be in public folder and loaded differently
-        // For now, we'll use a fallback approach
-        this.useWorker = false; // Disable worker for now due to TensorFlow/WebGL limitations
-        resolve();
-      } catch (error) {
-        console.warn('Failed to initialize NSFW worker, falling back to main thread:', error);
-        this.useWorker = false;
-        resolve();
-      }
-    });
-
-    return this.initPromise;
-  }
-
-  /**
-   * Check if worker is available and ready
-   */
-  isWorkerAvailable(): boolean {
-    return this.useWorker && this.workerReady && this.worker !== null;
-  }
-
   /**
    * Check an image file for NSFW content
-   * Falls back to main-thread check if worker is not available
+   * Uses main-thread detection (Web Workers disabled due to TensorFlow.js/WebGL limitations)
    */
   async checkImage(file: File): Promise<NSFWCheckResult> {
-    // Always use main-thread check for now
-    // Web Workers have limitations with TensorFlow.js/WebGL
-    // The main optimization is using requestIdleCallback for model loading
     return await checkFileForNSFW(file);
   }
 
@@ -104,18 +46,12 @@ class NSFWWorkerManager {
   }
 
   /**
-   * Cleanup worker
+   * Cleanup (no-op since we're not using workers)
    */
   terminate(): void {
-    if (this.worker) {
-      this.worker.terminate();
-      this.worker = null;
-      this.workerReady = false;
-    }
-    this.pendingRequests.clear();
+    // No cleanup needed for main-thread detection
   }
 }
 
 // Export singleton instance
 export const nsfwWorker = new NSFWWorkerManager();
-

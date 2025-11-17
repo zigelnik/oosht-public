@@ -21,9 +21,9 @@ import {
   serverTimestamp
 } from 'firebase/firestore';
 import { isEventVendor } from '@/utils/eventMemberships';
-import LoadingState from '@/components/LoadingState';
+import { LoadingState } from '@/features/ui';
 import Link from 'next/link';
-import VendorNav from '@/components/vendor/VendorNav';
+import { VendorNav } from '@/features/auth';
 
 interface EventData {
   id: string;

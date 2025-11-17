@@ -20,7 +20,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { EventData, Post, formatPostTime } from '@/features/live-feed';
 import { LiveSocialFeed, GuestOnboarding, FloatingActionButton, PostCreationModal } from '@/features/live-feed/components/mobile';
 import { ImageCarousel } from '@/features/live-feed/components/desktop';
-import LoadingState from '@/components/LoadingState';
+import { LoadingState } from '@/features/ui';
 import {
   MAX_IMAGE_SIZE,
   getThemeStyles,

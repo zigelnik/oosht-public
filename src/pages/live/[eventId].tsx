@@ -48,7 +48,7 @@ import { ImageCarousel, MessagesList, VideoPlayer, VideoReadyState } from '@/fea
 import { PostCreationModal, FloatingActionButton, GuestOnboarding } from '@/features/live-feed/components/mobile';
 import NameSetupForm from '@/features/live-feed/components/mobile/GuestOnboarding/NameSetupForm';
 import styles from './[eventId].module.css';
-import LoadingState from '@/components/LoadingState';
+import { LoadingState } from '@/features/ui';
 
 export const dynamic = 'force-dynamic';
 

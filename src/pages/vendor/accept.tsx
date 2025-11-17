@@ -9,7 +9,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/hooks/useAuth';
 import Link from 'next/link';
-import LoadingState from '@/components/LoadingState';
+import { LoadingState } from '@/features/ui';
 
 export default function VendorAcceptPage() {
   const router = useRouter();

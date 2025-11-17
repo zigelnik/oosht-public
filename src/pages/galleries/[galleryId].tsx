@@ -12,7 +12,7 @@ import Head from 'next/head';
 import { collection, query, where, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebaseConfig';
 import { Post, EventData } from '@/features/live-feed';
-import LoadingState from '@/components/LoadingState';
+import { LoadingState } from '@/features/ui';
 import styles from './[galleryId].module.css';
 
 export const dynamic = 'force-dynamic';

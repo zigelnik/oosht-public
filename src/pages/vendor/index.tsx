@@ -11,7 +11,7 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp, collection, query, where, getDocs } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebaseConfig';
 import { useAuth } from '@/hooks/useAuth';
-import VendorNav from '@/components/vendor/VendorNav';
+import { VendorNav } from '@/features/auth';
 
 interface VendorEvent {
   id: string;
