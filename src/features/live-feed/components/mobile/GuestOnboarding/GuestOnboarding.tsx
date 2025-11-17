@@ -198,8 +198,7 @@ const GuestOnboarding = ({ eventName, eventType, onComplete, eventStyles, combin
                 <br />
                 <p>עד <strong style={{ color: '#ff066c' }}>{maxPhotoPostsPerGuest}</strong> תמונות להעלאה</p>
                 <br />
-                <p>עד <strong style={{ color: '#ff066c' }}>{maxTextPostsPerGuest}</strong> הודעות לשליחה</p>
-                <br />
+             
                 <p>תיהנו, תשתתפו, תיצרו רגעים בלתי נשכחים!</p>
               </div>
             </div>

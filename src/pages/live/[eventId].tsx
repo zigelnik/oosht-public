@@ -920,25 +920,54 @@ const LiveFeedPage = () => {
       };
       reader.readAsDataURL(file);
       
-      // Ensure NSFW model is ready before checking
+      // Always run NSFW check - it will wait for model to be ready
       try {
-        if (nsfwModelReady) {
-          // Use worker-based check (falls back to main thread if needed)
-          const nsfwCheckResult = await nsfwWorker.checkImage(file);
-          
-          if (nsfwCheckResult.isNSFW) {
-            setImageError('נראה שהתמונה הזו מכילה תוכן לא הולם ולא ניתן להעלות אותה.');
+        // Use worker-based check (falls back to main thread if needed)
+        // This will wait for the model to be ready (up to 2 seconds)
+        const nsfwCheckResult = await nsfwWorker.checkImage(file);
+        
+        if (nsfwCheckResult.isNSFW) {
+          setImageError('נראה שהתמונה הזו מכילה תוכן לא הולם ולא ניתן להעלות אותה.');
+          setSelectedImage(null);
+          setImagePreview(null);
+          if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+          }
+          setIsSending(false);
+          return;
+        } else if (nsfwCheckResult.error) {
+          // If model isn't ready after waiting, BLOCK the upload for safety
+          // This ensures we don't allow uploads when NSFW detection is unavailable
+          if (nsfwCheckResult.error.includes('not ready')) {
+            setImageError('מערכת בדיקת התוכן לא מוכנה. אנא נסה שוב בעוד כמה רגעים.');
             setSelectedImage(null);
             setImagePreview(null);
             if (fileInputRef.current) {
               fileInputRef.current.value = '';
             }
-          } else if (nsfwCheckResult.error) {
-            // Silently continue if check fails - don't block upload
+            setIsSending(false);
+            return;
           }
+          // For other errors, block upload for safety
+          setImageError('לא ניתן לבדוק את התמונה. אנא נסה תמונה אחרת.');
+          setSelectedImage(null);
+          setImagePreview(null);
+          if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+          }
+          setIsSending(false);
+          return;
         }
       } catch (err) {
-        // Silently continue if check fails - don't block upload
+        // Block upload if check fails - safety first
+        setImageError('שגיאה בבדיקת התמונה. אנא נסה שוב.');
+        setSelectedImage(null);
+        setImagePreview(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        setIsSending(false);
+        return;
       } finally {
         setIsSending(false);
       }

@@ -46,10 +46,15 @@ const PostCreationModal = ({
   };
 
   // Check if guest has reached photo post limit (for photo modals)
-  const hasReachedPhotoLimit = !isAuthenticated && remainingPhotoPosts <= 0;
+  // Event managers have Infinity, so they won't be affected by this check
+  const hasReachedPhotoLimit = remainingPhotoPosts !== Infinity && remainingPhotoPosts <= 0;
 
   // Handle camera capture
   const handleCameraCapture = () => {
+    // Check limit before opening file picker
+    if (hasReachedPhotoLimit) {
+      return;
+    }
     if (fileInputRef.current) {
       // Set capture attribute for camera access
       fileInputRef.current.setAttribute('capture', 'environment');
@@ -59,6 +64,10 @@ const PostCreationModal = ({
 
   // Handle gallery upload
   const handleGalleryUpload = () => {
+    // Check limit before opening file picker
+    if (hasReachedPhotoLimit) {
+      return;
+    }
     if (fileInputRef.current) {
       // Remove capture attribute for gallery access
       fileInputRef.current.removeAttribute('capture');
@@ -126,8 +135,8 @@ const PostCreationModal = ({
             מפרסם בתור: {guestName}
           </p>
 
-          {/* Show remaining photo posts counter for guests */}
-          {!isAuthenticated && (
+          {/* Show remaining photo posts counter for guests (not event managers) */}
+          {remainingPhotoPosts !== Infinity && (
             <div className={styles.remainingPostsCounter}>
               {remainingPhotoPosts > 0 ? (
                 <>
@@ -136,7 +145,7 @@ const PostCreationModal = ({
                   <span className={styles.remainingPostsText}> תמונות להעלות</span>
                 </>
               ) : (
-                <span className={styles.remainingPostsLimit}>הגעת למגבלת התמונות</span>
+                <span className={styles.remainingPostsLimit}>הגעת למגבלת התמונות המותרות</span>
               )}
             </div>
           )}
