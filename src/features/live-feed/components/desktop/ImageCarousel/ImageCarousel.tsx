@@ -123,11 +123,6 @@ const ImageCarousel = ({
 
   // Styles
   const carouselContainerStyle: React.CSSProperties = {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    bottom: 0,
-    width: '70%',
     backgroundColor: '#000',
     display: visibleImagePosts.length > 0 ? 'flex' : 'none',
     flexDirection: 'column',
