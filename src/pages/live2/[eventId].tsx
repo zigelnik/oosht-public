@@ -190,24 +190,30 @@ const LiveSocialFeedPage = () => {
       </Head>
 
       {isEventManager ? (
-        <ManagerView
-          event={event}
-          posts={posts}
-          eventStyles={eventStyles}
-          themeStyles={themeStyles}
-          eventId={eventId}
-          isAuthenticated={isAuthenticated}
-          styles={{
-            qrCodeContainer: styles.qrCodeContainer,
-            hidden: styles.hidden,
-            sizeControls: styles.sizeControls,
-            sizeButton: styles.sizeButton,
-            qrToggleButton: styles.qrToggleButton,
-            expanded: styles.expanded,
-            fullscreenButton: styles.fullscreenButton,
-            managerView: styles.managerView,
-          }}
-        />
+        <>
+          <ManagerView
+            event={event}
+            posts={posts}
+            eventStyles={eventStyles}
+            themeStyles={themeStyles}
+            eventId={eventId}
+            isAuthenticated={isAuthenticated}
+            styles={{
+              qrCodeContainer: styles.qrCodeContainer,
+              hidden: styles.hidden,
+              sizeControls: styles.sizeControls,
+              sizeButton: styles.sizeButton,
+              qrToggleButton: styles.qrToggleButton,
+              expanded: styles.expanded,
+              fullscreenButton: styles.fullscreenButton,
+              managerView: styles.managerView,
+            }}
+          />
+          <VendorCarousel
+            vendorLogos={event?.vendorLogos || []}
+            enabled={event?.vendorCarouselEnabled || false}
+          />
+        </>
       ) : (
         <GuestView
           posts={posts}
@@ -226,11 +232,6 @@ const LiveSocialFeedPage = () => {
           }}
         />
       )}
-
-      <VendorCarousel
-        vendorLogos={event?.vendorLogos || []}
-        enabled={event?.vendorCarouselEnabled || false}
-      />
 
       <PostCreationModal
         isOpen={isModalOpen}

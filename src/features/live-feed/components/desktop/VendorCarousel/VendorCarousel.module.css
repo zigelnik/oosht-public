@@ -9,20 +9,26 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   z-index: 5;
   margin: 0;
   padding: 0;
 }
 
+/* The full moving strip containing 2 pages */
 .carouselTrack {
-  display: inline-flex;
-  align-items: center;
-  gap: 25px;
-  animation: scrollRightToLeft 30s linear infinite;
+  display: flex;
   will-change: transform;
-  white-space: nowrap;
-  width: max-content;
+  animation: vendor-scroll 30s linear infinite;
+}
+
+/* One “page” of logos (we show 2 of these side by side) */
+.carouselGroup {
+  flex: 0 0 100%;         /* each group = full viewport width */
+  display: flex;
+  align-items: center;
+  justify-content: space-around;  /* spread logos across the width */
+  gap: 25px;
 }
 
 .logoItem {
@@ -58,12 +64,16 @@
   flex-shrink: 0;
 }
 
-@keyframes scrollRightToLeft {
+/* Infinite scroll:
+   - Track has 2 groups (each 100% wide) → total 200%
+   - Move left by 50% of track width → exactly 1 group
+   - When it loops, group 2 is now where group 1 was → seamless */
+@keyframes vendor-scroll {
   0% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
@@ -72,7 +82,7 @@
   animation-play-state: paused;
 }
 
-/* Responsive adjustments */
+/* Responsive tweaks */
 @media (max-width: 768px) {
   .carouselContainer {
     height: 35px;
@@ -93,8 +103,7 @@
     max-width: 40px;
   }
 
-  .carouselTrack {
+  .carouselGroup {
     gap: 20px;
   }
 }
-
