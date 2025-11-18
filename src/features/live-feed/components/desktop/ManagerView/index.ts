@@ -1,0 +1,2 @@
+export { ManagerView } from './ManagerView';
+
