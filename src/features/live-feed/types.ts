@@ -40,6 +40,16 @@ export interface EventData {
     bottomText?: string;
   };
   useLegacyFeed?: boolean;
+  vendorLogos?: VendorLogo[];
+  vendorCarouselEnabled?: boolean;
+}
+
+export interface VendorLogo {
+  id: string;
+  logoUrl: string;
+  vendorId: string;
+  vendorEmail: string;
+  uploadedAt: Timestamp;
 }
 
 export interface PostComment {

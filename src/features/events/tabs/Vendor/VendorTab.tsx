@@ -5,7 +5,7 @@
  * Vendors receive a magic link to accept the invite and join the event.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import styles from '../../styles.module.css';
 
@@ -45,10 +45,18 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
   const [loadingData, setLoadingData] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  
+  // Vendor logo states
+  const [vendorLogos, setVendorLogos] = useState<any[]>([]);
+  const [carouselEnabled, setCarouselEnabled] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const logoFileInputRef = useRef<HTMLInputElement>(null);
 
   // Load invites and vendors
   useEffect(() => {
     loadData();
+    loadVendorLogos();
   }, [eventId]);
 
   const loadData = async () => {
@@ -71,6 +79,20 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
       setError(err.message || 'Failed to load vendor information');
     } finally {
       setLoadingData(false);
+    }
+  };
+
+  const loadVendorLogos = async () => {
+    try {
+      const response = await fetch(`/api/vendor-logos/list?eventId=${eventId}`);
+      if (!response.ok) {
+        throw new Error('Failed to load vendor logos');
+      }
+      const data = await response.json();
+      setVendorLogos(data.logos || []);
+      setCarouselEnabled(data.carouselEnabled || false);
+    } catch (err: any) {
+      console.error('Error loading vendor logos:', err);
     }
   };
 
@@ -251,6 +273,148 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
     } catch (err: any) {
       // console.error('Error canceling invite:', err);
       setError(err.message || 'Failed to cancel invite');
+    }
+  };
+
+  const handleLogoFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      setLogoFile(files[0]);
+      setError(null);
+    }
+  };
+
+  const handleLogoUpload = async () => {
+    if (!logoFile || !user) {
+      setError('אנא בחר קובץ לוגו');
+      return;
+    }
+
+    setUploadingLogo(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      // Step 1: Get presigned upload URL from R2
+      const urlResponse = await fetch('/api/r2/upload-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId: eventId,
+          contentType: logoFile.type,
+          uploadType: 'vendor-logo'
+        }),
+      });
+
+      if (!urlResponse.ok) {
+        throw new Error('Failed to get upload URL');
+      }
+
+      const { uploadUrl, publicUrl } = await urlResponse.json();
+
+      // Step 2: Upload file directly to R2
+      const uploadResponse = await fetch(uploadUrl, {
+        method: 'PUT',
+        body: logoFile,
+        headers: {
+          'Content-Type': logoFile.type,
+        },
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload logo to R2');
+      }
+
+      // Step 3: Save logo metadata to Firestore
+      const saveResponse = await fetch('/api/vendor-logos/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId,
+          vendorId: user.uid,
+          vendorEmail: user.email || '',
+          logoUrl: publicUrl,
+        }),
+      });
+
+      if (!saveResponse.ok) {
+        const data = await saveResponse.json();
+        throw new Error(data.error || 'Failed to save logo');
+      }
+
+      setSuccess('הלוגו הועלה בהצלחה!');
+      setLogoFile(null);
+      if (logoFileInputRef.current) {
+        logoFileInputRef.current.value = '';
+      }
+      await loadVendorLogos();
+      
+      setTimeout(() => setSuccess(null), 5000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to upload logo');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleDeleteLogo = async (logoId: string) => {
+    if (!confirm('האם אתה בטוח שברצונך למחוק את הלוגו הזה?')) {
+      return;
+    }
+
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const response = await fetch('/api/vendor-logos/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId,
+          logoId,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to delete logo');
+      }
+
+      setSuccess('הלוגו נמחק בהצלחה!');
+      await loadVendorLogos();
+      
+      setTimeout(() => setSuccess(null), 5000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete logo');
+    }
+  };
+
+  const handleToggleCarousel = async () => {
+    const newEnabled = !carouselEnabled;
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const response = await fetch('/api/vendor-logos/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId,
+          enabled: newEnabled,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to toggle carousel');
+      }
+
+      setCarouselEnabled(newEnabled);
+      setSuccess(newEnabled ? 'הקרוסלה הופעלה!' : 'הקרוסלה הושבתה!');
+      
+      setTimeout(() => setSuccess(null), 5000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to toggle carousel');
     }
   };
 
@@ -501,6 +665,118 @@ const VendorTab: React.FC<VendorTabProps> = ({ eventId }) => {
                 </div>
               );
             })}
+          </div>
+        )}
+      </div>
+
+      {/* Vendor Logo Management */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>ניהול לוגואים של ספקים</h3>
+        <p className={styles.sectionDescription}>
+          העלה לוגואים של ספקים שיוצגו בקרוסלה בתחתית המסך במהלך האירוע.
+        </p>
+
+        {error && (
+          <div className={styles.errorMessage}>
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div className={styles.successMessage}>
+            {success}
+          </div>
+        )}
+
+        {/* Logo Upload */}
+        <div className={styles.form}>
+          <div className={styles.formGroup}>
+            <label htmlFor="vendorLogo" className={styles.label}>
+              העלה לוגו ספק
+            </label>
+            <div className={styles.inputGroup}>
+              <input
+                ref={logoFileInputRef}
+                type="file"
+                id="vendorLogo"
+                accept="image/*"
+                onChange={handleLogoFileSelect}
+                className={styles.input}
+                disabled={uploadingLogo}
+              />
+              <button
+                type="button"
+                onClick={handleLogoUpload}
+                className={styles.primaryButton}
+                disabled={uploadingLogo || !logoFile}
+              >
+                {uploadingLogo ? 'מעלה...' : 'העלה לוגו'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Carousel Toggle */}
+        <div className={styles.formGroup} style={{ marginTop: '20px' }}>
+          <label className={styles.label} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={carouselEnabled}
+              onChange={handleToggleCarousel}
+              style={{ width: '20px', height: '20px', cursor: 'pointer' }}
+            />
+            <span>הצג קרוסלת לוגואים במסך האירוע</span>
+          </label>
+          <p className={styles.sectionDescription} style={{ marginTop: '8px', fontSize: '14px', color: '#666' }}>
+            {carouselEnabled 
+              ? 'הקרוסלה מופעלת ותוצג בתחתית המסך במהלך האירוע'
+              : 'הקרוסלה מושבתת ולא תוצג במהלך האירוע'}
+          </p>
+        </div>
+
+        {/* Logos List */}
+        {vendorLogos.length > 0 && (
+          <div style={{ marginTop: '30px' }}>
+            <h4 className={styles.sectionTitle} style={{ fontSize: '18px', marginBottom: '15px' }}>
+              לוגואים שהועלו ({vendorLogos.length})
+            </h4>
+            <div className={styles.list}>
+              {vendorLogos.map((logo) => (
+                <div key={logo.id} className={styles.listItem}>
+                  <div className={styles.listItemContent}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <img 
+                        src={logo.logoUrl} 
+                        alt={`${logo.vendorEmail} logo`}
+                        style={{ 
+                          maxHeight: '40px', 
+                          maxWidth: '100px', 
+                          objectFit: 'contain',
+                          backgroundColor: '#f5f5f5',
+                          padding: '5px',
+                          borderRadius: '4px'
+                        }}
+                      />
+                      <div>
+                        <div className={styles.listItemTitle}>{logo.vendorEmail}</div>
+                        <div className={styles.listItemMeta}>
+                          הועלה: {formatDate(logo.uploadedAt)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className={styles.actionButtons}>
+                    <button
+                      onClick={() => handleDeleteLogo(logo.id)}
+                      className={styles.deleteButton}
+                      title="מחק לוגו"
+                    >
+                      🗑️ מחק
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

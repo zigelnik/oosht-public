@@ -74,6 +74,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     let folderPath = eventId || 'general';
     if (uploadType === 'vendor' && eventId) {
       folderPath = `${eventId}/vendor`;
+    } else if (uploadType === 'vendor-logo' && eventId) {
+      folderPath = `${eventId}/vendor-logos`;
     } else if (uploadType === 'presentation-video' && eventId) {
       // Use format: oosht/{eventId}/{date}/video/
       // Date format: YYYY-MM-DD (from event date or current date)

@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { ImageCarousel, QRCode } from '@/features/live-feed/components/desktop';
+import { ImageCarousel, QRCode, VendorCarousel } from '@/features/live-feed/components/desktop';
 import { EventData, Post, formatPostTime } from '@/features/live-feed';
 
 interface ManagerViewProps {
@@ -65,6 +65,10 @@ export const ManagerView: React.FC<ManagerViewProps> = ({
           isFullWidth
         />
       </div>
+      <VendorCarousel
+        vendorLogos={event?.vendorLogos || []}
+        enabled={event?.vendorCarouselEnabled || false}
+      />
     </>
   );
 };

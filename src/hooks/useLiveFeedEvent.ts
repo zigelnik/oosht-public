@@ -62,6 +62,8 @@ export const useLiveFeedEvent = (eventId: string | string[] | undefined) => {
             bottomText: undefined,
           },
           useLegacyFeed: eventData.useLegacyFeed ?? false,
+          vendorLogos: eventData.vendorLogos || [],
+          vendorCarouselEnabled: eventData.vendorCarouselEnabled || false,
         });
         setIsLoading(false);
       },

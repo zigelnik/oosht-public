@@ -66,6 +66,12 @@ export default function VendorEventPage() {
   // Batch delete states
   const [selectedPosts, setSelectedPosts] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
+  
+  // Logo upload states
+  const [vendorLogo, setVendorLogo] = useState<any>(null);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const logoFileInputRef = useRef<HTMLInputElement>(null);
 
   // Check authentication and vendor status
   useEffect(() => {
@@ -121,6 +127,9 @@ export default function VendorEventPage() {
 
       // Load vendor's posts for this event
       await loadVendorPosts(eventId, user.uid);
+      
+      // Load vendor logo
+      await loadVendorLogo(eventId, user.uid);
 
     } catch (err: any) {
       console.error('Error loading event data:', err);
@@ -154,6 +163,152 @@ export default function VendorEventPage() {
     } catch (err) {
       console.error('Error loading vendor posts:', err);
       // Don't fail the entire page load if posts can't be loaded
+    }
+  };
+
+  const loadVendorLogo = async (eventId: string, userId: string) => {
+    try {
+      const response = await fetch(`/api/vendor-logos/list?eventId=${eventId}`);
+      if (response.ok) {
+        const data = await response.json();
+        const myLogo = data.logos?.find((logo: any) => logo.vendorId === userId);
+        setVendorLogo(myLogo || null);
+      }
+    } catch (err) {
+      console.error('Error loading vendor logo:', err);
+    }
+  };
+
+  const handleLogoFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      setLogoFile(files[0]);
+      setError(null);
+    }
+  };
+
+  const handleLogoUpload = async () => {
+    if (!logoFile || !user || !eventId || typeof eventId !== 'string') {
+      setError('אנא בחר קובץ לוגו');
+      return;
+    }
+
+    setUploadingLogo(true);
+    setError(null);
+    setUploadSuccess(null);
+
+    try {
+      // Step 1: Get presigned upload URL from R2
+      const urlResponse = await fetch('/api/r2/upload-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId: eventId,
+          contentType: logoFile.type,
+          uploadType: 'vendor-logo'
+        }),
+      });
+
+      if (!urlResponse.ok) {
+        throw new Error('Failed to get upload URL');
+      }
+
+      const { uploadUrl, publicUrl } = await urlResponse.json();
+
+      // Step 2: Upload file directly to R2
+      const uploadResponse = await fetch(uploadUrl, {
+        method: 'PUT',
+        body: logoFile,
+        headers: {
+          'Content-Type': logoFile.type,
+        },
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload logo to R2');
+      }
+
+      // Step 3: Delete old logo if exists
+      if (vendorLogo?.id) {
+        try {
+          await fetch('/api/vendor-logos/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              eventId,
+              logoId: vendorLogo.id,
+            }),
+          });
+        } catch (err) {
+          console.warn('Error deleting old logo:', err);
+        }
+      }
+
+      // Step 4: Save logo metadata to Firestore
+      const saveResponse = await fetch('/api/vendor-logos/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId,
+          vendorId: user.uid,
+          vendorEmail: user.email || profile?.email || '',
+          logoUrl: publicUrl,
+        }),
+      });
+
+      if (!saveResponse.ok) {
+        const data = await saveResponse.json();
+        throw new Error(data.error || 'Failed to save logo');
+      }
+
+      setUploadSuccess('הלוגו הועלה בהצלחה!');
+      setLogoFile(null);
+      if (logoFileInputRef.current) {
+        logoFileInputRef.current.value = '';
+      }
+      await loadVendorLogo(eventId, user.uid);
+      
+      setTimeout(() => setUploadSuccess(null), 5000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to upload logo');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleDeleteLogo = async () => {
+    if (!vendorLogo || !confirm('האם אתה בטוח שברצונך למחוק את הלוגו?')) {
+      return;
+    }
+
+    setError(null);
+    setUploadSuccess(null);
+
+    try {
+      const response = await fetch('/api/vendor-logos/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId,
+          logoId: vendorLogo.id,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to delete logo');
+      }
+
+      setUploadSuccess('הלוגו נמחק בהצלחה!');
+      setVendorLogo(null);
+      
+      if (eventId && typeof eventId === 'string' && user) {
+        await loadVendorLogo(eventId, user.uid);
+      }
+      
+      setTimeout(() => setUploadSuccess(null), 5000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete logo');
     }
   };
 
@@ -607,6 +762,121 @@ export default function VendorEventPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+
+        {/* Logo Upload Section */}
+        <div style={styles.uploadSection}>
+          <h2 style={styles.sectionTitle}>לוגו ספק</h2>
+          <p style={{ color: '#666', marginBottom: '20px', fontSize: '14px' }}>
+            העלה את הלוגו שלך שיוצג בקרוסלה בתחתית המסך במהלך האירוע (לוגו אחד בלבד)
+          </p>
+
+          {error && (
+            <div style={styles.errorBanner}>
+              ⚠️ {error}
+            </div>
+          )}
+          
+          {uploadSuccess && (
+            <div style={styles.successBanner}>
+              ✓ {uploadSuccess}
+            </div>
+          )}
+
+          {vendorLogo ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '20px', padding: '20px', backgroundColor: '#f9f9f9', borderRadius: '8px' }}>
+              <img 
+                src={vendorLogo.logoUrl} 
+                alt="Vendor logo"
+                style={{ 
+                  maxHeight: '60px', 
+                  maxWidth: '150px', 
+                  objectFit: 'contain',
+                  backgroundColor: 'white',
+                  padding: '10px',
+                  borderRadius: '4px'
+                }}
+              />
+              <div style={{ flex: 1 }}>
+                <p style={{ margin: 0, fontWeight: 'bold', color: '#333' }}>לוגו נוכחי</p>
+                <p style={{ margin: '5px 0 0 0', fontSize: '12px', color: '#666' }}>
+                  הועלה: {formatDate(vendorLogo.uploadedAt)}
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <input
+                  ref={logoFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleLogoFileSelect}
+                  style={styles.fileInput}
+                  id="vendor-logo-upload"
+                />
+                <label htmlFor="vendor-logo-upload" style={styles.fileLabel}>
+                  🔄 החלף
+                </label>
+                {logoFile && (
+                  <button
+                    onClick={handleLogoUpload}
+                    disabled={uploadingLogo}
+                    style={{
+                      ...styles.uploadButton,
+                      opacity: uploadingLogo ? 0.6 : 1,
+                      cursor: uploadingLogo ? 'not-allowed' : 'pointer'
+                    }}
+                  >
+                    {uploadingLogo ? 'מעלה...' : 'העלה'}
+                  </button>
+                )}
+                <button
+                  onClick={handleDeleteLogo}
+                  style={{
+                    ...styles.deleteButton,
+                    backgroundColor: '#f44336',
+                    color: 'white',
+                    border: 'none',
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    fontWeight: 'bold'
+                  }}
+                >
+                  🗑️ מחק
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div style={styles.uploadContainer}>
+              <input
+                ref={logoFileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleLogoFileSelect}
+                style={styles.fileInput}
+                id="vendor-logo-upload"
+              />
+              <label htmlFor="vendor-logo-upload" style={styles.fileLabel}>
+                📷 בחר לוגו
+              </label>
+              {logoFile && (
+                <div style={{ marginTop: '16px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span style={{ fontSize: '14px', color: '#666' }}>{logoFile.name}</span>
+                  <button
+                    onClick={handleLogoUpload}
+                    disabled={uploadingLogo}
+                    style={{
+                      ...styles.uploadButton,
+                      opacity: uploadingLogo ? 0.6 : 1,
+                      cursor: uploadingLogo ? 'not-allowed' : 'pointer'
+                    }}
+                  >
+                    {uploadingLogo ? 'מעלה...' : 'העלה לוגו'}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

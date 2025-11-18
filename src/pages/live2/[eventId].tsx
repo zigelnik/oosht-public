@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import { useAuth } from '@/hooks/useAuth';
 import { EventData, Post, formatPostTime } from '@/features/live-feed';
 import { GuestOnboarding, PostCreationModal, GuestView } from '@/features/live-feed/components/mobile';
-import { ManagerView } from '@/features/live-feed/components/desktop';
+import { ManagerView, VendorCarousel } from '@/features/live-feed/components/desktop';
 import { LoadingState } from '@/features/ui';
 import {
   MAX_IMAGE_SIZE,
@@ -226,6 +226,11 @@ const LiveSocialFeedPage = () => {
           }}
         />
       )}
+
+      <VendorCarousel
+        vendorLogos={event?.vendorLogos || []}
+        enabled={event?.vendorCarouselEnabled || false}
+      />
 
       <PostCreationModal
         isOpen={isModalOpen}

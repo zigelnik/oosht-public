@@ -1,0 +1,98 @@
+.carouselContainer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 40px;
+  background: linear-gradient(90deg, rgba(255, 6, 108, 0.35) 0%, rgba(255, 6, 108, 0.35) 100%);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  z-index: 5;
+}
+
+.carouselTrack {
+  display: inline-flex;
+  align-items: center;
+  gap: 25px;
+  animation: scrollRightToLeft 30s linear infinite;
+  will-change: transform;
+  white-space: nowrap;
+  width: max-content;
+}
+
+.logoItem {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  height: 30px;
+}
+
+.logoImage {
+  max-height: 25px;
+  max-width: 100px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.9;
+  transition: opacity 0.3s ease;
+}
+
+.logoImage:hover {
+  opacity: 1;
+}
+
+.ooshtLogo {
+  max-height: 20px;
+  max-width: 50px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+@keyframes scrollRightToLeft {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* Pause animation on hover */
+.carouselContainer:hover .carouselTrack {
+  animation-play-state: paused;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .carouselContainer {
+    height: 35px;
+  }
+
+  .logoItem {
+    height: 25px;
+    padding: 0 8px;
+  }
+
+  .logoImage {
+    max-height: 20px;
+    max-width: 80px;
+  }
+
+  .ooshtLogo {
+    max-height: 18px;
+    max-width: 40px;
+  }
+
+  .carouselTrack {
+    gap: 20px;
+  }
+}
+
