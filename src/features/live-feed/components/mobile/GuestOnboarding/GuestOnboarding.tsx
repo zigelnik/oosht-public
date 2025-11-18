@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import styles from './GuestOnboarding.module.css';
-import NameSetupForm from './NameSetupForm';
 
 interface GuestOnboardingProps {
   eventName: string;
