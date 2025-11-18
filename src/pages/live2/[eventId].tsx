@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, startTransition, useMemo } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { signOut } from 'firebase/auth';
-import { QRCodeSVG } from 'qrcode.react';
 import {
   doc,
   onSnapshot,
@@ -19,7 +18,7 @@ import { db, auth } from '@/lib/firebaseConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { EventData, Post, formatPostTime } from '@/features/live-feed';
 import { LiveSocialFeed, GuestOnboarding, FloatingActionButton, PostCreationModal } from '@/features/live-feed/components/mobile';
-import { ImageCarousel } from '@/features/live-feed/components/desktop';
+import { ImageCarousel, QRCode } from '@/features/live-feed/components/desktop';
 import { LoadingState } from '@/features/ui';
 import {
   MAX_IMAGE_SIZE,
@@ -77,10 +76,6 @@ const LiveSocialFeedPage = () => {
 
   const [likeBusy, setLikeBusy] = useState<Record<string, boolean>>({});
   const [commentBusy, setCommentBusy] = useState<Record<string, boolean>>({});
-  const [showQRCode, setShowQRCode] = useState(true);
-  const [pageUrl, setPageUrl] = useState('');
-  const [qrSize, setQrSize] = useState(120);
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadQueueInitialized = useRef(false);
@@ -269,40 +264,6 @@ const LiveSocialFeedPage = () => {
     return () => unsubscribe();
   }, [eventId]);
 
-  // Get current page URL for QR code
-  useEffect(() => {
-    if (typeof window !== 'undefined' && eventId) {
-      const currentOrigin = window.location.origin;
-      setPageUrl(`${currentOrigin}/live2/${eventId}`);
-    }
-  }, [eventId]);
-
-  // Fullscreen functionality
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-        setIsFullscreen(true);
-      } else {
-        await document.exitFullscreen();
-        setIsFullscreen(false);
-      }
-    } catch (err) {
-      console.error('Error toggling fullscreen:', err);
-    }
-  };
-
-  // Listen for fullscreen changes
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-    };
-  }, []);
 
   useEffect(() => {
     if (!eventId) return;
@@ -1340,28 +1301,19 @@ const LiveSocialFeedPage = () => {
       {isEventManager ? (
         <>
           {/* QR Code Display */}
-          {pageUrl && isAuthenticated && (
-            <>
-              <div className={`${styles.qrCodeContainer} ${!showQRCode ? styles.hidden : ''}`}>
-                <QRCodeSVG value={pageUrl} size={qrSize} />
-              </div>
-              <button 
-                className={`${styles.qrToggleButton} ${showQRCode ? styles.expanded : ''}`}
-                onClick={() => setShowQRCode(!showQRCode)}
-                aria-label={showQRCode ? "Hide QR Code" : "Show QR Code"}
-              >
-                {showQRCode ? '←' : '→'}
-              </button>
-
-              {/* Fullscreen Toggle Button */}
-              <button 
-                className={styles.fullscreenButton}
-                onClick={toggleFullscreen}
-              >
-                {isFullscreen ? '✕' : '⛶'}
-              </button>
-            </>
-          )}
+          <QRCode 
+            eventId={eventId as string} 
+            isAuthenticated={isAuthenticated}
+            styles={{
+              qrCodeContainer: styles.qrCodeContainer,
+              hidden: styles.hidden,
+              sizeControls: styles.sizeControls,
+              sizeButton: styles.sizeButton,
+              qrToggleButton: styles.qrToggleButton,
+              expanded: styles.expanded,
+              fullscreenButton: styles.fullscreenButton,
+            }}
+          />
           <div className={styles.managerView}>
             <ImageCarousel
               imagePosts={posts.filter((post) => post.type === 'image' && post.imageUrl)}

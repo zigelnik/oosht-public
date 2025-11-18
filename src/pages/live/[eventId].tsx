@@ -20,7 +20,6 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { moderateContent, containsProfanity } from '@/utils/profanityFilter';
 import { nsfwWorker } from '@/utils/nsfwWorker';
-import { QRCodeSVG } from 'qrcode.react';
 import { 
   checkFileForNSFW, 
   checkImageForNSFW, 
@@ -44,7 +43,7 @@ import {
 } from '@/styles/liveFeed';
 
 // Import components
-import { ImageCarousel, MessagesList, VideoPlayer, VideoReadyState } from '@/features/live-feed/components/desktop';
+import { ImageCarousel, MessagesList, VideoPlayer, VideoReadyState, QRCode } from '@/features/live-feed/components/desktop';
 import { PostCreationModal, FloatingActionButton, GuestOnboarding } from '@/features/live-feed/components/mobile';
 import NameSetupForm from '@/features/live-feed/components/mobile/GuestOnboarding/NameSetupForm';
 import styles from './[eventId].module.css';
@@ -80,19 +79,15 @@ const LiveFeedPage = () => {
   const [imageError, setImageError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [showQRCode, setShowQRCode] = useState(true);
-  const [pageUrl, setPageUrl] = useState('');
-  const [qrSize, setQrSize] = useState(120); // Default QR code size
   const [posts, setPosts] = useState<Post[]>([]);
   const [isPostsLoading, setIsPostsLoading] = useState(true);
   const [nsfwModelReady, setNsfwModelReady] = useState<boolean>(false);
   const [showGuestOnboarding, setShowGuestOnboarding] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [modalType, setModalType] = useState<'gallery' | 'camera'>('gallery');
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isChatHidden, setIsChatHidden] = useState(false);
   const [remainingPosts, setRemainingPosts] = useState(5); // Default 5 text posts per guest
   const [remainingPhotoPosts, setRemainingPhotoPosts] = useState(5); // Default 5 photo posts per guest
-  const [isChatHidden, setIsChatHidden] = useState(false);
   const [profanityWarning, setProfanityWarning] = useState<string | null>(null);
   const [isEventManager, setIsEventManager] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -315,34 +310,6 @@ const LiveFeedPage = () => {
     setShowGuestOnboarding(false);
   };
 
-  // Fullscreen functionality
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        // Enter fullscreen
-        await document.documentElement.requestFullscreen();
-        setIsFullscreen(true);
-      } else {
-        // Exit fullscreen
-        await document.exitFullscreen();
-        setIsFullscreen(false);
-      }
-    } catch (err) {
-      console.error('Error toggling fullscreen:', err);
-    }
-  };
-
-  // Listen for fullscreen changes
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-    };
-  }, []);
 
   // Initialize upload queue
   useEffect(() => {
@@ -493,23 +460,6 @@ const LiveFeedPage = () => {
     };
   }, []);
 
-  // Get current page URL for QR code - dynamically based on current domain
-  useEffect(() => {
-    if (typeof window !== 'undefined' && eventId) {
-      // Always use the current domain for the QR code
-      const currentOrigin = window.location.origin;
-      setPageUrl(`${currentOrigin}/live/${eventId}`);
-    }
-  }, [eventId]);
-
-  // Handle QR code size adjustments
-  const increaseQrSize = () => {
-    setQrSize(prevSize => Math.min(prevSize + 20, 250)); // Maximum size of 250px
-  };
-
-  const decreaseQrSize = () => {
-    setQrSize(prevSize => Math.max(prevSize - 20, 90)); // Minimum size of 90px
-  };
 
   // Generate or retrieve guest ID from localStorage (event-specific)
   useEffect(() => {
@@ -1416,66 +1366,6 @@ const LiveFeedPage = () => {
   const eventStyles = createEventStyles(event, baseStyles.messageStyle, baseStyles.buttonStyle);
   const combinedStyles = createCombinedStyles(baseStyles, themeStyles);
 
-  // QR code styles
-  const qrCodeContainerStyle: React.CSSProperties = {
-    position: 'fixed',
-    left: '20px',
-    top: '50%',
-    transform: 'translateY(-50%)',
-    backgroundColor: 'white',
-    padding: '15px',
-    borderRadius: '8px',
-    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
-    textAlign: 'center',
-    display: showQRCode ? 'block' : 'none',
-    zIndex: 100,
-    width: `${qrSize + 50}px` // Adjust container width based on QR size
-  };
-
-  const qrToggleButtonStyle: React.CSSProperties = {
-    position: 'fixed',
-    left: showQRCode ? `${qrSize + 85}px` : '20px', // Adjust position based on QR container width
-    top: '50%',
-    transform: 'translateY(-50%)',
-    backgroundColor: event?.designSettings?.primaryColor || '#4CAF50',
-    color: 'white',
-    border: 'none',
-    borderRadius: '50%',
-    width: '40px',
-    height: '40px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 2px 5px rgba(0, 0, 0, 0.2)',
-    cursor: 'pointer',
-    zIndex: 101
-  };
-
-  const sizeButtonStyle: React.CSSProperties = {
-    backgroundColor: '#eaeaea',
-    color: '#333',
-    border: 'none',
-    borderRadius: '50%',
-    width: '24px',
-    height: '24px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    cursor: 'pointer',
-    fontSize: '14px',
-    fontWeight: 'bold',
-    padding: 0,
-    margin: '0 5px',
-    userSelect: 'none'
-  };
-
-  const sizeControlsStyle: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: '8px',
-    gap: '5px'
-  };
 
   // Add a development-only function to check model status
   useEffect(() => {
@@ -1555,70 +1445,34 @@ const LiveFeedPage = () => {
       </Head>
 
       {/* QR Code Display - Only show for authenticated users, hide for guests */}
-      {pageUrl && isAuthenticated && (
-        <>
-          <div className={`${styles.qrCodeContainer} ${!showQRCode ? styles.hidden : ''}`}>
-            <QRCodeSVG value={pageUrl} size={qrSize} />
-            
-            {/* Size controls */}
-            <div className={styles.sizeControls}>
-              {/* adjust size of QR code  -------------------
+      <QRCode 
+        eventId={eventId as string} 
+        isAuthenticated={isAuthenticated}
+        routePath="/live"
+        styles={{
+          qrCodeContainer: styles.qrCodeContainer,
+          hidden: styles.hidden,
+          sizeControls: styles.sizeControls,
+          sizeButton: styles.sizeButton,
+          qrToggleButton: styles.qrToggleButton,
+          expanded: styles.expanded,
+          fullscreenButton: styles.fullscreenButton,
+        }}
+      />
 
-              <button 
-                className={styles.sizeButton}
-                onClick={decreaseQrSize}
-                disabled={qrSize <= 90}
-                aria-label="Decrease QR code size"
-              >
-                −
-              </button>
-              <button 
-                className={styles.sizeButton}
-                onClick={increaseQrSize}
-                disabled={qrSize >= 250}
-                aria-label="Increase QR code size"
-              >
-                +
-              </button>
-              ------------------
-              */}
-
-            </div>
-          </div>
-          <button 
-            className={`${styles.qrToggleButton} ${showQRCode ? styles.expanded : ''}`}
-            onClick={() => setShowQRCode(!showQRCode)}
-            aria-label={showQRCode ? "Hide QR Code" : "Show QR Code"}
-          >
-            {showQRCode ? '←' : '→'}
-          </button>
-
-          {/* Fullscreen Toggle Button */}
-          <button 
-            className={styles.fullscreenButton}
-            onClick={toggleFullscreen}
-        //    aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-        //    title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-          >
-            {isFullscreen ? '✕' : '⛶'}
-          </button>
-
-          {/* Chat Toggle Button - Desktop Only */}
-          <button 
-            className={`${styles.chatToggleButton} ${isChatHidden ? styles.chatHidden : ''}`}
-            onClick={() => setIsChatHidden(!isChatHidden)}
-         //   aria-label={isChatHidden ? "Show Chat" : "Hide Chat"}
-         //   title={isChatHidden ? "Show Chat" : "Hide Chat"}
-          >
-            {isChatHidden ? (
-              <img src="/assets/icons/right_arrow_pink.svg" alt="Show Chat" style={{ width: '24px', height: '24px', transform: 'scaleX(-1)' }} />
-            ) : (
-              <img src="/assets/icons/right_arrow_pink.svg" alt="Hide Chat" style={{ width: '24px', height: '24px', marginLeft: '50px' }} />
-            )}
-          </button>
-
-        </>
-      )}
+      {/* Chat Toggle Button - Desktop Only */}
+      <button 
+        className={`${styles.chatToggleButton} ${isChatHidden ? styles.chatHidden : ''}`}
+        onClick={() => setIsChatHidden(!isChatHidden)}
+     //   aria-label={isChatHidden ? "Show Chat" : "Hide Chat"}
+     //   title={isChatHidden ? "Show Chat" : "Hide Chat"}
+      >
+        {isChatHidden ? (
+          <img src="/assets/icons/right_arrow_pink.svg" alt="Show Chat" style={{ width: '24px', height: '24px', transform: 'scaleX(-1)' }} />
+        ) : (
+          <img src="/assets/icons/right_arrow_pink.svg" alt="Hide Chat" style={{ width: '24px', height: '24px', marginLeft: '50px' }} />
+        )}
+      </button>
 
       {/* Video Ready State - Show when presentation mode is enabled and video is in ready state (hasn't started yet) */}
       {presentationMode && showVideoReady && isEventManager && event?.presentationVideoUrl && (
