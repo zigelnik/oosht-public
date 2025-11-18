@@ -138,15 +138,9 @@ const PostCreationModal = ({
           {/* Show remaining photo posts counter for guests (not event managers) */}
           {remainingPhotoPosts !== Infinity && (
             <div className={styles.remainingPostsCounter}>
-              {remainingPhotoPosts > 0 ? (
-                <>
-                  <span className={styles.remainingPostsText}>נותרו </span>
-                  <span className={styles.remainingPostsNumber}>{remainingPhotoPosts}</span>
-                  <span className={styles.remainingPostsText}> תמונות להעלות</span>
-                </>
-              ) : (
-                <span className={styles.remainingPostsLimit}>הגעת למגבלת התמונות המותרות</span>
-              )}
+              <span className={styles.remainingPostsText}>נותרו </span>
+              <span className={styles.remainingPostsNumber}>{Math.max(0, remainingPhotoPosts)}</span>
+              <span className={styles.remainingPostsText}> תמונות להעלות</span>
             </div>
           )}
           

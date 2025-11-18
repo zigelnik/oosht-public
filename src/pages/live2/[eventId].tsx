@@ -192,13 +192,19 @@ const LiveSocialFeedPage = () => {
         if (guestDoc.exists()) {
           const data = guestDoc.data();
           const photoPostCount = data?.photoPostCount ?? 0;
-          setRemainingPhotoPosts(Math.max(0, MAX_PHOTO_POSTS - photoPostCount));
+          // Use the current event value to ensure we have the latest maxPhotoPostsPerGuest
+          const currentMaxPhotoPosts = event.maxPhotoPostsPerGuest ?? 5;
+          setRemainingPhotoPosts(Math.max(0, currentMaxPhotoPosts - photoPostCount));
         } else {
-          setRemainingPhotoPosts(MAX_PHOTO_POSTS);
+          // Use the current event value
+          const currentMaxPhotoPosts = event.maxPhotoPostsPerGuest ?? 5;
+          setRemainingPhotoPosts(currentMaxPhotoPosts);
         }
       },
       () => {
-        setRemainingPhotoPosts(MAX_PHOTO_POSTS);
+        // Use the current event value on error
+        const currentMaxPhotoPosts = event.maxPhotoPostsPerGuest ?? 5;
+        setRemainingPhotoPosts(currentMaxPhotoPosts);
       }
     );
 
@@ -992,7 +998,7 @@ const LiveSocialFeedPage = () => {
           },
         }
       );
-
+      
       if (!createPostResponse.ok) {
         const errorData = await createPostResponse.json().catch(() => ({ error: 'Unknown error' }));
         
@@ -1016,6 +1022,12 @@ const LiveSocialFeedPage = () => {
 
       const result = await createPostResponse.json();
       const createdPost = result.post;
+      
+      // Optimistically update remaining photo posts counter if this was an image post
+      // The onSnapshot listener will sync with the server value, but this provides immediate feedback
+      if (postType === 'image' && !isEventManager) {
+        setRemainingPhotoPosts((prev) => Math.max(0, prev - 1));
+      }
       
       // Show notification if post is pending approval (non-critical update)
       if (createdPost.status === 'pending') {

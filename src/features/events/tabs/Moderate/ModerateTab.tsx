@@ -281,7 +281,7 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
   const imageCommentsDisabled = formData?.imageCommentsDisabled ?? event?.imageCommentsDisabled ?? false; // Default to false (comments enabled by default)
 
   // Handle limit changes
-  const handleLimitChange = async (field: 'maxTextPostsPerGuest' | 'maxPhotoPostsPerGuest', value: number) => {
+  const handleLimitChange = async (field: 'maxPhotoPostsPerGuest', value: number) => {
     // Validate value
     const numValue = Math.max(0, Math.min(100, Math.floor(value))); // Between 0 and 100
     
@@ -781,29 +781,6 @@ const ModerateTab: React.FC<ModerateTabProps> = ({ event, isEditing, formData, h
       <div style={sectionStyle}>
         <h3 style={{ marginBottom: '15px', fontFamily: 'Assistant, sans-serif' }}>הגבלות העלאה לאורחים</h3>
         <div style={{ ...toggleContainerStyle, flexDirection: 'column', alignItems: 'flex-start', gap: '15px' }}>
-          <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl' }}>
-            <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', fontFamily: 'Assistant, sans-serif' }}>
-              מספר מקסימלי של הודעות טקסט לאורח:
-            </label>
-            <input
-              type="number"
-              min="0"
-              max="100"
-              value={maxTextPostsPerGuest}
-              onChange={(e) => handleLimitChange('maxTextPostsPerGuest', parseInt(e.target.value) || 0)}
-              style={{
-                width: '80px',
-                padding: '8px 12px',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '16px',
-                textAlign: 'center',
-                direction: 'ltr',
-                fontFamily: 'Assistant, sans-serif'
-              }}
-            />
-            <span style={{ fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>הודעות</span>
-          </div>
           <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl' }}>
             <label style={{ fontSize: '16px', fontWeight: 'bold', textAlign: 'right', fontFamily: 'Assistant, sans-serif' }}>
               מספר מקסימלי של תמונות לאורח:
