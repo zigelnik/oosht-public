@@ -252,7 +252,7 @@ const EditModal: React.FC<EditModalProps> = ({
                         type: 'checkbox',
                         checked: e.target.checked
                       }
-                    } as React.ChangeEvent<HTMLInputElement>;
+                    } as unknown as React.ChangeEvent<HTMLInputElement>;
                     onFormChange(syntheticEvent);
                   }}
                   style={{ width: 'auto', margin: 0, cursor: 'pointer' }}

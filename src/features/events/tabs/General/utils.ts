@@ -61,7 +61,7 @@ export const formatDateForDisplay = (dateStr: string): string => {
 /**
  * Open date picker
  */
-export const openDatePicker = (dateInputRef: React.RefObject<HTMLInputElement>) => {
+export const openDatePicker = (dateInputRef: React.RefObject<HTMLInputElement | null>) => {
   const el = dateInputRef.current;
   if (!el) return;
   el.focus();
@@ -77,7 +77,7 @@ export const openDatePicker = (dateInputRef: React.RefObject<HTMLInputElement>) 
 /**
  * Open type dropdown
  */
-export const openTypeDropdown = (typeSelectRef: React.RefObject<HTMLSelectElement>) => {
+export const openTypeDropdown = (typeSelectRef: React.RefObject<HTMLSelectElement | null>) => {
   const el = typeSelectRef.current;
   if (el) {
     el.focus();

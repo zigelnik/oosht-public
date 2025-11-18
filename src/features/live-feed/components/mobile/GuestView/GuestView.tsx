@@ -10,8 +10,8 @@ import { EventData, Post, formatPostTime } from '@/features/live-feed';
 interface GuestViewProps {
   posts: Post[];
   guestId: string;
-  onLike: (postId: string) => void;
-  onAddComment: (postId: string, text: string) => void;
+  onLike: (postId: string) => Promise<void>;
+  onAddComment: (postId: string, text: string, parentCommentId?: string) => Promise<void>;
   likeBusy: Record<string, boolean>;
   commentBusy: Record<string, boolean>;
   event: EventData | null;

@@ -18,8 +18,6 @@ import {
   deleteIconVisibleStyle,
   hideIconStyle,
   hideIconVisibleStyle,
-  deleteIconMobileStyle,
-  hideIconMobileStyle,
 } from '../styles';
 import { formatPostTime } from '../utils';
 
@@ -39,7 +37,7 @@ export const GalleryGrid: React.FC<GalleryGridProps> = ({
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768);
     };
