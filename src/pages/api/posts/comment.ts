@@ -17,7 +17,7 @@ export default async function handler(
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { postId, guestId, guestName, text } = req.body;
+  const { postId, guestId, guestName, text, parentCommentId } = req.body;
 
   if (!postId || !guestId || !guestName || !text?.trim()) {
     return res
@@ -33,13 +33,18 @@ export default async function handler(
     const db = getAdminDb();
     const postRef = db.collection('posts').doc(postId);
 
-    const comment = {
+    const comment: any = {
       id: uuidv4(),
       guestId,
       guestName: guestName.trim(),
       text: text.trim(),
       createdAt: Timestamp.now(),
     };
+
+    // Include parentCommentId if it's a reply
+    if (parentCommentId) {
+      comment.parentCommentId = parentCommentId;
+    }
 
     await postRef.update({
       comments: FieldValue.arrayUnion(comment),

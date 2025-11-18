@@ -71,7 +71,7 @@ export const usePostInteractions = (
     }
   };
 
-  const handleAddComment = async (postId: string, text: string) => {
+  const handleAddComment = async (postId: string, text: string, parentCommentId?: string) => {
     // Prevent comments if disabled
     if (event?.imageCommentsDisabled) {
       return;
@@ -100,6 +100,7 @@ export const usePostInteractions = (
           guestId,
           guestName,
           text,
+          parentCommentId,
         }),
       });
 

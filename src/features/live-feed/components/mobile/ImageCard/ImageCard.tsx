@@ -12,6 +12,7 @@ interface ImageCardProps {
   liked: boolean;
   onLike: () => void;
   onAddComment: (text: string) => void;
+  onReply?: (text: string, parentCommentId: string) => void;
   likeBusy: boolean;
   commentBusy: boolean;
   formatPostTime: (timestamp: Timestamp) => string;
@@ -27,6 +28,7 @@ const ImageCard: React.FC<ImageCardProps> = ({
   liked,
   onLike,
   onAddComment,
+  onReply,
   likeBusy,
   commentBusy,
   formatPostTime,
@@ -37,6 +39,7 @@ const ImageCard: React.FC<ImageCardProps> = ({
 }) => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [commentsExpanded, setCommentsExpanded] = useState(false);
 
   const handleCommentSubmit = () => {
     if (commentInput.trim()) {
@@ -218,6 +221,22 @@ const ImageCard: React.FC<ImageCardProps> = ({
         >
           <img src="/assets/icons/live-feed/download.png" alt="Download" className={styles.actionIcon} />
         </button>
+        {!commentsDisabled && (
+          <button
+            className={styles.actionButton}
+            onClick={() => setCommentsExpanded(!commentsExpanded)}
+            type="button"
+            aria-label={commentsExpanded ? "Hide comments" : "Show comments"}
+            style={{ position: 'relative' }}
+          >
+            <img src="/assets/icons/live-feed/speech-bubble.png" alt="Comments" className={styles.actionIcon} />
+            {(post.comments?.length || 0) > 0 && (
+              <span className={styles.commentBadge}>
+                {post.comments?.length || 0}
+              </span>
+            )}
+          </button>
+        )}
         <button
           className={styles.actionButton}
           onClick={() => setShowShareModal(true)}
@@ -237,16 +256,19 @@ const ImageCard: React.FC<ImageCardProps> = ({
       )}
 
       {/* Comments */}
-      <ImagePostMessages
-        comments={post.comments || []}
-        postId={post.id}
-        commentInput={commentInput}
-        onCommentInputChange={onCommentInputChange}
-        onCommentSubmit={handleCommentSubmit}
-        formatPostTime={formatPostTime}
-        commentBusy={commentBusy}
-        commentsDisabled={commentsDisabled}
-      />
+      {commentsExpanded && (
+        <ImagePostMessages
+          comments={post.comments || []}
+          postId={post.id}
+          commentInput={commentInput}
+          onCommentInputChange={onCommentInputChange}
+          onCommentSubmit={handleCommentSubmit}
+          onReply={onReply}
+          formatPostTime={formatPostTime}
+          commentBusy={commentBusy}
+          commentsDisabled={commentsDisabled}
+        />
+      )}
 
       {/* Share Modal */}
       {showShareModal && (

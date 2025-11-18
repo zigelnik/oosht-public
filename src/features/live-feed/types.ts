@@ -58,6 +58,7 @@ export interface PostComment {
   guestName: string;
   text: string;
   createdAt: Timestamp;
+  parentCommentId?: string; // Optional field to support reply relationships
 }
 
 export interface Post {

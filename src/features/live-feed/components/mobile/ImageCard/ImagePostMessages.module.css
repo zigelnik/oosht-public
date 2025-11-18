@@ -54,11 +54,36 @@
   flex: 1;
 }
 
+.commentActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
 .commentTime {
   font-size: 12px;
   color: #8e8e8e;
   padding-right: 4px;
-  margin-top: 2px;
+}
+
+.replyButton {
+  background: none;
+  border: none;
+  color: #8e8e8e;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.2s ease;
+}
+
+.replyButton:hover {
+  color: #262626;
+}
+
+.replyButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .viewMoreButton {
@@ -130,5 +155,131 @@
 
 .commentSubmit:disabled {
   cursor: not-allowed;
+}
+
+/* Replies Section */
+.repliesSection {
+  margin-top: 8px;
+  padding-right: 24px;
+}
+
+.repliesList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.replyItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.replyContent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  line-height: 1.4;
+}
+
+.replyAuthor {
+  font-weight: 600;
+  font-size: 13px;
+  color: #262626;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.replyText {
+  font-size: 13px;
+  color: #262626;
+  word-wrap: break-word;
+  flex: 1;
+}
+
+.replyTime {
+  font-size: 11px;
+  color: #8e8e8e;
+  padding-right: 4px;
+  margin-top: 2px;
+}
+
+.viewRepliesButton {
+  background: none;
+  border: none;
+  color: #8e8e8e;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 0;
+  text-align: right;
+  transition: color 0.2s ease;
+}
+
+.viewRepliesButton:hover {
+  color: #262626;
+}
+
+/* Reply Form */
+.replyForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: 8px;
+  padding-right: 24px;
+}
+
+.replyInput {
+  flex: 1;
+  border: none;
+  background: none;
+  font-size: 13px;
+  color: #262626;
+  padding: 6px 0;
+  outline: none;
+  direction: rtl;
+}
+
+.replyInput::placeholder {
+  color: #8e8e8e;
+}
+
+.replySubmit {
+  background: none;
+  border: none;
+  color: #0095f6;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px 8px;
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
+.replySubmit:not(:disabled) {
+  opacity: 1;
+}
+
+.replySubmit:not(:disabled):hover {
+  opacity: 0.7;
+}
+
+.replySubmit:disabled {
+  cursor: not-allowed;
+}
+
+.replyCancel {
+  background: none;
+  border: none;
+  color: #8e8e8e;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px 8px;
+  transition: color 0.2s ease;
+}
+
+.replyCancel:hover {
+  color: #262626;
 }
 

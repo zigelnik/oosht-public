@@ -8,7 +8,7 @@ interface LiveSocialFeedProps {
   posts: Post[];
   guestId: string;
   onLike: (postId: string) => Promise<void>;
-  onAddComment: (postId: string, text: string) => Promise<void>;
+  onAddComment: (postId: string, text: string, parentCommentId?: string) => Promise<void>;
   likeBusy: Record<string, boolean>;
   commentBusy: Record<string, boolean>;
   formatPostTime: (timestamp: Timestamp) => string;
@@ -63,6 +63,11 @@ const LiveSocialFeed = ({
     if (!text.trim()) return;
     await onAddComment(postId, text);
     setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
+  };
+
+  const handleReply = async (postId: string, text: string, parentCommentId: string) => {
+    if (!text.trim()) return;
+    await onAddComment(postId, text, parentCommentId);
   };
 
   const totalPosts = visiblePosts.length;
@@ -148,6 +153,7 @@ const LiveSocialFeed = ({
                 liked={liked}
                 onLike={() => onLike(post.id)}
                 onAddComment={(text) => handleCommentSubmit(post.id, text)}
+                onReply={(text, parentCommentId) => handleReply(post.id, text, parentCommentId)}
                 likeBusy={likeBusy[post.id] || false}
                 commentBusy={commentBusy[post.id] || false}
                 formatPostTime={formatPostTime}
