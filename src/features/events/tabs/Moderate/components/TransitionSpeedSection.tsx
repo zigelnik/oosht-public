@@ -2,7 +2,7 @@
  * Transition Speed Section Component
  */
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { sectionStyle, toggleContainerStyle } from '../styles';
 
 interface TransitionSpeedSectionProps {
@@ -14,6 +14,17 @@ export const TransitionSpeedSection: React.FC<TransitionSpeedSectionProps> = ({
   imageTransitionSpeed,
   onTransitionSpeedChange
 }) => {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
   return (
     <div style={sectionStyle}>
       <h3 style={{ marginBottom: '15px', fontFamily: 'Assistant, sans-serif' }}>מהירות מעבר בין תמונות</h3>
@@ -40,7 +51,17 @@ export const TransitionSpeedSection: React.FC<TransitionSpeedSectionProps> = ({
               fontSize: '16px',
               textAlign: 'center',
               direction: 'ltr',
-              fontFamily: 'Assistant, sans-serif'
+              fontFamily: 'Assistant, sans-serif',
+              ...(isMobile ? {
+                WebkitAppearance: 'textfield' as const,
+                MozAppearance: 'textfield' as const,
+              } : {}),
+            }}
+            className={isMobile ? 'mobile-number-input' : ''}
+            onFocus={(e) => {
+              if (isMobile) {
+                e.target.select();
+              }
             }}
           />
           <span style={{ fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>שניות</span>
@@ -49,6 +70,18 @@ export const TransitionSpeedSection: React.FC<TransitionSpeedSectionProps> = ({
           הגדר את הזמן בין מעברי תמונות בקרוסלה. טווח: 0.5 עד 30 שניות (ברירת מחדל: 2 שניות).
         </p>
       </div>
+      {isMobile && (
+        <style>{`
+          .mobile-number-input::-webkit-inner-spin-button,
+          .mobile-number-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+          }
+          .mobile-number-input {
+            -moz-appearance: textfield;
+          }
+        `}</style>
+      )}
     </div>
   );
 };

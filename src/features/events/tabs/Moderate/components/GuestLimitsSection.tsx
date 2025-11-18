@@ -2,7 +2,7 @@
  * Guest Limits Section Component
  */
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { sectionStyle, toggleContainerStyle } from '../styles';
 
 interface GuestLimitsSectionProps {
@@ -14,6 +14,17 @@ export const GuestLimitsSection: React.FC<GuestLimitsSectionProps> = ({
   maxPhotoPostsPerGuest,
   onLimitChange
 }) => {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
   return (
     <div style={sectionStyle}>
       <h3 style={{ marginBottom: '15px', fontFamily: 'Assistant, sans-serif' }}>הגבלות העלאה לאורחים</h3>
@@ -36,7 +47,17 @@ export const GuestLimitsSection: React.FC<GuestLimitsSectionProps> = ({
               fontSize: '16px',
               textAlign: 'center',
               direction: 'ltr',
-              fontFamily: 'Assistant, sans-serif'
+              fontFamily: 'Assistant, sans-serif',
+              ...(isMobile ? {
+                WebkitAppearance: 'textfield' as const,
+                MozAppearance: 'textfield' as const,
+              } : {}),
+            }}
+            className={isMobile ? 'mobile-number-input' : ''}
+            onFocus={(e) => {
+              if (isMobile) {
+                e.target.select();
+              }
             }}
           />
           <span style={{ fontSize: '14px', color: '#666', fontFamily: 'Assistant, sans-serif' }}>תמונות</span>
@@ -45,6 +66,18 @@ export const GuestLimitsSection: React.FC<GuestLimitsSectionProps> = ({
           הערכים שתגדיר כאן יוצגו במסך ההסבר לאורחים בעת הכניסה ללייב צ'אט.
         </p>
       </div>
+      {isMobile && (
+        <style>{`
+          .mobile-number-input::-webkit-inner-spin-button,
+          .mobile-number-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+          }
+          .mobile-number-input {
+            -moz-appearance: textfield;
+          }
+        `}</style>
+      )}
     </div>
   );
 };
