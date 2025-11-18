@@ -94,8 +94,8 @@ export default function VendorAcceptPage() {
         throw new Error(data.error || 'Failed to accept invite');
       }
 
-      // Success! Redirect to vendor dashboard for this event
-      router.push(`/vendor/${data.eventId}`);
+      // Success! Redirect to vendor portal (events list)
+      router.push('/vendor');
     } catch (err: any) {
       console.error('Error accepting invite:', err);
       setError(err.message || 'Failed to accept invite');

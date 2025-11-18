@@ -61,6 +61,7 @@ export default function VendorEventPage() {
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   
   // Batch delete states
   const [selectedPosts, setSelectedPosts] = useState<Set<string>>(new Set());
@@ -160,6 +161,22 @@ export default function VendorEventPage() {
     const files = Array.from(e.target.files || []);
     setSelectedFiles(files);
     setUploadSuccess(null);
+  };
+
+  const handleCameraCapture = () => {
+    cameraInputRef.current?.click();
+  };
+
+  const handleCameraSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      setSelectedFiles(files);
+      setUploadSuccess(null);
+    }
+    // Reset camera input so it can be used again
+    if (cameraInputRef.current) {
+      cameraInputRef.current.value = '';
+    }
   };
 
   const handleUpload = async () => {
@@ -457,9 +474,27 @@ export default function VendorEventPage() {
               style={styles.fileInput}
               id="vendor-file-upload"
             />
-            <label htmlFor="vendor-file-upload" style={styles.fileLabel}>
-              📷 בחר תמונות
-            </label>
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleCameraSelect}
+              style={styles.fileInput}
+              id="vendor-camera-capture"
+            />
+            <div style={styles.uploadButtons}>
+              <label htmlFor="vendor-file-upload" style={styles.fileLabel}>
+                📷 בחר מתמונות
+              </label>
+              <button
+                type="button"
+                onClick={handleCameraCapture}
+                style={styles.cameraButton}
+              >
+                📸 צלם תמונה
+              </button>
+            </div>
             
             {selectedFiles.length > 0 && (
               <div style={styles.selectedFiles}>
@@ -815,11 +850,29 @@ const styles: Record<string, React.CSSProperties> = {
   fileInput: {
     display: 'none'
   },
+  uploadButtons: {
+    display: 'flex',
+    gap: '12px',
+    flexWrap: 'wrap',
+    direction: 'rtl'
+  },
   fileLabel: {
     display: 'inline-block',
     padding: '12px 24px',
     backgroundColor: '#4CAF50',
     color: 'white',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontSize: '16px',
+    fontWeight: 'bold',
+    transition: 'background-color 0.2s',
+    direction: 'rtl'
+  },
+  cameraButton: {
+    padding: '12px 24px',
+    backgroundColor: '#311F62',
+    color: 'white',
+    border: 'none',
     borderRadius: '8px',
     cursor: 'pointer',
     fontSize: '16px',
