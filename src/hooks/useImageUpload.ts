@@ -18,6 +18,7 @@ import { initNsfwModel } from '@/utils/nsfwCheck';
 import { moderateContent } from '@/utils/profanityFilter';
 import { EventData } from '@/features/live-feed';
 import { useAuth } from '@/hooks/useAuth';
+import { isEventLocked } from '@/utils/eventLock';
 
 interface UseImageUploadParams {
   eventId: string | string[] | undefined;
@@ -194,6 +195,16 @@ export const useImageUpload = ({
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setImageError(null);
 
+    // Check if event is locked (only for non-managers)
+    const locked = isEventLocked(event);
+    if (locked && !isEventManager) {
+      setImageError('האירוע ננעל. לא ניתן להעלות תמונות יותר.');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      return;
+    }
+
     // Check limit BEFORE allowing image selection
     if (!isEventManager && remainingPhotoPosts <= 0) {
       setImageError('הגעת למגבלת התמונות המותרות.');
@@ -323,6 +334,13 @@ export const useImageUpload = ({
     setNewMessage: (message: string) => void
   ) => {
     e.preventDefault();
+
+    // Check if event is locked (only for non-managers)
+    const locked = isEventLocked(event);
+    if (locked && !isEventManager) {
+      setModerationError('האירוע ננעל. לא ניתן להעלות תמונות יותר.');
+      return;
+    }
 
     if (imageError) {
       return;

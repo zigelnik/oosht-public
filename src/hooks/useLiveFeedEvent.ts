@@ -46,6 +46,7 @@ export const useLiveFeedEvent = (eventId: string | string[] | undefined) => {
           profanityFilterEnabled: eventData.profanityFilterEnabled !== undefined ? eventData.profanityFilterEnabled : true,
           galleryUploadDisabled: eventData.galleryUploadDisabled !== undefined ? eventData.galleryUploadDisabled : true,
           imageCommentsDisabled: eventData.imageCommentsDisabled !== undefined ? eventData.imageCommentsDisabled : false,
+          isManuallyUnlocked: eventData.isManuallyUnlocked ?? false,
           presentationVideoUrl: eventData.presentationVideoUrl,
           presentationVideoEnabled: eventData.presentationVideoEnabled || false,
           presentationVideoState: eventData.presentationVideoState || 'idle',

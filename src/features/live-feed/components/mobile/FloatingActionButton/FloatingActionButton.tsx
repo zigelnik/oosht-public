@@ -10,13 +10,15 @@ interface FloatingActionButtonProps {
   onCameraCapture: () => void;
   primaryColor?: string;
   galleryUploadDisabled?: boolean; // When true, hide gallery button (default: true)
+  disabled?: boolean; // When true, disable the entire FAB (event is locked)
 }
 
 const FloatingActionButton = ({ 
   onGalleryUpload, 
   onCameraCapture, 
   primaryColor = '#f4066b',
-  galleryUploadDisabled = true // Default to true (gallery disabled by default)
+  galleryUploadDisabled = true, // Default to true (gallery disabled by default)
+  disabled = false // Default to false (enabled by default)
 }: FloatingActionButtonProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -32,11 +34,20 @@ const FloatingActionButton = ({
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
+  // Close expanded menu if disabled
+  useEffect(() => {
+    if (disabled && isExpanded) {
+      setIsExpanded(false);
+    }
+  }, [disabled, isExpanded]);
+
   const toggleExpanded = () => {
+    if (disabled) return; // Prevent expansion when disabled
     setIsExpanded(!isExpanded);
   };
 
   const handleOptionClick = (action: () => void) => {
+    if (disabled) return; // Prevent action when disabled
     action();
     setIsExpanded(false);
   };
@@ -67,7 +78,7 @@ const FloatingActionButton = ({
     backgroundColor: 'transparent',
     color: 'white',
     border: 'none',
-    cursor: 'pointer',
+    cursor: disabled ? 'not-allowed' : 'pointer',
     boxShadow: 'none',
     zIndex: 1000,
     display: 'flex',
@@ -77,7 +88,8 @@ const FloatingActionButton = ({
     outline: 'none',
     WebkitTapHighlightColor: 'transparent',
     WebkitTouchCallout: 'none',
-    userSelect: 'none'
+    userSelect: 'none',
+    opacity: disabled ? 0.5 : 1
   };
 
   // Option button base style
@@ -160,8 +172,8 @@ const FloatingActionButton = ({
 
   return (
     <>
-      {/* Gallery Upload Button - Only render when gallery upload is enabled */}
-      {showGallery && (
+      {/* Gallery Upload Button - Only render when gallery upload is enabled and not disabled */}
+      {showGallery && !disabled && (
         <button
           style={galleryButtonStyle}
           onClick={() => handleOptionClick(onGalleryUpload)}
@@ -172,22 +184,25 @@ const FloatingActionButton = ({
         </button>
       )}
 
-      {/* Camera Capture Button */}
-      <button
-        style={cameraButtonStyle}
-        onClick={() => handleOptionClick(onCameraCapture)}
-        aria-label="Take photo with camera"
-        title="Take photo with camera"
-      >
-        <img src="/assets/icons/live-feed/camera.svg" alt="Camera" />
-        
-      </button>
+      {/* Camera Capture Button - Only render when not disabled */}
+      {!disabled && (
+        <button
+          style={cameraButtonStyle}
+          onClick={() => handleOptionClick(onCameraCapture)}
+          aria-label="Take photo with camera"
+          title="Take photo with camera"
+        >
+          <img src="/assets/icons/live-feed/camera.svg" alt="Camera" />
+        </button>
+      )}
 
       {/* Main Toggle Button */}
       <button
         onClick={toggleExpanded}
         style={mainButtonStyle}
-        aria-label={isExpanded ? "Close menu" : "Open menu"}
+        disabled={disabled}
+        aria-label={disabled ? "Event locked - Cannot upload" : (isExpanded ? "Close menu" : "Open menu")}
+        title={disabled ? "האירוע ננעל. לא ניתן להעלות תמונות יותר." : undefined}
       >
         <img 
           src="/assets/icons/live-feed/livechat_add_photo2.svg" 

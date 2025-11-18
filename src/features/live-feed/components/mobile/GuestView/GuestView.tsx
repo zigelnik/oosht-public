@@ -18,6 +18,7 @@ interface GuestViewProps {
   guestName: string;
   isEventManager: boolean;
   onOpenModal: (type: 'gallery' | 'camera') => void;
+  isLocked: boolean;
   styles: {
     fabContainer: string;
   };
@@ -34,6 +35,7 @@ export const GuestView: React.FC<GuestViewProps> = ({
   guestName,
   isEventManager,
   onOpenModal,
+  isLocked,
   styles,
 }) => {
   const imagePosts = posts.filter((post) => post.type === 'image' && post.imageUrl);
@@ -58,6 +60,7 @@ export const GuestView: React.FC<GuestViewProps> = ({
             onCameraCapture={() => onOpenModal('camera')}
             primaryColor="#f4066b"
             galleryUploadDisabled={event?.galleryUploadDisabled === false ? false : true}
+            disabled={isLocked}
           />
         </div>
       )}

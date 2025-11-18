@@ -236,6 +236,33 @@ const EditModal: React.FC<EditModalProps> = ({
                 style={inputStyle}
               />
             </div>
+
+            <div style={formGroupStyle}>
+              <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  id="isManuallyUnlocked"
+                  name="isManuallyUnlocked"
+                  checked={formData.isManuallyUnlocked || false}
+                  onChange={(e) => {
+                    const syntheticEvent = {
+                      target: {
+                        name: 'isManuallyUnlocked',
+                        value: e.target.checked,
+                        type: 'checkbox',
+                        checked: e.target.checked
+                      }
+                    } as React.ChangeEvent<HTMLInputElement>;
+                    onFormChange(syntheticEvent);
+                  }}
+                  style={{ width: 'auto', margin: 0, cursor: 'pointer' }}
+                />
+                Manually Unlock Event (bypasses automatic 24-hour lock)
+              </label>
+              <small style={{ color: '#666', fontSize: '12px', marginTop: '5px', display: 'block' }}>
+                When checked, guests can upload photos even after 24 hours from the event date.
+              </small>
+            </div>
           </>
         );
 

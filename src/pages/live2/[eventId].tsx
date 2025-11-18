@@ -19,6 +19,7 @@ import { useGuestIdentity } from '@/hooks/useGuestIdentity';
 import { useRemainingPhotoPosts } from '@/hooks/useRemainingPhotoPosts';
 import { usePostInteractions } from '@/hooks/usePostInteractions';
 import { useImageUpload } from '@/hooks/useImageUpload';
+import { isEventLocked } from '@/utils/eventLock';
 
 import styles from '../live/[eventId].module.css';
 
@@ -137,6 +138,9 @@ const LiveSocialFeedPage = () => {
   const isLoading = eventLoading || postsLoading;
   const error = eventError || postsError;
 
+  // Calculate lock status (only for non-managers)
+  const isLocked = !isEventManager && isEventLocked(event);
+
   // Show guest onboarding
   if (!isEventManager && showGuestOnboarding && !authLoading && !isLoading && event) {
     return (
@@ -216,6 +220,7 @@ const LiveSocialFeedPage = () => {
           guestName={guestName}
           isEventManager={isEventManager}
           onOpenModal={openModal}
+          isLocked={isLocked}
           styles={{
             fabContainer: styles.fabContainer,
           }}

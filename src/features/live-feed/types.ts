@@ -27,6 +27,7 @@ export interface EventData {
   presentationVideoUrl?: string; // R2 URL of uploaded video
   presentationVideoEnabled?: boolean; // Toggle to enable/disable video feature
   presentationVideoState?: 'idle' | 'ready' | 'playing' | 'paused'; // Current playback state
+  isManuallyUnlocked?: boolean; // When true, event is manually unlocked by admin (bypasses automatic lock)
   designSettings?: {
     theme: string;
     primaryColor: string;

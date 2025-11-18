@@ -31,6 +31,7 @@ import {
 import { retryWithBackoff } from '@/utils/retry';
 import { performMultipartUpload } from '@/utils/multipartUpload';
 import { initializeUploadQueue } from '@/utils/uploadQueue';
+import { isEventLocked } from '@/utils/eventLock';
 
 // Import types and utilities
 import { EventData, Post, formatPostTime } from '@/features/live-feed';
@@ -795,6 +796,16 @@ const LiveFeedPage = () => {
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setImageError(null);
     
+    // Check if event is locked (only for non-managers)
+    const locked = isEventLocked(event);
+    if (locked && !isEventManager) {
+      setImageError('האירוע ננעל. לא ניתן להעלות תמונות יותר.');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      return;
+    }
+    
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       
@@ -937,6 +948,13 @@ const LiveFeedPage = () => {
   // Handle sending a new post
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Check if event is locked (only for non-managers)
+    const locked = isEventLocked(event);
+    if (locked && !isEventManager) {
+      setModerationError('האירוע ננעל. לא ניתן להעלות תמונות יותר.');
+      return;
+    }
     
     // Prevent upload if there's an image error (NSFW detected or other validation errors)
     if (imageError) {
@@ -1437,6 +1455,9 @@ const LiveFeedPage = () => {
     );
   }
 
+  // Calculate lock status (only for non-managers)
+  const isLocked = !isEventManager && isEventLocked(event);
+
   return (
     <>
       <Head>
@@ -1524,14 +1545,15 @@ const LiveFeedPage = () => {
           isChatHidden={isChatHidden}
         />
         
-        {/* Floating Action Button - Show only for guests (not managers) who have a name and haven't reached photo post limit */}
-        {!isEventManager && guestName && remainingPhotoPosts > 0 && (
+        {/* Floating Action Button - Show only for guests (not managers) who have a name */}
+        {!isEventManager && guestName && (
           <div className={styles.fabContainer}>
             <FloatingActionButton 
               onGalleryUpload={handleGalleryUpload}
               onCameraCapture={handleCameraCapture}
               primaryColor="#f4066b"
               galleryUploadDisabled={event?.galleryUploadDisabled === false ? false : true} // Explicitly convert to boolean
+              disabled={isLocked}
             />
           </div>
         )}

@@ -96,6 +96,7 @@ export const useEventData = (id: string | string[] | undefined, user: any) => {
         imageTransitionSpeed: eventData.imageTransitionSpeed ?? 2000,
         profanityFilterEnabled: eventData.profanityFilterEnabled !== undefined ? eventData.profanityFilterEnabled : true,
         galleryUploadDisabled: eventData.galleryUploadDisabled !== undefined ? eventData.galleryUploadDisabled : true,
+        isManuallyUnlocked: eventData.isManuallyUnlocked ?? false,
         presentationVideoUrl: eventData.presentationVideoUrl,
         presentationVideoEnabled: eventData.presentationVideoEnabled || false,
         presentationVideoState: eventData.presentationVideoState || 'idle',
