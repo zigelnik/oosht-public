@@ -44,3 +44,8 @@ next-env.d.ts
 /.firebase
 firestore.indexes.json
 .firebaserc
+firebase_previous.json
+
+#models
+/public/models/
+/out/models/
